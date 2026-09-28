@@ -18,3 +18,5 @@ INSERT INTO appusers(id,username,password,authority) VALUES (13,'player10','$2a$
 
 
 INSERT INTO appusers(id,username,password,authority) VALUES (17,'MMT1651','0wn3r',2);
+
+INSERT INTO appusers(id,username,password,authority) VALUES (15,'JCN1074','0wn3r',2);
