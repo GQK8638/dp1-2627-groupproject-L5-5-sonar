@@ -77,7 +77,8 @@
 			<roles>
 				<role>developer</role>
 			</roles>
-
+		</developer>
+		<developer>
 			<id>RNB4366</id>
 			<name>Javier</name>
 			<email>javbonfer@alum.us.es</email>
