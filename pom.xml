@@ -4,7 +4,7 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/maven-v4_0_0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>es.us.dp1</groupId>
-	<artifactId>lx-xy-2425-game-name</artifactId>
+	<artifactId>l5-5-2627-cluedo</artifactId>
 	<version>0.1.0.BUILD-SNAPSHOT</version>
 
 	<parent>
@@ -12,7 +12,7 @@
 		<artifactId>spring-boot-starter-parent</artifactId>
 		<version>3.5.16</version>
 	</parent>
-	<name>DP1 Game Template</name>
+	<name>DP1 Cluedo</name>
 
 	<properties>
 		<!-- Generic properties -->
@@ -40,6 +40,20 @@
 
 	<developers>
 		<developer>
+			<id>JCN1074</id>
+			<name>Pedro Larios</name>
+			<email>pedlarsol@alum.us.es</email>
+			<url>http://www.tmht.com/leo</url>
+			<roles>
+				<role>developer</role>
+			</roles>
+			<properties>
+				<picUrl>
+				</picUrl>
+			</properties>
+		</developer>
+
+		<developer>
 			<name>JAParejo</name>
 			<email>japarejo@us.es</email>
 			<url>https://github.com/japarejo</url>
@@ -52,11 +66,14 @@
 			<roles>
 				<role>developer</role>
 			</roles>
-			<properties>
-				<picUrl>
-					https://avatars.githubusercontent.com/u/146822614?v=4&size=64
-				</picUrl>
-			</properties>
+
+			<id>RNB4366</id>
+			<name>Javier</name>
+			<email>javbonfer@alum.us.es</email>
+			<url>https://github.com/JavierBonillaFernandez</url>
+			<roles>
+				<role>developer</role>
+			</roles>
 		</developer>
 	</developers>
 
