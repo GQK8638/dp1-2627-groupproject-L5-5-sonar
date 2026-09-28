@@ -39,6 +39,20 @@
 
 	<developers>
 		<developer>
+			<id>JCN1074</id>
+			<name>Pedro</name>
+			<email>pedlarsol@alum.us.es</email>
+			<url>http://www.tmht.com/leo</url>
+			<roles>
+				<role>developer</role>
+			</roles>
+			<properties>
+				<picUrl>
+				</picUrl>
+			</properties>
+		</developer>
+
+		<developer>
 			<name>JAParejo</name>
 			<email>japarejo@us.es</email>
 			<url>https://github.com/japarejo</url>
