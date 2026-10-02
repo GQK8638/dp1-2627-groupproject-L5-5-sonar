@@ -34,81 +34,75 @@ import es.us.dp1.lx_xy_24_25.your_game_name.configuration.services.UserDetailsSe
 @EnableWebSecurity
 public class SecurityConfiguration {
 
-	@Autowired
-	UserDetailsServiceImpl userDetailsService;
+    @Autowired
+    UserDetailsServiceImpl userDetailsService;
 
-	@Autowired
-	private AuthEntryPointJwt unauthorizedHandler;
+    @Autowired
+    private AuthEntryPointJwt unauthorizedHandler;
 
-	@Autowired
-	DataSource dataSource;
+    @Autowired
+    DataSource dataSource;
 
-	private static final String ADMIN = "ADMIN";
-	private static final String PLAYER = "PLAYER";
+    private static final String ADMIN = "ADMIN";
+    private static final String PLAYER = "PLAYER";
 
+    @Bean
+    protected SecurityFilterChain configure(HttpSecurity http) throws Exception {
 
-	@Bean
-	protected SecurityFilterChain configure(HttpSecurity http) throws Exception {
+        http
+                .cors(withDefaults())
+                // Si usas H2, conviene ignorar su CSRF:
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers.frameOptions(frame -> frame.disable()))
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(unauthorizedHandler))
 
-		http
-            .cors(withDefaults())
-            // Si usas H2, conviene ignorar su CSRF:
-            .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .headers(headers -> headers.frameOptions(frame -> frame.disable()))
-            .exceptionHandling(ex -> ex.authenticationEntryPoint(unauthorizedHandler))
+                .authorizeHttpRequests(auth -> auth
+                        // Recursos estáticos comunes (css, js, images, webjars…) públicos
+                        .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
+                        // H2 Console accesible
+                        .requestMatchers(PathRequest.toH2Console()).permitAll()
+                        .requestMatchers("/h2-console/**").permitAll()
 
-            .authorizeHttpRequests(auth -> auth
-                // Recursos estáticos comunes (css, js, images, webjars…) públicos
-                .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
-                // H2 Console accesible
-                .requestMatchers(PathRequest.toH2Console()).permitAll()
-                .requestMatchers("/h2-console/**").permitAll()
+                        // Raíz / páginas públicas
+                        .requestMatchers("/", "/oups").permitAll()
 
-                // Raíz / páginas públicas
-                .requestMatchers("/", "/oups").permitAll()
+                        // Swagger / OpenAPI accesible
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/swagger-resources/**")
+                        .permitAll()
 
-                // Swagger / OpenAPI accesible
-                .requestMatchers(
-                    "/v3/api-docs/**",
-                    "/swagger-ui.html",
-                    "/swagger-ui/**",
-                    "/swagger-resources/**"
-                ).permitAll()
+                        // API pública
+                        .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers("/api/v1/developers").permitAll()
+                        .requestMatchers("/api/v1/plan").permitAll()
 
-                // API pública
-                .requestMatchers("/api/v1/auth/**").permitAll()
-                .requestMatchers("/api/v1/developers").permitAll()
-                .requestMatchers("/api/v1/plan").permitAll()
+                        // API restringida para administradores
+                        .requestMatchers("/api/v1/users/**").hasAuthority(ADMIN)
 
-                // API restringida para administradores
-                .requestMatchers("/api/v1/users/**").hasAuthority(ADMIN)
+                        // El resto denegado
+                        .anyRequest().denyAll())
 
-                // El resto denegado
-                .anyRequest().denyAll()
-            )
+                .addFilterBefore(authenticationJwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
+        return http.build();
+    }
 
+    @Bean
+    public AuthTokenFilter authenticationJwtTokenFilter() {
+        return new AuthTokenFilter();
+    }
 
-			.addFilterBefore(authenticationJwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
-		return http.build();
-	}
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+        return config.getAuthenticationManager();
+    }
 
-	@Bean
-	public AuthTokenFilter authenticationJwtTokenFilter() {
-		return new AuthTokenFilter();
-	}
-
-	@Bean
-	public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception{
-		return config.getAuthenticationManager();
-	}
-
-
-	@Bean
-	public PasswordEncoder passwordEncoder() {
-		return new BCryptPasswordEncoder();
-	}
-
-
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
 
 }
