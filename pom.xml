@@ -89,6 +89,16 @@
 		</developer>
 	</developers>
 
+	<developer>
+			<id>BTT1276</id>
+			<name>Alfonso</name>
+			<email>apereamorillo@gmail.com</email>
+			<url>https://github.com/GQK8638</url>
+			<roles>
+				<role>developer</role>
+			</roles>
+		</developer>
+
 	<dependencies>
 
 		<!-- Spring and Spring Boot dependencies -->
