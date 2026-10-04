@@ -97,18 +97,18 @@
 				<role>developer</role>
 			</roles>
 		</developer>
-		
-	</developers>
-
-	<developer>
-			<id>BTT1276</id>
-			<name>Alfonso</name>
-			<email>apereamorillo@gmail.com</email>
-			<url>https://github.com/GQK8638</url>
+			
+		<developer>
+			<id>BYP5449</id>
+			<name>Nicolas</name>
+			<email>contacto@nicoadega.com</email>
+			<url>https://github.com/BYP5449</url>
 			<roles>
 				<role>developer</role>
 			</roles>
 		</developer>
+	</developers>
+
 
 	<dependencies>
 
