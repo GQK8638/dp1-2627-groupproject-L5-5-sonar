@@ -30,6 +30,7 @@ _Ej3: Administrador: Dueño de la clínica que se encarga de dar de alta veterin
 
 A continuación se definen  todas las historias de usuario a implementar:
 _Os recomentamos usar la siguiente plantilla de contenidos que usa un formato tabular:_
+
  ### HU-(ISSUE#39): Configuración inicial de una nueva partida ([Enlace a la Issue asociada a la historia de usuario](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/39)
 Como Jugador quiero que el sistema me ofrezca un formulario para configurar una nueva partida para poder establecer el nombre de la sala y el número de participantes. 
 
