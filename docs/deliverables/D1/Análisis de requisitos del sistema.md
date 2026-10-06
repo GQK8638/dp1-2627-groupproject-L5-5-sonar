@@ -1,9 +1,9 @@
 # Documento de análisis de requisitos del sistema
-**Asignatura:** Diseño y Pruebas (Grado en Ingeniería del Software, Universidad de Sevilla)  
-**Curso académico:**   2026/2027
-**Grupo/Equipo:** L5-5 
-**Nombre del proyecto:** Cluedo  
-**Repositorio:** https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5
+**Asignatura:** Diseño y Pruebas (Grado en Ingeniería del Software, Universidad de Sevilla)<br>
+**Curso académico:** 2026/2027<br>
+**Grupo/Equipo:** L5-5<br>
+**Nombre del proyecto:** Cluedo<br>
+**Repositorio:** https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5<br>
 **Integrantes (máx. 6):** Javier Bonilla Fernández, Amalio Romero López, David Calzado Villalba, Pedro Larios Soler, Alfonso Perea Morillo, Nicolas Martinez Adega
 
 _Esta es una plantilla que sirve como guía para realizar este entregable. Por favor, mantén las mismas secciones y los contenidos que se indican para poder hacer su revisión más ágil._ 
