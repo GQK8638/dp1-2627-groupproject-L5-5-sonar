@@ -112,12 +112,33 @@ _Puede usar la herramienta de modelado que desee para generar sus diagramas de c
 _Si deseais usar esta herramienta para generar vuestro(s) diagramas con esta herramienta os proporcionamos un [enlace a la documentación oficial de la sintaxis de diagramas de clases de _ermaid](https://mermaid.js.org/syntax/classDiagram.html)_
 
 ## Reglas de Negocio
-### R-< X > < Nombre Regla de negocio >
-_< Descripción de la restricción a imponer >_
 
-_Ej:_ 
-### R1 – Diagnósticos imposibles
-El diagnóstico debe estar asociado a una enfermedad que es compatible con el tipo de mascota de su visita relacionada. Por ejemplo, no podemos establecer como enfermedad diagnosticada una otitis cuando la visita está asociada a una mascota que es un pez, porque éstos no tienen orejas ni oídos (y por tanto no será uno de los tipos de mascota asociados a la enfermedad otitis en el vademecum).
+### R1: Transición al estado de partida activa
+El sistema permitirá el inicio de la partida, generando el tablero si el Anfitrión solicita el inicio y se valida correctamente que el número de jugadores es adecuado (al menos 2 en el caso del modo 1v1 y 3 para el modo clásico).
+
+### R2: Bloqueo en la selección de personajes
+Durante la pantalla de “Lobby”, la asignación previa (antes de entrar al Lobby) de un personaje a un jugador genera un bloqueo temporal para el resto de jugadores que se vayan a unir a esa sala. Si la sesión del jugador se elimina (por desconexión de la partida) antes de que la partida inicie, se libera el personaje que tenía seleccionado para que vuelva a ser elegible por posibles nuevos jugadores.
+
+### R3: Generación del misterio y reparto de cartas
+En el momento en el que se inicia la partida, se debe elegir de manera aleatoria y desconocida para los jugadores una carta de juego de cada tipo (Sospechoso, Arma, Habitación) y que queden almacenadas en el “Sobre” donde permanecen hasta que se resuelve el asesinato al final de la partida. El resto de cartas se mezclan independientemente de su tipo para repartirse en cantidades iguales para cada uno de los jugadores. Si sobran cartas (en el caso de que la cantidad de cartas restantes no sea divisible entre el número de jugadores), las cartas restantes quedarán visibles para todos los jugadores.
+
+### R4: Preparación y consulta de cartas en partidas de 2 jugadores
+Si la partida se inicia en modo 1v1, el sistema modificará el reparto de cartas. Antes de repartir las cartas de los dos jugadores, se extraerán 4 cuatro cartas de la baraja y se colocarán boca abajo en una zona neutral del tablero. Durante la partida, si un jugador realiza una deducción y el oponente no tiene ninguna carta que pueda utilizar para refutar, el jugador que realizó la deducción podrá consultar en secreto una de las cuatro cartas neutrales.
+
+### R5: Dependencia espacial para sugerencias
+El sistema no permitirá deducciones en el caso de que la posición del jugador sea distinta de una habitación, o si el identificador de la habitación que propone el jugador en su deducción no coincide exactamente con la habitación en la que se encuentra posicionada la ficha de juego del jugador (es decir, su personaje).
+
+### R6: Teletransporte por sugerencia
+Cuando se propone de manera adecuada una deducción (Siguiendo las restricciones de la RN-04) se deben transportar automáticamente a la habitación donde se realiza la deducción tanto al personaje que se propone como al arma empleada, independientemente de su ubicación anterior.
+
+### R7: Máquina de estados de refutación en cadena
+Después de que el jugador con el turon activo realice una deducción, su turno se pausa y se inicia el proceso de “interrogatorio” de manera cíclica. En el orden de juego de la partida, se revisan las cartas en mano de cada jugador, en el caso de que el jugador tenga alguna de las cartas que se han mencionado en la deducción, se detiene el “interrogatorio” y el jugador muestra la carta correspondiente. En caso de que el jugador al que se interroga no tenga ninguna de las cartas de la deducción, se pasa al siguiente jugador y se repite el proceso sucesivamente, hasta llegar al último jugador antes del que deduce.
+
+### R8: Unicidad en la emisión de refutación
+Durante el interrogatorio, si el jugador tiene dos o más cartas que coinciden con la sugerencia realizada, no se mostrará ninguna de ellas automáticamente, sino que el sistema le pedirá al jugador que escoja aquella carta que prefiere enseñar.
+
+### R9: Consecuencias de la Acusación
+Cuando un jugador realiza una Acusación Final, el sistema compara las tres cartas acusadas con las cartas que hay en el Sobre. Si las tres coinciden, la partida termina y el jugador gana. Si una o más no coinciden, el jugador queda eliminado. A partir de ese momento, no recibirá turnos de movimiento ni realizará nuevas sugerencias. Sin embargo, sus cartas seguirán activas para que pueda participar en las refutaciones de otros jugadores.
 
 …
 
