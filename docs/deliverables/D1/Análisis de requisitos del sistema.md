@@ -140,6 +140,25 @@ Durante el interrogatorio, si el jugador tiene dos o más cartas que coinciden c
 ### R9: Consecuencias de la Acusación
 Cuando un jugador realiza una Acusación Final, el sistema compara las tres cartas acusadas con las cartas que hay en el Sobre. Si las tres coinciden, la partida termina y el jugador gana. Si una o más no coinciden, el jugador queda eliminado. A partir de ese momento, no recibirá turnos de movimiento ni realizará nuevas sugerencias. Sin embargo, sus cartas seguirán activas para que pueda participar en las refutaciones de otros jugadores.
 
+### RN-10: Restricción de repetición espacial deductiva
+El sistema almacena información sobre la última habitación desde la que cada jugador realizó una sugerencia. Si, al comenzar un nuevo turno, el jugador sigue en la misma habitación y no se ha movido a una casilla de tipo «Pasillo», no podrá volver a realizar una sugerencia desde ella. En el caso de que se haya realizado desde su último turno una deducción en la que el personaje del jugador esté implicado, moviendo su ficha de personaje a la habitación correspondiente, podrá realizar deducción desde allí sin lanzar los dados.
+
+### RN-11: Generación de rutas y obstáculos
+El sistema calculará las rutas posibles teniendo en cuenta el resultado de los dados lanzados en cada turno. Las casillas de tipo “Pasillo” o “Puerta” que ya están ocupadas por otro jugador son obstáculos y no formarán parte de la ruta. Además, las habitaciones no tendrán límite de jugadores, por lo que varios jugadores podrán encontrarse en la misma habitación al mismo tiempo.
+
+### R-N12: Oferta de opciones de movimiento
+Al comenzar el turno, el sistema comprobará la situación del jugador y le ofrecerá las opciones de movimiento que sean posibles. Podrá desplazarse utilizando el resultado de los dados, utilizar un “Pasadizo Secreto” si está en una de las habitaciones de las 4 esquinas, o decidir no moverse si fue teletransportado en la ronda anterior como consecuencia de la R-05. 
+
+### R-N13: desconexión de usuario por pérdida de conexión o timeout
+Si el tiempo del turno se agota, se finalizará automáticamente el turno de dicho jugador sin guardar cambios. Si el tiempo termina durante una fase de refutación y el jugador tiene alguna carta que coincide con la sugerencia, el sistema elegirá automáticamente una de ellas al azar y la enviará al jugador que realizó la sugerencia. Por tanto, la partida puede continuar sin quedar bloqueada.
+
+### R-14: Tipos de cartas bonus
+Cuando un jugador obtiene una carta bonus, se evalúa si es de tipo inmediato o almacenable. Si la carta es de tipo inmediato se pausa el turno actual y se aplica el efecto de la carta de manera automática, tras su ejecución, se envía al mazo de descartes antes de reanudar el turno. Si la carta es de tipo almacenable, se asocia dicha carta bonus a la mano del jugador, sin alterar el flujo del turno actual. 
+
+### R-15: Consumibilidad y alteración transitoria de reglas
+Cuando un jugador utiliza una carta, esta desaparece de su mano y se aplica su efecto. Por ejemplo, modificando el resultado de los dados (añadir 6 al resultado) o evitar enseñar una carta. Cuando termine de aplicarse, la carta se enviará al mazo de descartes. El efecto solo estará activo durante la acción para la que se ha utilizado. Cuando esta termine, la carta se enviará al mazo de descartes y el juego volverá a funcionar con las reglas normales.
+
+
 …
 
 _Muchas de las reglas del juego se transformarán en nuestro caso en reglas de negocio, por ejemplo, “la carta X solo podrá jugarse en la ronda Y si en la ronda anterior se jugó la carta Z”, o “en caso de que un jugador quede eliminado el turno cambia de sentido”_
