@@ -70,10 +70,22 @@
 		</developer>
 
 		<developer>
+			<id>MMT16518</id>
+			<name>David</name>
+			<email>davcalvil@alum.us.es</email>
+			<url>https://github.com/DavidCalzadoVillalba</url>
+			<roles>
+				<role>developer</role>
+			</roles>
+		</developer>
+		<developer>
 			<id>RNB4366</id>
 			<name>Javier</name>
 			<email>javbonfer@alum.us.es</email>
 			<url>https://github.com/JavierBonillaFernandez</url>
+			<roles>
+				<role>developer</role>
+			</roles>
 		</developer>
 	</developers>
 
@@ -322,7 +334,7 @@
 				<configuration>
 					<annotationProcessorPaths>
 						<path>
-							<groupId>org.mapstruct</groupId>
+							<groupId>org. apstruct</groupId>
 							<artifactId>mapstruct-processor</artifactId>
 							<version>${mapstruct.version}</version>
 						</path>
