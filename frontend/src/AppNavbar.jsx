@@ -18,13 +18,13 @@ function AppNavbar() {
     roles.forEach((role) => {
         if (role === "ADMIN") {
             adminLinks = (
-                <>                    
+                <>
                     <NavItem>
                         <NavLink className="nav-link-white" tag={Link} to="/users">Users</NavLink>
                     </NavItem>
                 </>
             )
-        }        
+        }
     })
 
     if (!jwt) {
@@ -73,8 +73,7 @@ function AppNavbar() {
         <div>
             <Navbar expand="md" dark color="dark">
                 <NavbarBrand href="/">
-                    <img alt="logo" src="/logo1-recortado.png" style={{ height: 40, width: 40 }} />
-                    Your Game
+                    <img alt="logo" src="..\src\static\images\Cluedo_logo.png" style={{ height: 40, width: 80 }} />
                 </NavbarBrand>
                 <NavbarToggler onClick={toggleNavbar} className="ms-2" />
                 <Collapse isOpen={!collapsed} navbar>

@@ -12,6 +12,7 @@ import useAuth from "./hooks/useAuth";
 import UserListAdmin from "./admin/users/UserListAdmin";
 import UserEditAdmin from "./admin/users/UserEditAdmin";
 import SwaggerDocs from "./public/swagger";
+import CreateGame from "./game/CreateGame";
 
 function ErrorFallback({ error, resetErrorBoundary }) {
   return (
@@ -69,6 +70,7 @@ function App() {
         <AppNavbar />
         <Routes>
           <Route path="/" exact={true} element={<Home />} />
+          <Route path="/create-game" element={<CreateGame />} />
           <Route path="/plans" element={<PlanList />} />
           <Route path="/docs" element={<SwaggerDocs />} />
           {publicRoutes}
