@@ -20,6 +20,8 @@ export default function JoinGame() {
         try {
             console.log('Validando código de acceso de la partida:', gameCode);
 
+            alert('Sala verificada correctamente. Entrando...');
+            navigate(`/game/lobby/${gameCode}`);
             alert('Sala verificada correctamente. Entrando a elegir personaje...');
             navigate(`/select-character/${gameCode}`);
         } catch (err) {
@@ -30,6 +32,8 @@ export default function JoinGame() {
     return (
         <div className="create-game-page">
             <div className="cluedo-title">
+                <h1><span>CL</span><span style={{ color: '#d34026' }}>U</span><span>EDO</span></h1>
+                <p>EDICIÓN DIGITAL 2012</p>
                 <img src={logoCluedo} />
             </div>
             <div className="create-game-card">
