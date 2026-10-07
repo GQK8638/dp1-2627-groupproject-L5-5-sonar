@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './estilos.css';
+import logoCluedo from '../static/images/Cluedo_logo.png';
+
 
 const characters = [
     { id: 'amapola', name: 'Amapola', colorClass: 'color-amapola' },
@@ -26,8 +28,7 @@ export default function CreateGame() {
     return (
         <div className="create-game-page">
             <div className="cluedo-title">
-                <h1><span>CL</span><span style={{ color: '#d34026' }}>U</span><span>EDO</span></h1>                
-                <p>EDICIÓN DIGITAL 2012</p>
+                <img src={logoCluedo} />
             </div>
 
             <div className="create-game-card">
@@ -40,20 +41,20 @@ export default function CreateGame() {
                     <div className="form-row">
                         <div className="form-group">
                             <label htmlFor="gameName">Nombre de la sala</label>
-                            <input 
-                                type="text" 
-                                id="gameName" 
+                            <input
+                                type="text"
+                                id="gameName"
                                 placeholder="Ej. El Misterio de Tudor"
-                                value={gameName} 
-                                onChange={(e) => setGameName(e.target.value)} 
-                                required 
+                                value={gameName}
+                                onChange={(e) => setGameName(e.target.value)}
+                                required
                             />
                         </div>
                         <div className="form-group">
                             <label htmlFor="maxPlayers">Límite de participantes</label>
-                            <select 
-                                id="maxPlayers" 
-                                value={maxPlayers} 
+                            <select
+                                id="maxPlayers"
+                                value={maxPlayers}
                                 onChange={(e) => setMaxPlayers(e.target.value)}
                             >
                                 {[2, 3, 4, 5, 6].map(num => (
@@ -70,8 +71,8 @@ export default function CreateGame() {
                         </div>
                         <div className="characters-grid">
                             {characters.map((char) => (
-                                <div 
-                                    key={char.id} 
+                                <div
+                                    key={char.id}
                                     className={`character-card ${selectedCharacter === char.id ? 'selected' : ''}`}
                                     onClick={() => setSelectedCharacter(char.id)}
                                 >
