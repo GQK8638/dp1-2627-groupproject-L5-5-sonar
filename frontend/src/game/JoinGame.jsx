@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './estilos.css';
-
+import logoCluedo from '../static/images/Cluedo_logo.png'
 
 export default function JoinGame() {
     const [gameCode, setGameCode] = useState('');
@@ -22,6 +22,8 @@ export default function JoinGame() {
 
             alert('Sala verificada correctamente. Entrando...');
             navigate(`/game/lobby/${gameCode}`);
+            alert('Sala verificada correctamente. Entrando a elegir personaje...');
+            navigate(`/select-character/${gameCode}`);
         } catch (err) {
             setError('La partida no existe, ya ha comenzado o está completa.');
         }
@@ -32,6 +34,7 @@ export default function JoinGame() {
             <div className="cluedo-title">
                 <h1><span>CL</span><span style={{ color: '#d34026' }}>U</span><span>EDO</span></h1>
                 <p>EDICIÓN DIGITAL 2012</p>
+                <img src={logoCluedo} />
             </div>
             <div className="create-game-card">
                 <div className="card-header">
