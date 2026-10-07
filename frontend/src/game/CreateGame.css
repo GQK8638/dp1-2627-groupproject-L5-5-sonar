@@ -1,0 +1,212 @@
+.create-game-page {
+    background-color: #161618;
+    min-height: 100vh;
+    color: white;
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 3rem;
+}
+
+.cluedo-title {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.cluedo-title h1 {
+    font-size: 4.5rem;
+    letter-spacing: 6px;
+    margin: 0;
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: 900;
+}
+
+.cluedo-title h1 span:first-child { color: #fdfdfd; }
+.cluedo-title h1 span:last-child { color: #d34026; }
+
+.cluedo-title p {
+    color: #d34026;
+    font-size: 0.9rem;
+    letter-spacing: 3px;
+    margin-top: 0px;
+    font-weight: bold;
+}
+
+.create-game-card {
+    background-color: #1a1b1e;
+    border: 1px solid #d34026;
+    border-radius: 8px;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 800px;
+}
+
+.card-header h2 {
+    color: #d4af37;
+    font-size: 1.6rem;
+    margin-top: 0;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+}
+
+.card-header p {
+    color: #999;
+    font-size: 0.95rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px dotted #333;
+    padding-bottom: 1.5rem;
+}
+
+.form-row {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 2.5rem;
+}
+
+.form-group {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    color: #d34026;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+}
+
+.form-group input, .form-group select {
+    background-color: #0d0d0e;
+    border: 1px solid #2a2a2a;
+    color: white;
+    padding: 14px;
+    border-radius: 6px;
+    font-size: 1rem;
+    outline: none;
+}
+
+.form-group input:focus, .form-group select:focus {
+    border-color: #d34026;
+}
+
+.identity-section {
+    margin-bottom: 3rem;
+}
+
+.identity-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 1rem;
+}
+
+.identity-header h3 {
+    color: #d34026;
+    font-size: 0.8rem;
+    margin: 0;
+    text-transform: uppercase;
+    font-weight: 700;
+}
+
+.identity-header span {
+    color: #4a5c88;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+.characters-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1rem;
+}
+
+.character-card {
+    background-color: #232428;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    padding: 1.2rem 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.character-card:hover {
+    background-color: #2a2b30;
+}
+
+.character-card.selected {
+    border-color: #555;
+    background-color: #333;
+    box-shadow: 0 0 15px rgba(255,255,255,0.05);
+}
+
+.character-color {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    margin-bottom: 12px;
+}
+
+.character-card p {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #ccc;
+    text-transform: uppercase;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+}
+
+.btn-cancel {
+    flex: 1;
+    background-color: transparent;
+    border: 1px solid #333;
+    color: #999;
+    padding: 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-weight: 800;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+
+.btn-cancel:hover {
+    background-color: #222;
+    color: white;
+}
+
+.btn-create {
+    flex: 2;
+    background-color: #d34026;
+    border: none;
+    color: white;
+    padding: 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-weight: 800;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+
+.btn-create:hover {
+    background-color: #e54b30;
+}
+
+/* Character Colors matching the image */
+.color-amapola { background-color: #d81b60; }
+.color-rubio { background-color: #f39c12; }
+.color-blanco { background-color: #bdc3c7; }
+.color-prado { background-color: #27ae60; }
+.color-celeste { background-color: #2980b9; }
+.color-mora { background-color: #8e44ad; }
