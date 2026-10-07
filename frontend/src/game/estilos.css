@@ -22,8 +22,13 @@
     font-weight: 900;
 }
 
-.cluedo-title h1 span:first-child { color: #fdfdfd; }
-.cluedo-title h1 span:last-child { color: #d34026; }
+.cluedo-title h1 span {
+    color: #fdfdfd; 
+}
+.cluedo-title h1 span.red-u {
+    color: #d34026;
+}
+
 
 .cluedo-title p {
     color: #d34026;

@@ -18,6 +18,11 @@ export default function Home() {
                         Crear una partida
                     </button>
                 </Link>
+                <Link to="/join-game">
+                    <button className="create-game-btn join-game-btn">
+                        Unirse a una partida
+                    </button>
+                </Link>
 
             </div>
         </div>

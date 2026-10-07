@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import './CreateGame.css';
+import './estilos.css';
 
 const characters = [
     { id: 'amapola', name: 'Amapola', colorClass: 'color-amapola' },
@@ -26,7 +26,7 @@ export default function CreateGame() {
     return (
         <div className="create-game-page">
             <div className="cluedo-title">
-                <h1><span>CLUE</span><span>DO</span></h1>
+                <h1><span>CL</span><span style={{ color: '#d34026' }}>U</span><span>EDO</span></h1>                
                 <p>EDICIÓN DIGITAL 2012</p>
             </div>
 
