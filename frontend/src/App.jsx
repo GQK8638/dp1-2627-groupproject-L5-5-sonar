@@ -14,6 +14,7 @@ import UserEditAdmin from "./admin/users/UserEditAdmin";
 import SwaggerDocs from "./public/swagger";
 import CreateGame from "./game/CreateGame";
 import JoinGame from "./game/JoinGame";
+import SelectCharacter from "./game/SelectCharacter";
 
 function ErrorFallback({ error, resetErrorBoundary }) {
   return (
@@ -73,6 +74,7 @@ function App() {
           <Route path="/" exact={true} element={<Home />} />
           <Route path="/create-game" element={<CreateGame />} />
           <Route path="/join-game" element={<JoinGame />} />
+          <Route path="/select-character/:gameCode" element={<SelectCharacter />} />
           <Route path="/plans" element={<PlanList />} />
           <Route path="/docs" element={<SwaggerDocs />} />
           {publicRoutes}
