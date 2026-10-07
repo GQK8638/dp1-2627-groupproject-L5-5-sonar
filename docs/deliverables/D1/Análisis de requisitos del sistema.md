@@ -94,36 +94,157 @@ Como Jugador Anfitrión quiero poder expulsar a un usuario concreto de mi sala d
 Al encontrarse como Jugador Anfitrión dentro de la sala de espera del juego, cada jugador que se encuentra dentro de la sala dispondrá de un botón interactivo de expulsión,solo visible para el jugador anfitrión, el cual al ser presionado lanzará un modal de confirmación para la expulsión del usuario seleccionado.
 
 ## Diagrama conceptual del sistema
-_En esta sección debe proporcionar un diagrama UML de clases que describa el modelo de datos a implementar en la aplicación. Este diagrama estará anotado con las restricciones simples (de formato/patrón, unicidad, obligatoriedad, o valores máximos y mínimos) de los datos a gestionar por la aplicación. _
-
-_Recuerde que este es un diagrama conceptual, y por tanto no se incluyen los tipos de los atributos, ni clases específicas de librerías o frameworks, solamente los conceptos del dominio/juego que pretendemos implementar_
-Ej:
 
 ```mermaid
 classDiagram
-    note "From Duck till Zebra"
-    Animal <|-- Duck
-    note for Duck "can fly\ncan swim\ncan dive\ncan help in debugging"
-    Animal <|-- Fish
-    Animal <|-- Zebra
-    Animal : age
-    Animal : gender
-    class Duck{
-        beakColor        
+    Usuario <|-- Jugador
+    Usuario <|-- Administrador
+
+    Jugador "*" -- "*" Logro : desbloquea
+
+    Jugador "1" -- "*" Participante : representa
+    Partida "1" -- "2..6" Participante : involucra
+
+    Partida "1" -- "1" Tablero : se juega en
+    Partida "1" -- "1" MazoJuego : utiliza
+    Partida "1" -- "0..1" MazoBonus : incluye
+    Partida "1" -- "*" Turno : se divide en
+    Partida "1" -- "1" Solución : oculta
+
+    Tablero *-- "1..*" Casilla : contiene
+    Turno "1" -- "0..1" Hipótesis : formula
+
+    MazoJuego *-- "*" CartaJuego : agrupa
+    CartaJuego <|-- Sala
+    CartaJuego <|-- Arma
+    CartaJuego <|-- Personaje
+
+    MazoBonus *-- "*" CartaBonus : provee
+
+    class Usuario {
+        -id
+        -username
+        -password
     }
-    class Fish{
-       sizeInFeet
+
+    class Jugador {
+        -partidasJugadas
+        -partidasGanadas
     }
-    class Zebra{
-        is_wild
-        
+
+    class Administrador {
+    }
+
+    class Logro {
+        -id
+        -nombre
+        -descripcion
+        -fechaObtencion
+    }
+
+    class Participante {
+        -personajeAsignado: TipoPersonaje
+        -estaEliminado
+    }
+
+    class Partida {
+        -id
+        -estado
+        -fechaInicio
+        -tipo
+    }
+
+    class Tablero {
+        -dimensionX
+        -dimensionY
+    }
+
+    class Casilla {
+        -posX
+        -posY
+        -esPasadizo
+        -esPuerta
+        -esBonus
+        -sala: TipoSala
+    }
+
+    class Turno {
+        -numeroTurno
+        -dadoResultado
+        -tipoTurno
+    }
+
+    class Hipótesis {
+        -esAcusacionFinal
+        -armaSugerida: TipoArma
+        -personajeSugerido: TipoPersonaje
+        -salaSugerida: TipoSala
+    }
+
+    class MazoJuego
+
+    class CartaJuego {
+        id
+    }
+
+    class Sala {
+        -tipo: TipoSala
+    }
+
+    class Arma {
+        -tipo: TipoArma
+    }
+
+    class Personaje {
+        -tipo: TipoPersonaje
+    }
+
+    class MazoBonus
+
+    class CartaBonus {
+        -id
+        -efecto
+    }
+
+    class Solución {
+        -salaSolucion: TipoSala
+        -armaSolucion: TipoArma
+        -tipoPersonaje: TipoPersonaje
+    }
+
+    class TipoSala {
+        <<enumeration>>
+        COCINA
+        COMEDOR
+        SALÓN
+        PATIO
+        SALA_DE_JUEGOS
+        ESTUDIO
+        DORMITORIO
+        BAÑO
+        GARAJE
+    }
+
+    class TipoArma {
+        <<enumeration>>
+        CANDELABRO
+        CUCHILLO
+        TUBERIA_PLOMO
+        PISTOLA
+        CUERDA
+        LLAVE_INGLESA
+    }
+
+    class TipoPersonaje {
+        <<enumeration>>
+        AMAPOLA
+        RUBIO
+        PRADO
+        MORA
+        CELESTE
+        BLANCO
     }
 ```
-_Si vuestro diagrama se vuelve demasiado complejo, siempre podéis crear varios diagramas para ilustrar todos los conceptos del dominio. Por ejemplo podríais crear un diagrama para cada uno de los módulos que quereis abordar. La única limitación es que hay que ser coherente entre unos diagramas y otros si nos referimos a las mismas clases_
-
-_Puede usar la herramienta de modelado que desee para generar sus diagramas de clases. Para crear el diagrama anterior nosotros hemos usado un lenguaje textual y librería para la generación de diagramas llamada Mermaid_
-
-_Si deseais usar esta herramienta para generar vuestro(s) diagramas con esta herramienta os proporcionamos un [enlace a la documentación oficial de la sintaxis de diagramas de clases de _ermaid](https://mermaid.js.org/syntax/classDiagram.html)_
 
 ## Reglas de Negocio
 
