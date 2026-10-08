@@ -1,0 +1,182 @@
+package es.us.dp1.lx_xy_24_25.your_game_name.game;
+
+import java.util.Random;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.AccessDeniedException;
+import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.ResourceNotFoundException;
+import es.us.dp1.lx_xy_24_25.your_game_name.user.User;
+import es.us.dp1.lx_xy_24_25.your_game_name.user.UserService;
+
+@Service
+public class GameService {
+
+	private static final String CODE_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+	private static final int CODE_LENGTH = 6;
+
+	private final GameRepository gameRepository;
+	private final PlayerRepository playerRepository;
+	private final UserService userService;
+	private final Random random = new Random();
+
+	@Autowired
+	public GameService(GameRepository gameRepository, PlayerRepository playerRepository, UserService userService) {
+		this.gameRepository = gameRepository;
+		this.playerRepository = playerRepository;
+		this.userService = userService;
+	}
+
+	@Transactional
+	public Game createGame(String name, Integer maxPlayers, CharacterType character) {
+		String roomName = name == null ? "" : name.trim();
+		if (roomName.length() < 3 || roomName.length() > 40) {
+			throw new IllegalArgumentException("El nombre de la sala debe tener entre 3 y 40 caracteres");
+		}
+		if (maxPlayers == null || maxPlayers < 2 || maxPlayers > 6) {
+			throw new IllegalArgumentException("El número de jugadores debe estar entre 2 y 6");
+		}
+		if (character == null) {
+			throw new IllegalArgumentException("Debes elegir un personaje");
+		}
+		if (gameRepository.existsByNameIgnoreCaseAndStatus(roomName, GameStatus.WAITING)) {
+			throw new IllegalArgumentException("Ya existe una partida activa con ese nombre");
+		}
+
+		User host = userService.findCurrentUser();
+
+		Game game = new Game();
+		game.setName(roomName);
+		game.setMaxPlayers(maxPlayers);
+		game.setStatus(GameStatus.WAITING);
+		game.setCode(generateCode());
+		game.setHost(host);
+		gameRepository.save(game);
+
+		Player hostPlayer = new Player();
+		hostPlayer.setUser(host);
+		hostPlayer.setGame(game);
+		hostPlayer.setCharacter(character);
+		playerRepository.save(hostPlayer);
+		game.getPlayers().add(hostPlayer);
+
+		return game;
+	}
+
+	@Transactional(readOnly = true)
+	public Game validateAccess(String code) {
+		Game game = findWaitingGame(code);
+		User current = userService.findCurrentUser();
+
+		if (playerRepository.findByGameAndUser(game, current).isPresent()) {
+			throw new IllegalArgumentException("Ya estás en esta partida");
+		}
+		if (game.getPlayers().size() >= game.getMaxPlayers()) {
+			throw new IllegalArgumentException("La partida está completa");
+		}
+		return game;
+	}
+
+	@Transactional
+	public Game joinGame(String code, CharacterType character) {
+		if (character == null) {
+			throw new IllegalArgumentException("Debes elegir un personaje");
+		}
+
+		Game game = findWaitingGame(code);
+		User current = userService.findCurrentUser();
+
+		if (playerRepository.findByGameAndUser(game, current).isPresent()) {
+			throw new IllegalArgumentException("Ya estás en esta partida");
+		}
+		if (game.getPlayers().size() >= game.getMaxPlayers()) {
+			throw new IllegalArgumentException("La partida está completa");
+		}
+		// Última comprobación: otro jugador puede haber cogido el personaje mientras se elegía.
+		if (playerRepository.existsByGameAndCharacter(game, character)) {
+			throw new IllegalArgumentException("Ese personaje ya ha sido elegido");
+		}
+
+		Player player = new Player();
+		player.setUser(current);
+		player.setGame(game);
+		player.setCharacter(character);
+		playerRepository.save(player);
+		game.getPlayers().add(player);
+
+		return game;
+	}
+
+	@Transactional(readOnly = true)
+	public Game getLobby(String code) {
+		Game game = findWaitingGame(code);
+		User current = userService.findCurrentUser();
+
+		if (playerRepository.findByGameAndUser(game, current).isEmpty()) {
+			throw new AccessDeniedException("No perteneces a esta partida");
+		}
+		return game;
+	}
+
+	@Transactional
+	public Game kickPlayer(String code, Integer playerId) {
+		Game game = findWaitingGame(code);
+		User current = userService.findCurrentUser();
+
+		if (!game.getHost().getId().equals(current.getId())) {
+			throw new AccessDeniedException("Solo el anfitrión puede expulsar jugadores");
+		}
+
+		Player player = playerRepository.findById(playerId)
+				.orElseThrow(() -> new ResourceNotFoundException("Jugador", "id", playerId));
+		if (player.getGame() == null || !game.getId().equals(player.getGame().getId())) {
+			throw new ResourceNotFoundException("Jugador", "id", playerId);
+		}
+		if (player.getUser().getId().equals(current.getId())) {
+			throw new IllegalArgumentException("El anfitrión no puede expulsarse a sí mismo");
+		}
+
+		game.getPlayers().remove(player);
+		playerRepository.delete(player);
+		return game;
+	}
+
+	private Game findWaitingGame(String code) {
+		String normalized = normalizeCode(code);
+		Game game = gameRepository.findByCode(normalized)
+				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalized));
+		if (game.getStatus() != GameStatus.WAITING) {
+			throw new IllegalArgumentException("La partida ya ha comenzado");
+		}
+		return game;
+	}
+
+	private String normalizeCode(String code) {
+		if (code == null || code.isBlank()) {
+			throw new IllegalArgumentException("El código de la partida es obligatorio");
+		}
+		String normalized = code.trim().toUpperCase();
+		if (normalized.startsWith("#")) {
+			normalized = normalized.substring(1);
+		}
+		if (normalized.isBlank()) {
+			throw new IllegalArgumentException("El código de la partida es obligatorio");
+		}
+		return normalized;
+	}
+
+	private String generateCode() {
+		String code;
+		do {
+			StringBuilder builder = new StringBuilder();
+			for (int i = 0; i < CODE_LENGTH; i++) {
+				builder.append(CODE_CHARACTERS.charAt(random.nextInt(CODE_CHARACTERS.length())));
+			}
+			code = builder.toString();
+		} while (gameRepository.existsByCode(code));
+		return code;
+	}
+
+}
