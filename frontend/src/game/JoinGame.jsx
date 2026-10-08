@@ -2,6 +2,12 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './estilos.css';
 import logoCluedo from '../static/images/Cluedo_logo.png'
+import api from '../services/api';
+
+const getErrorMessage = (error, fallback) =>
+    typeof error.response?.data?.message === 'string'
+        ? error.response.data.message
+        : typeof error.response?.data === 'string' ? error.response.data : fallback;
 
 export default function JoinGame() {
     const [gameCode, setGameCode] = useState('');
@@ -18,22 +24,19 @@ export default function JoinGame() {
             return;
         }
         try {
-            console.log('Validando código de acceso de la partida:', gameCode);
-
-            alert('Sala verificada correctamente. Entrando...');
-            navigate(`/game/lobby/${gameCode}`);
-            alert('Sala verificada correctamente. Entrando a elegir personaje...');
-            navigate(`/select-character/${gameCode}`);
-        } catch (err) {
-            setError('La partida no existe, ya ha comenzado o está completa.');
+            const normalizedCode = gameCode.trim().replace(/^#/, '').toUpperCase();
+            await api.get(`/games/${encodeURIComponent(normalizedCode)}/join`);
+            navigate(`/select-character/${normalizedCode}`);
+        } catch (joinError) {
+            const message = getErrorMessage(joinError, 'La partida no existe, ya ha comenzado o está completa.');
+            setError(message);
+            alert(message);
         }
     };
 
     return (
         <div className="create-game-page">
             <div className="cluedo-title">
-                <h1><span>CL</span><span style={{ color: '#d34026' }}>U</span><span>EDO</span></h1>
-                <p>EDICIÓN DIGITAL 2012</p>
                 <img src={logoCluedo} />
             </div>
             <div className="create-game-card">
@@ -65,6 +68,7 @@ export default function JoinGame() {
                             Unirse a la Partida
                         </button>
                     </div>
+                    {error && <p className="lobby-inline-error" role="alert">{error}</p>}
                 </form>
             </div>
         </div>

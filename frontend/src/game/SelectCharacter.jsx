@@ -2,31 +2,50 @@ import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import './estilos.css';
 import logoCluedo from '../static/images/Cluedo_logo.png'
+import api from '../services/api';
 
 const characters = [
-    { id: 'amapola', name: 'Amapola', colorClass: 'color-amapola' },
-    { id: 'rubio', name: 'Rubio', colorClass: 'color-rubio' },
-    { id: 'blanco', name: 'Blanco', colorClass: 'color-blanco' },
-    { id: 'prado', name: 'Prado', colorClass: 'color-prado' },
-    { id: 'celeste', name: 'Celeste', colorClass: 'color-celeste' },
-    { id: 'mora', name: 'Mora', colorClass: 'color-mora' },
+    { id: 'amapola', name: 'Amapola', apiValue: 'AMAPOLA', colorClass: 'color-amapola' },
+    { id: 'rubio', name: 'Rubio', apiValue: 'RUBIO', colorClass: 'color-rubio' },
+    { id: 'blanco', name: 'Blanco', apiValue: 'BLANCO', colorClass: 'color-blanco' },
+    { id: 'prado', name: 'Prado', apiValue: 'PRADO', colorClass: 'color-prado' },
+    { id: 'celeste', name: 'Celeste', apiValue: 'CELESTE', colorClass: 'color-celeste' },
+    { id: 'mora', name: 'Mora', apiValue: 'MORA', colorClass: 'color-mora' },
 ];
+
+const getErrorMessage = (error, fallback) =>
+    typeof error.response?.data?.message === 'string'
+        ? error.response.data.message
+        : typeof error.response?.data === 'string' ? error.response.data : fallback;
 
 export default function SelectCharacter() {
     const { gameCode } = useParams();
     const [selectedCharacter, setSelectedCharacter] = useState(null);
+    const [error, setError] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const navigate = useNavigate();
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         if (!selectedCharacter) {
             alert('Por favor, selecciona un personaje.');
             return;
         }
-        console.log('Uniendo a partida con personaje:', { gameCode, selectedCharacter });
-        // Aquí luego meteremos la comprobación de concurrencia con el backend (HU-42)
-        alert('Personaje bloqueado correctamente. Entrando al Lobby...');
-        navigate(`/game/lobby/${gameCode}`);
+        setError('');
+        setIsSubmitting(true);
+        try {
+            const character = characters.find((item) => item.id === selectedCharacter);
+            await api.post(`/games/${encodeURIComponent(gameCode)}/players`, {
+                character: character.apiValue,
+            });
+            navigate(`/game/lobby/${gameCode}`);
+        } catch (joinError) {
+            const message = getErrorMessage(joinError, 'No se ha podido unir a la partida.');
+            setError(message);
+            alert(message);
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -65,10 +84,11 @@ export default function SelectCharacter() {
                         <button type="button" className="btn-cancel" onClick={() => navigate('/join-game')}>
                             Cancelar
                         </button>
-                        <button type="submit" className="btn-create" disabled={!selectedCharacter}>
-                            Unirse a la partida
+                        <button type="submit" className="btn-create" disabled={!selectedCharacter || isSubmitting}>
+                            {isSubmitting ? 'Uniéndose...' : 'Unirse a la partida'}
                         </button>
                     </div>
+                    {error && <p className="lobby-inline-error" role="alert">{error}</p>}
                 </form>
             </div>
         </div>

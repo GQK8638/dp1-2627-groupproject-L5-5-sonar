@@ -1,4 +1,5 @@
-.create-game-page {
+.create-game-page,
+.lobby-page {
     background-color: #161618;
     min-height: 100vh;
     color: white;
@@ -6,7 +7,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: 3rem;
+    padding: 3rem 1.5rem;
 }
 
 .cluedo-title {
@@ -38,13 +39,15 @@
     font-weight: bold;
 }
 
-.create-game-card {
+.create-game-card,
+.lobby-card {
     background-color: #1a1b1e;
     border: 1px solid #d34026;
     border-radius: 8px;
     padding: 2.5rem;
     width: 100%;
     max-width: 800px;
+    box-sizing: border-box;
 }
 
 .card-header h2 {
@@ -206,6 +209,221 @@
 
 .btn-create:hover {
     background-color: #e54b30;
+}
+
+.btn-create:disabled {
+    background-color: #5b2d24;
+    color: #aa8178;
+    cursor: not-allowed;
+}
+
+.lobby-brand {
+    margin-bottom: 1.5rem;
+}
+
+.lobby-brand img {
+    width: min(260px, 70vw);
+}
+
+.lobby-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.lobby-eyebrow {
+    color: #d34026;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin: 0 0 0.6rem;
+}
+
+.lobby-header h1,
+.lobby-board-placeholder h1 {
+    color: #d4af37;
+    font-size: 1.8rem;
+    margin: 0;
+}
+
+.lobby-code {
+    color: #999;
+    margin: 0.6rem 0 0;
+}
+
+.lobby-code strong {
+    color: white;
+    letter-spacing: 2px;
+}
+
+.lobby-capacity {
+    color: #d4af37;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.lobby-capacity strong {
+    font-size: 1.5rem;
+}
+
+.lobby-capacity span,
+.lobby-section-heading span {
+    color: #999;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+}
+
+.lobby-divider {
+    border-bottom: 1px dotted #333;
+    margin: 1.8rem 0;
+}
+
+.lobby-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 1rem;
+}
+
+.lobby-section-heading h2 {
+    color: #d34026;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    margin: 0;
+    text-transform: uppercase;
+}
+
+.lobby-players {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+}
+
+.lobby-player-card {
+    background-color: #232428;
+    border: 1px solid #303136;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 76px;
+    padding: 0.8rem;
+}
+
+.lobby-player-avatar {
+    align-items: center;
+    border-radius: 50%;
+    color: white;
+    display: flex;
+    flex: 0 0 42px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    height: 42px;
+    justify-content: center;
+}
+
+.lobby-player-info {
+    min-width: 0;
+}
+
+.lobby-player-info h3 {
+    color: white;
+    font-size: 0.95rem;
+    margin: 0 0 0.25rem;
+}
+
+.lobby-player-info p {
+    color: #999;
+    font-size: 0.78rem;
+    margin: 0;
+}
+
+.lobby-host-badge {
+    background-color: #443b20;
+    border-radius: 4px;
+    color: #d4af37;
+    font-size: 0.65rem;
+    margin-left: auto;
+    padding: 0.35rem;
+    text-transform: uppercase;
+}
+
+.lobby-actions {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    margin-top: 2rem;
+    position: relative;
+}
+
+.lobby-status,
+.lobby-waiting-message {
+    color: #999;
+    font-size: 0.85rem;
+    margin: 0;
+}
+
+.lobby-waiting-message {
+    color: #d4af37;
+    text-align: center;
+    width: 100%;
+}
+
+.lobby-start-button {
+    flex: 0 0 auto;
+    padding: 12px 24px;
+}
+
+.lobby-inline-error {
+    bottom: -1.5rem;
+    color: #e5735d;
+    font-size: 0.75rem;
+    left: 0;
+    margin: 0;
+    position: absolute;
+}
+
+.lobby-loading,
+.lobby-error,
+.lobby-board-placeholder {
+    text-align: center;
+}
+
+.lobby-error p,
+.lobby-board-placeholder p {
+    color: #999;
+    margin: 1rem 0 2rem;
+}
+
+@media (max-width: 640px) {
+    .create-game-card,
+    .lobby-card {
+        padding: 1.5rem;
+    }
+
+    .lobby-header {
+        flex-direction: column;
+    }
+
+    .lobby-capacity {
+        align-items: flex-start;
+    }
+
+    .lobby-players {
+        grid-template-columns: 1fr;
+    }
+
+    .lobby-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .lobby-start-button {
+        width: 100%;
+    }
 }
 
 /* Character Colors matching the image */

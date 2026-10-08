@@ -15,6 +15,7 @@ import SwaggerDocs from "./public/swagger";
 import CreateGame from "./game/CreateGame";
 import JoinGame from "./game/JoinGame";
 import SelectCharacter from "./game/SelectCharacter";
+import Lobby from "./game/Lobby";
 
 function ErrorFallback({ error, resetErrorBoundary }) {
   return (
@@ -45,13 +46,13 @@ function App() {
     if (role === "PLAYER") {
       playerRoutes = (
         <>
-          
+
         </>)
-    }    
+    }
   })
   if (!jwt) {
     publicRoutes = (
-      <>        
+      <>
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
       </>
@@ -59,7 +60,7 @@ function App() {
   } else {
     userRoutes = (
       <>
-        {/* <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} /> */}        
+        {/* <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} /> */}
         <Route path="/logout" element={<Logout />} />
         <Route path="/login" element={<Login />} />
       </>
@@ -75,6 +76,7 @@ function App() {
           <Route path="/create-game" element={<CreateGame />} />
           <Route path="/join-game" element={<JoinGame />} />
           <Route path="/select-character/:gameCode" element={<SelectCharacter />} />
+          <Route path="/game/lobby/:gameCode" element={<Lobby />} />
           <Route path="/plans" element={<PlanList />} />
           <Route path="/docs" element={<SwaggerDocs />} />
           {publicRoutes}
