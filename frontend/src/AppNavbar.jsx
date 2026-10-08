@@ -72,7 +72,7 @@ function AppNavbar() {
     return (
         <div>
             <Navbar expand="md" dark color="dark">
-                <NavbarBrand href="/">
+                <NavbarBrand href="/" aria-label="Your Game">
                     <img alt="logo" src="..\src\static\images\Cluedo_logo.png" style={{ height: 40, width: 80 }} />
                 </NavbarBrand>
                 <NavbarToggler onClick={toggleNavbar} className="ms-2" />
