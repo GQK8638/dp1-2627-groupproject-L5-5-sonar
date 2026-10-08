@@ -17,7 +17,7 @@ export default function Login() {
       const data = await authApi.signin(values);
       tokenService.setUser(data);
       tokenService.updateLocalAccessToken(data.token);
-      window.location.href = "/dashboard";
+      window.location.href = "/";
     } catch (err) {
       setMessage(err.response?.data?.message ?? "Invalid login attempt");
     }

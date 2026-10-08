@@ -350,6 +350,19 @@
     text-transform: uppercase;
 }
 
+.lobby-kick-button {
+    background-color: #4a221c;
+    border: none;
+    color: #e5735d;
+    cursor: pointer;
+    font-weight: 800;
+}
+
+.lobby-kick-button:hover {
+    background-color: #d34026;
+    color: white;
+}
+
 .lobby-actions {
     align-items: center;
     display: flex;

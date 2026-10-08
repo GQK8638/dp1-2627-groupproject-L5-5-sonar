@@ -71,6 +71,19 @@ export default function Lobby() {
         };
     }, [gameCode, refreshLobby]);
 
+    const kickPlayer = async (player) => {
+        const confirmed = window.confirm(`¿Expulsar a ${player.name} de la sala?`);
+        if (!confirmed) return;
+
+        try {
+            const response = await api.delete(`/games/${encodeURIComponent(gameCode)}/players/${player.id}`);
+            setLobby(toLobbyView(response.data));
+            setError('');
+        } catch (kickError) {
+            setError(getErrorMessage(kickError, 'No se ha podido expulsar al jugador.'));
+        }
+    };
+
     if (error && !lobby) {
         return (
             <main className="create-game-page lobby-page">
@@ -128,6 +141,15 @@ export default function Lobby() {
                                     <p>{player.character}</p>
                                 </div>
                                 {player.isHost && <span className="lobby-host-badge">Anfitrión</span>}
+                                {isHost && !player.isHost && (
+                                    <button
+                                        type="button"
+                                        className="lobby-host-badge lobby-kick-button"
+                                        onClick={() => kickPlayer(player)}
+                                    >
+                                        Expulsar
+                                    </button>
+                                )}
                             </article>
                         ))}
                     </div>
