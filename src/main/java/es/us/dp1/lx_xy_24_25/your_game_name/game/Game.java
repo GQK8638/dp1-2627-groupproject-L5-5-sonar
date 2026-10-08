@@ -1,0 +1,57 @@
+package es.us.dp1.lx_xy_24_25.your_game_name.game;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import es.us.dp1.lx_xy_24_25.your_game_name.model.BaseEntity;
+import es.us.dp1.lx_xy_24_25.your_game_name.user.User;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+@Entity
+@Table(name = "games")
+public class Game extends BaseEntity {
+
+	@NotBlank
+	@Size(min = 3, max = 40)
+	@Column(nullable = false)
+	private String name;
+
+	@Column(unique = true, nullable = false, length = 6)
+	private String code;
+
+	@NotNull
+	@Min(2)
+	@Max(6)
+	@Column(name = "max_players", nullable = false)
+	private Integer maxPlayers;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private GameStatus status;
+
+	@ManyToOne(optional = false)
+	@JoinColumn(name = "host_id")
+	private User host;
+
+	@OneToMany(mappedBy = "game")
+	@OrderBy("id ASC")
+	private List<Player> players = new ArrayList<>();
+
+}

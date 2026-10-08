@@ -80,6 +80,9 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v1/developers").permitAll()
                         .requestMatchers("/api/v1/plan").permitAll()
 
+                        // Partidas: crear, unirse, lobby y expulsar
+                        .requestMatchers("/api/v1/games/**").hasAuthority(PLAYER)
+
                         // API restringida para administradores
                         .requestMatchers("/api/v1/users/**").hasAuthority(ADMIN)
 
