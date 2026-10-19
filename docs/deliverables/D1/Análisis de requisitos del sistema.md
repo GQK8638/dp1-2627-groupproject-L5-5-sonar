@@ -44,7 +44,7 @@ El juego concluye en el momento en que un participante reúne las pistas suficie
 A continuación se definen  todas las historias de usuario a implementar:
 _Os recomentamos usar la siguiente plantilla de contenidos que usa un formato tabular:_
 
- ### HU-(ISSUE#39): Configuración inicial de una nueva partida ([Enlace a la Issue asociada a la historia de usuario](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/39))
+ ### HU-001: Configuración inicial de una nueva partida ([ISSUE#39](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/39))
 Como Jugador quiero que el sistema me ofrezca un formulario para configurar una nueva partida para poder establecer el nombre de la sala y el número de participantes. 
 
 ![Mockup](images/imagen_HU1.jpeg)
@@ -55,7 +55,7 @@ El punto clave de esta pantalla está justamente al pulsar en "Crear Partida". C
 
 
 
-### HU-(ISSUE#41): Validar el acceso a una partida privada ([Enlace a la Issue asociada a la historia de usuario](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/41))
+### HU-002: Validar el acceso a una partida privada ([ISSUE#41](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/41))
 Como Jugador, quiero poder introducir el código de acceso de una partida privada para poder verificar si la sala existe y tiene huecos libres, con la opción de unirme si aún quedan huecos.
 
 ![Mockup](images/imagen_HU2.jpeg)
@@ -66,7 +66,7 @@ Al enviar el código, el frontend hace una consulta al backend para comprobar el
 
 Si alguna de estas condiciones falla, el sistema bloquea el avance y muestra un mensaje de error. Si el código es correcto, se avanza automáticamente a la siguiente pantalla de configuración del jugador.
 
-### HU-(ISSUE#42): Seleccionar personaje. ([Enlace a la Issue asociada a la historia de usuario](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/42))
+### HU-003: Seleccionar personaje. ([ISSUE#42](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/42))
 Como Jugador con acceso validado a una partida, quiero elegir con qué personaje quiero jugar antes de pasar a la sala de espera con mi identidad definida.
 
 ![Mockup](images/imagen_HU3.jpeg)
@@ -77,7 +77,7 @@ Es importante en este punto que sean elegibles únicamente los personajes que no
 
 Si todo es correcto, se vincula al jugador a la partida, bloquea su personaje y redirige la pantalla al Lobby, donde ya aparecerá listado junto al resto de jugadores.
 
-### HU-(ISSUE#43):  Acceso y visualización de la sala de espera (Lobby). ([Enlace a la Issue asociada a la historia de usuario](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/43))
+### HU-004:  Acceso y visualización de la sala de espera (Lobby). ([ISSUE#43](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/43))
 Como Jugador quiero que el sistema me muestre una sala de espera interactiva tras unirme a una partida para poder saber qué usuarios están conectados y cuándo el creador arranca el juego.
 
 ![Mockup](images/imagen_HU4.jpeg)
@@ -86,7 +86,7 @@ Al acceder a la vista de la sala de espera, la interfaz muestra automáticamente
 
 Si el jugador que visualiza la pantalla es el creador de la sala, verá este botón deshabilitado hasta que el aforo alcance el mínimo de 2 jugadores; una vez cumplido este requisito, el botón se habilitará, permitiéndole hacer clic para enviar la orden al backend que iniciará el juego y forzará la redirección automática de las pantallas de todos los usuarios hacia el tablero. Si el jugador conectado no es el anfitrión de la partida, este botón de arranque estará oculto, con el mensaje "Esperando al anfitrión...", garantizando así que el control de inicio sea solo accesible para el anfitrión de la lobby.
 
-### HU-(ISSUE#44):  Expulsión de jugadores en el Lobby. ([Enlace a la Issue asociada a la historia de usuario](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/44))
+### HU-005:  Expulsión de jugadores en el Lobby. ([ISSUE#44](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/44))
 Como Jugador Anfitrión quiero poder expulsar a un usuario concreto de mi sala de espera para poder gestionar quién entra en la partida.
 
 ![Mockup](images/imagen_HU5.jpeg)
