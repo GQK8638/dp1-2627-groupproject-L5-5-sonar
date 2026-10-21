@@ -93,6 +93,82 @@ Como Jugador Anfitrión quiero poder expulsar a un usuario concreto de mi sala d
 
 Al encontrarse como Jugador Anfitrión dentro de la sala de espera del juego, cada jugador que se encuentra dentro de la sala dispondrá de un botón interactivo de expulsión,solo visible para el jugador anfitrión, el cual al ser presionado lanzará un modal de confirmación para la expulsión del usuario seleccionado.
 
+### HU-006: Tirada de dados inicial para establecer el orden de los turnos 
+Como Jugador quiero lanzar los dados en una pantalla previa al tablero para poder competir por la mayor puntuación y determinar quién ejecuta el primer turno.
+### HU-007: Tirar los dados al inicio del turno 
+Como Jugador quiero tirar los dados al inicio de mi turno regular para poder obtener el número de casillas posibles que puedo avanzar
+### HU-008: Movimiento de la ficha por el tablero hacia una habitación 
+Como Jugador quiero seleccionar una casilla válida para poder desplazar mi ficha por la mansión en función al resultado obtenido en los dados.
+### HU-009: Uso de pasadizos secretos 
+Como Jugador situado en una habitación de esquina quiero usar el pasadizo secreto para poder trasladarme a la habitación opuesta sin gastar mi tirada de dados.
+### HU-010: Robar carta de Pista (Casillas de Lupa) 
+Como Jugador que finaliza su movimiento en una casilla con el símbolo de lupa quiero que el sistema me muestre una carta del mazo de pistas para poder obtener una ventaja táctica o un turno extra según indique la carta.
+### HU-011: Jugar carta Especial 
+Como Jugador en mi turno, quiero seleccionar y en caso obligatorio usar la carta especial o por el contrario guardarla para usarla cuando lo vea oportuno.
+### HU-012: Temporizador de turno 
+Como Jugador, quiero ver una cuenta atrás durante el turno activo, para poder agilizar el ritmo de la partida y evitar que alguien se quede inactivo bloqueando el juego.
+### HU-013: Visualización de las cartas propias en la mano del jugador 
+Como Jugador quiero un panel visible con mis cartas en todo momento para poder saber de qué pistas dispongo.
+### HU-014: Visualización de la libreta de investigación 
+Como Jugador quiero disponer de un apartado con la tabla de sospechosos, armas y salas para poder revisar el estado global de mis deducciones.
+### HU-015: Tachar y marcar anotaciones en la libreta de investigación 
+Como Jugador quiero interactuar con mi libreta para poder tachar a los sospechosos que creo que son inocentes.
+### HU-016: Formular una hipótesis al entrar en una habitación 
+Como Jugador quiero seleccionar un personaje y un arma al llegar a una sala para poder formular una hipótesis e interrogar al resto.
+### HU-017: Mostrar una carta (refutar) ante la sugerencia de otro jugador 
+Como Jugador quiero poder seleccionar una de mis cartas con la sugerencia de un rival para poder refutar su teoría en secreto.
+### HU-018: Formular la acusación final en la casilla central 
+Como Jugador quiero seleccionar el trío definitivo de culpable, arma y lugar para poder intentar ganar la partida definitivamente.
+### HU-019: Detección del fin de partida y anuncio del ganador 
+Como Jugador quiero que el sistema detenga el juego al validarse una acusación para poder ver el anuncio oficial del ganador.
+### HU-020: Visualizar el listado de partidas en curso 
+Como Administrador quiero ver un listado global de las partidas activas para poder supervisar qué salas se están jugando y sus participantes.
+### HU-021: Visualizar el listado de partidas jugadas por el usuario actual 
+Como Jugador quiero acceder a mi historial para poder revisar las partidas que he creado y jugado anteriormente.
+### Módulo 2 - Gestión de Usuarios y Administración
+### HU-022: Registro de un nuevo usuario en el sistema (Sign-up) 
+Como Jugador quiero rellenar un formulario con mis datos para poder crear una cuenta nueva y acceder a la plataforma.
+### HU-023: Inicio de sesión en la aplicación web (Login) 
+Como Jugador quiero introducir mis credenciales para poder autenticarse y entrar al sistema de juego.
+### HU-024: Cierre de sesión seguro (Logout) 
+Como Jugador quiero pulsar un botón de salida para poder cerrar mi sesión de forma segura.
+### HU-025: Visualización y edición del perfil personal del jugador 
+Como Jugador quiero acceder a mis ajustes para poder modificar mi información personal y avatar.
+### HU-026: Visualización del listado global de usuarios registrados 
+Como Jugador quiero ver un listado paginado para poder buscar y conocer a otros miembros registrados.
+### HU-027: Crear perfiles de usuario (Create) Como Administrador, quiero poder dar de alta nuevos perfiles de usuario en el sistema, para poder registrar manualmente a los usuarios cuando sea necesario.
+### HU-028: Consultar perfiles de usuario (Read) 
+Como Administrador, quiero poder ver el listado completo y acceder a los detalles de cualquier usuario de la base de datos, para poder revisar su información e identificar posibles perfiles problemáticos.
+### HU-029: Actualizar perfiles de usuario (Update) 
+Como Administrador, quiero poder editar y modificar la información de los perfiles de usuario existentes, para poder corregir datos erróneos, gestionar permisos o cambiar su estado (ej. suspender o bloquear temporalmente a un usuario problemático).
+### HU-030: Eliminar perfiles de usuario (Delete) 
+Como Administrador, quiero poder borrar perfiles de la base de datos de usuarios, para eliminar de forma definitiva del sistema a los usuarios que sean problemáticos o incumplan las normativas.
+### Módulo 3 - Social
+### HU-031: Enviar una invitación de amistad a otro usuario 
+Como Jugador quiero buscar a un usuario y pulsar "Añadir amigo" para poder conectarme con él.
+### HU-032: Gestión del listado de amistades 
+Como Jugador, quiero un panel social para poder aceptar, rechazar o eliminar a personas de mi lista de amigos.
+### HU-033: Notificación de amigos en línea en el inicio 
+Como Jugador quiero ver un indicador de presencia en el menú para poder saber qué amigos están conectados ahora mismo.
+### HU-034: Invitaciones directas a amigos para unirse a partidas 
+Como Jugador quiero seleccionar a un amigo desde el lobby para poder enviarle una invitación directa.
+### Módulo 4 - Estadísticas y Logros
+### HU-035: Consultar el catálogo de logros disponibles 
+Como Jugador quiero ver una vista con todos los logros configurados en el sistema para poder conocer los requisitos exactos para desbloquearlos.
+### HU-036: Evaluación y desbloqueo de logros de participación 
+Como Jugador quiero que el sistema evalúe mi número de partidas jugadas al terminar la partida para poder conseguir la insignia correspondiente.
+### HU-037: Evaluación y desbloqueo de logros de victoria 
+Como Jugador quiero que el sistema evalúe mis victorias totales tras el acierto final para poder desbloquear automáticamente el logro de las partidas ganadas.
+### HU-038: Crear nuevos logros (Create) 
+Como Administrador quiero definir un nuevo logro especificando lo que evalúa y su límite numérico para poder añadir nuevos retos al juego.
+### HU-039: Consultar el listado de logros configurados (Read) 
+Como Administrador quiero visualizar todos los logros activos para poder revisar qué metas están operativas actualmente en la base de datos.
+### HU-040: Editar un logro (Update) 
+Como Administrador quiero modificar el límite numérico de un logro existente (ej. subir el requisito de 8 a 10 partidas jugadas) para poder balancear la dificultad del juego.
+### HU-041: Eliminar logros (Delete) 
+Como Administrador quiero borrar un logro de la base de datos para poder retirarlo del catálogo si ya no quiero que los jugadores lo consigan.
+
+
 ## Diagrama conceptual del sistema
 _En esta sección debe proporcionar un diagrama UML de clases que describa el modelo de datos a implementar en la aplicación. Este diagrama estará anotado con las restricciones simples (de formato/patrón, unicidad, obligatoriedad, o valores máximos y mínimos) de los datos a gestionar por la aplicación. _
 
