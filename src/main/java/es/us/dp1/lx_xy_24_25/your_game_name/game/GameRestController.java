@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType;
+import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
 import jakarta.validation.Valid;
 
 @RestController
