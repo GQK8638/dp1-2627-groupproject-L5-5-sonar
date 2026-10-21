@@ -1,0 +1,57 @@
+package es.us.dp1.lx_xy_24_25.your_game_name.turn;
+
+import java.time.Instant;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
+import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
+import es.us.dp1.lx_xy_24_25.your_game_name.model.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+@Entity
+@Table(name = "turns")
+public class Turn extends BaseEntity {
+
+	@NotNull
+	@Min(1)
+	@Column(name = "turn_number", nullable = false)
+	private Integer turnNumber;
+
+	@NotNull
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private TurnStatus status;
+
+	@Min(0)
+	@Column(name = "dice_result")
+	private Integer diceResult;
+
+	@NotNull
+	@Column(name = "started_at", nullable = false)
+	private Instant startedAt;
+
+	@Column(name = "expires_at")
+	private Instant expiresAt;
+
+	@JsonIgnore
+	@ManyToOne(optional = false)
+	@JoinColumn(name = "game_id", nullable = false)
+	private Game game;
+
+	@ManyToOne(optional = false)
+	@JoinColumn(name = "player_id", nullable = false)
+	private Player player;
+}

@@ -1,7 +1,9 @@
-package es.us.dp1.lx_xy_24_25.your_game_name.game;
+package es.us.dp1.lx_xy_24_25.your_game_name.player;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import es.us.dp1.lx_xy_24_25.your_game_name.board.Box;
+import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
 import es.us.dp1.lx_xy_24_25.your_game_name.model.BaseEntity;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.User;
 import jakarta.persistence.Column;
@@ -37,6 +39,19 @@ public class Player extends BaseEntity {
 	@Enumerated(EnumType.STRING)
 	@Column(name = "character_type", nullable = false)
 	private CharacterType character;
+
+	@Column(name = "turn_order")
+	private Integer turnOrder;
+
+	@Column(name = "initial_dice_result")
+	private Integer initialDiceResult;
+
+	@Column(nullable = false)
+	private boolean eliminated;
+
+	@ManyToOne
+	@JoinColumn(name = "current_tile_id")
+	private Box currentBox;
 
 	@JsonIgnore
 	public Game getGame() {

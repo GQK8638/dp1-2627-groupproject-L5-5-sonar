@@ -3,7 +3,12 @@ package es.us.dp1.lx_xy_24_25.your_game_name.game;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import es.us.dp1.lx_xy_24_25.your_game_name.board.Board;
 import es.us.dp1.lx_xy_24_25.your_game_name.model.BaseEntity;
+import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
+import es.us.dp1.lx_xy_24_25.your_game_name.turn.Turn;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -12,6 +17,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Max;
@@ -53,5 +59,13 @@ public class Game extends BaseEntity {
 	@OneToMany(mappedBy = "game")
 	@OrderBy("id ASC")
 	private List<Player> players = new ArrayList<>();
+
+	@OneToOne(mappedBy = "game", cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true)
+	private Board board;
+
+	@JsonIgnore
+	@OneToMany(mappedBy = "game")
+	@OrderBy("turnNumber ASC")
+	private List<Turn> turns = new ArrayList<>();
 
 }
