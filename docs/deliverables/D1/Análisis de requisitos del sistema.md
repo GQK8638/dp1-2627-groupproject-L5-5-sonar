@@ -44,7 +44,9 @@ El juego concluye en el momento en que un participante reúne las pistas suficie
 A continuación se definen  todas las historias de usuario a implementar:
 _Os recomentamos usar la siguiente plantilla de contenidos que usa un formato tabular:_
 
- ### HU-001: Configuración inicial de una nueva partida ([ISSUE#39](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/39))
+### Módulo 1 Juego (Preparación y Mecánicas)
+
+### HU-001: Configuración inicial de una nueva partida ([ISSUE#39](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/39))
 Como Jugador quiero que el sistema me ofrezca un formulario para configurar una nueva partida para poder establecer el nombre de la sala y el número de participantes. 
 
 ![Mockup](images/imagen_HU1.jpeg)
@@ -93,79 +95,83 @@ Como Jugador Anfitrión quiero poder expulsar a un usuario concreto de mi sala d
 
 Al encontrarse como Jugador Anfitrión dentro de la sala de espera del juego, cada jugador que se encuentra dentro de la sala dispondrá de un botón interactivo de expulsión,solo visible para el jugador anfitrión, el cual al ser presionado lanzará un modal de confirmación para la expulsión del usuario seleccionado.
 
-### HU-006: Tirada de dados inicial para establecer el orden de los turnos 
+### HU-006: Preparar el sobre y repartir las cartas
+Como jugador, quiero que al empezar la partida el sistema guarde en el sobre una carta de sospechoso, una de arma y una de habitación, para que la solución quede oculta hasta la acusación. El resto de cartas se reparte entre los jugadores.
+### HU-007: Consultar una carta neutral en una partida de dos jugadores
+Como jugador en una partida de dos, quiero consultar en secreto una carta neutral cuando mi rival no puede refutar, para seguir obteniendo pistas.
+### HU-008: Tirada de dados inicial para establecer el orden de los turnos 
 Como Jugador quiero lanzar los dados en una pantalla previa al tablero para poder competir por la mayor puntuación y determinar quién ejecuta el primer turno.
-### HU-007: Tirar los dados al inicio del turno 
+### HU-009: Tirar los dados al inicio del turno 
 Como Jugador quiero tirar los dados al inicio de mi turno regular para poder obtener el número de casillas posibles que puedo avanzar
-### HU-008: Movimiento de la ficha por el tablero hacia una habitación 
+### HU-010: Movimiento de la ficha por el tablero hacia una habitación 
 Como Jugador quiero seleccionar una casilla válida para poder desplazar mi ficha por la mansión en función al resultado obtenido en los dados.
-### HU-009: Uso de pasadizos secretos 
+### HU-011: Uso de pasadizos secretos 
 Como Jugador situado en una habitación de esquina quiero usar el pasadizo secreto para poder trasladarme a la habitación opuesta sin gastar mi tirada de dados.
-### HU-010: Robar carta de Pista (Casillas de Lupa) 
+### HU-012: Robar carta de Pista (Casillas de Lupa) 
 Como Jugador que finaliza su movimiento en una casilla con el símbolo de lupa quiero que el sistema me muestre una carta del mazo de pistas para poder obtener una ventaja táctica o un turno extra según indique la carta.
-### HU-011: Jugar carta Especial 
+### HU-013: Jugar carta Especial 
 Como Jugador en mi turno, quiero seleccionar y en caso obligatorio usar la carta especial o por el contrario guardarla para usarla cuando lo vea oportuno.
-### HU-012: Temporizador de turno 
+### HU-014: Temporizador de turno 
 Como Jugador, quiero ver una cuenta atrás durante el turno activo, para poder agilizar el ritmo de la partida y evitar que alguien se quede inactivo bloqueando el juego.
-### HU-013: Visualización de las cartas propias en la mano del jugador 
+### HU-015: Visualización de las cartas propias en la mano del jugador 
 Como Jugador quiero un panel visible con mis cartas en todo momento para poder saber de qué pistas dispongo.
-### HU-014: Visualización de la libreta de investigación 
+### HU-016: Visualización de la libreta de investigación 
 Como Jugador quiero disponer de un apartado con la tabla de sospechosos, armas y salas para poder revisar el estado global de mis deducciones.
-### HU-015: Tachar y marcar anotaciones en la libreta de investigación 
+### HU-017: Tachar y marcar anotaciones en la libreta de investigación 
 Como Jugador quiero interactuar con mi libreta para poder tachar a los sospechosos que creo que son inocentes.
-### HU-016: Formular una hipótesis al entrar en una habitación 
+### HU-018: Formular una hipótesis al entrar en una habitación 
 Como Jugador quiero seleccionar un personaje y un arma al llegar a una sala para poder formular una hipótesis e interrogar al resto.
-### HU-017: Mostrar una carta (refutar) ante la sugerencia de otro jugador 
+### HU-019: Mostrar una carta (refutar) ante la sugerencia de otro jugador 
 Como Jugador quiero poder seleccionar una de mis cartas con la sugerencia de un rival para poder refutar su teoría en secreto.
-### HU-018: Formular la acusación final en la casilla central 
+### HU-020: Formular la acusación final en la casilla central 
 Como Jugador quiero seleccionar el trío definitivo de culpable, arma y lugar para poder intentar ganar la partida definitivamente.
-### HU-019: Detección del fin de partida y anuncio del ganador 
+### HU-021: Detección del fin de partida y anuncio del ganador 
 Como Jugador quiero que el sistema detenga el juego al validarse una acusación para poder ver el anuncio oficial del ganador.
-### HU-020: Visualizar el listado de partidas en curso 
+### HU-022: Visualizar el listado de partidas en curso 
 Como Administrador quiero ver un listado global de las partidas activas para poder supervisar qué salas se están jugando y sus participantes.
-### HU-021: Visualizar el listado de partidas jugadas por el usuario actual 
+### HU-023: Visualizar el listado de partidas jugadas por el usuario actual 
 Como Jugador quiero acceder a mi historial para poder revisar las partidas que he creado y jugado anteriormente.
 ### Módulo 2 - Gestión de Usuarios y Administración
-### HU-022: Registro de un nuevo usuario en el sistema (Sign-up) 
+### HU-024: Registro de un nuevo usuario en el sistema (Sign-up) 
 Como Jugador quiero rellenar un formulario con mis datos para poder crear una cuenta nueva y acceder a la plataforma.
-### HU-023: Inicio de sesión en la aplicación web (Login) 
+### HU-025: Inicio de sesión en la aplicación web (Login) 
 Como Jugador quiero introducir mis credenciales para poder autenticarse y entrar al sistema de juego.
-### HU-024: Cierre de sesión seguro (Logout) 
+### HU-026: Cierre de sesión seguro (Logout) 
 Como Jugador quiero pulsar un botón de salida para poder cerrar mi sesión de forma segura.
-### HU-025: Visualización y edición del perfil personal del jugador 
+### HU-027: Visualización y edición del perfil personal del jugador 
 Como Jugador quiero acceder a mis ajustes para poder modificar mi información personal y avatar.
-### HU-026: Visualización del listado global de usuarios registrados 
+### HU-028: Visualización del listado global de usuarios registrados 
 Como Jugador quiero ver un listado paginado para poder buscar y conocer a otros miembros registrados.
-### HU-027: Crear perfiles de usuario (Create) Como Administrador, quiero poder dar de alta nuevos perfiles de usuario en el sistema, para poder registrar manualmente a los usuarios cuando sea necesario.
-### HU-028: Consultar perfiles de usuario (Read) 
+### HU-029: Crear perfiles de usuario (Create) Como Administrador, quiero poder dar de alta nuevos perfiles de usuario en el sistema, para poder registrar manualmente a los usuarios cuando sea necesario.
+### HU-030: Consultar perfiles de usuario (Read) 
 Como Administrador, quiero poder ver el listado completo y acceder a los detalles de cualquier usuario de la base de datos, para poder revisar su información e identificar posibles perfiles problemáticos.
-### HU-029: Actualizar perfiles de usuario (Update) 
+### HU-031: Actualizar perfiles de usuario (Update) 
 Como Administrador, quiero poder editar y modificar la información de los perfiles de usuario existentes, para poder corregir datos erróneos, gestionar permisos o cambiar su estado (ej. suspender o bloquear temporalmente a un usuario problemático).
-### HU-030: Eliminar perfiles de usuario (Delete) 
+### HU-032: Eliminar perfiles de usuario (Delete) 
 Como Administrador, quiero poder borrar perfiles de la base de datos de usuarios, para eliminar de forma definitiva del sistema a los usuarios que sean problemáticos o incumplan las normativas.
 ### Módulo 3 - Social
-### HU-031: Enviar una invitación de amistad a otro usuario 
+### HU-033: Enviar una invitación de amistad a otro usuario 
 Como Jugador quiero buscar a un usuario y pulsar "Añadir amigo" para poder conectarme con él.
-### HU-032: Gestión del listado de amistades 
+### HU-034: Gestión del listado de amistades 
 Como Jugador, quiero un panel social para poder aceptar, rechazar o eliminar a personas de mi lista de amigos.
-### HU-033: Notificación de amigos en línea en el inicio 
+### HU-035: Notificación de amigos en línea en el inicio 
 Como Jugador quiero ver un indicador de presencia en el menú para poder saber qué amigos están conectados ahora mismo.
-### HU-034: Invitaciones directas a amigos para unirse a partidas 
+### HU-036: Invitaciones directas a amigos para unirse a partidas 
 Como Jugador quiero seleccionar a un amigo desde el lobby para poder enviarle una invitación directa.
 ### Módulo 4 - Estadísticas y Logros
-### HU-035: Consultar el catálogo de logros disponibles 
+### HU-037: Consultar el catálogo de logros disponibles 
 Como Jugador quiero ver una vista con todos los logros configurados en el sistema para poder conocer los requisitos exactos para desbloquearlos.
-### HU-036: Evaluación y desbloqueo de logros de participación 
+### HU-038: Evaluación y desbloqueo de logros de participación 
 Como Jugador quiero que el sistema evalúe mi número de partidas jugadas al terminar la partida para poder conseguir la insignia correspondiente.
-### HU-037: Evaluación y desbloqueo de logros de victoria 
+### HU-039: Evaluación y desbloqueo de logros de victoria 
 Como Jugador quiero que el sistema evalúe mis victorias totales tras el acierto final para poder desbloquear automáticamente el logro de las partidas ganadas.
-### HU-038: Crear nuevos logros (Create) 
+### HU-040: Crear nuevos logros (Create) 
 Como Administrador quiero definir un nuevo logro especificando lo que evalúa y su límite numérico para poder añadir nuevos retos al juego.
-### HU-039: Consultar el listado de logros configurados (Read) 
+### HU-041: Consultar el listado de logros configurados (Read) 
 Como Administrador quiero visualizar todos los logros activos para poder revisar qué metas están operativas actualmente en la base de datos.
-### HU-040: Editar un logro (Update) 
+### HU-042: Editar un logro (Update) 
 Como Administrador quiero modificar el límite numérico de un logro existente (ej. subir el requisito de 8 a 10 partidas jugadas) para poder balancear la dificultad del juego.
-### HU-041: Eliminar logros (Delete) 
+### HU-043: Eliminar logros (Delete) 
 Como Administrador quiero borrar un logro de la base de datos para poder retirarlo del catálogo si ya no quiero que los jugadores lo consigan.
 
 
@@ -322,56 +328,95 @@ classDiagram
     }
 ```
 
+No existe una relación n..m entre jugador y partida porque es esencial la clase participante. En cada partida se le asigna uno de los personajes al participante, y este personaje asignado puede ir variando en cada una de las partidas.
+
 ## Reglas de Negocio
 
-### R1: Transición al estado de partida activa
-El sistema permitirá el inicio de la partida, generando el tablero si el Anfitrión solicita el inicio y se valida correctamente que el número de jugadores es adecuado (al menos 2 en el caso del modo 1v1 y 3 para el modo clásico).
+Cada regla indica la historia o historias a las que restringe. La historia describe lo que el jugador hace; la regla, la condición que el sistema debe cumplir.
 
-### R2: Bloqueo en la selección de personajes
-Durante la pantalla de “Lobby”, la asignación previa (antes de entrar al Lobby) de un personaje a un jugador genera un bloqueo temporal para el resto de jugadores que se vayan a unir a esa sala. Si la sesión del jugador se elimina (por desconexión de la partida) antes de que la partida inicie, se libera el personaje que tenía seleccionado para que vuelva a ser elegible por posibles nuevos jugadores.
+### RN-1: Mínimo de jugadores para iniciar
+**Aplica a:** HU-004
 
-### R3: Generación del misterio y reparto de cartas
-En el momento en el que se inicia la partida, se debe elegir de manera aleatoria y desconocida para los jugadores una carta de juego de cada tipo (Sospechoso, Arma, Habitación) y que queden almacenadas en el “Sobre” donde permanecen hasta que se resuelve el asesinato al final de la partida. El resto de cartas se mezclan independientemente de su tipo para repartirse en cantidades iguales para cada uno de los jugadores. Si sobran cartas (en el caso de que la cantidad de cartas restantes no sea divisible entre el número de jugadores), las cartas restantes quedarán visibles para todos los jugadores.
+La partida solo pasa a activa si lo pide el anfitrión y el aforo es válido: al menos 2 jugadores en el modo de dos y al menos 3 en el modo clásico.
 
-### R4: Preparación y consulta de cartas en partidas de 2 jugadores
-Si la partida se inicia en modo 1v1, el sistema modificará el reparto de cartas. Antes de repartir las cartas de los dos jugadores, se extraerán 4 cuatro cartas de la baraja y se colocarán boca abajo en una zona neutral del tablero. Durante la partida, si un jugador realiza una deducción y el oponente no tiene ninguna carta que pueda utilizar para refutar, el jugador que realizó la deducción podrá consultar en secreto una de las cuatro cartas neutrales.
+### RN-2: Bloqueo de personajes
+**Aplica a:** HU-001, HU-003, HU-005
 
-### R5: Dependencia espacial para sugerencias
-El sistema no permitirá deducciones en el caso de que la posición del jugador sea distinta de una habitación, o si el identificador de la habitación que propone el jugador en su deducción no coincide exactamente con la habitación en la que se encuentra posicionada la ficha de juego del jugador (es decir, su personaje).
+Un personaje ya elegido no puede cogerlo otro jugador. Si quien lo tenía sale de la sala antes de empezar (expulsión o desconexión), el personaje vuelve a quedar libre. Dos jugadores no pueden quedarse con el mismo personaje.
 
-### R6: Teletransporte por sugerencia
-Cuando se propone de manera adecuada una deducción (Siguiendo las restricciones de la RN-04) se deben transportar automáticamente a la habitación donde se realiza la deducción tanto al personaje que se propone como al arma empleada, independientemente de su ubicación anterior.
+### RN-3: Reparto equitativo y secreto
+**Aplica a:** HU-006
 
-### R7: Máquina de estados de refutación en cadena
-Después de que el jugador con el turon activo realice una deducción, su turno se pausa y se inicia el proceso de “interrogatorio” de manera cíclica. En el orden de juego de la partida, se revisan las cartas en mano de cada jugador, en el caso de que el jugador tenga alguna de las cartas que se han mencionado en la deducción, se detiene el “interrogatorio” y el jugador muestra la carta correspondiente. En caso de que el jugador al que se interroga no tenga ninguna de las cartas de la deducción, se pasa al siguiente jugador y se repite el proceso sucesivamente, hasta llegar al último jugador antes del que deduce.
+Las tres cartas del sobre se eligen al azar y ningún jugador las conoce hasta que se resuelve la partida. El resto se reparte a partes iguales. Si sobran cartas, quedan visibles para todos.
 
-### R8: Unicidad en la emisión de refutación
-Durante el interrogatorio, si el jugador tiene dos o más cartas que coinciden con la sugerencia realizada, no se mostrará ninguna de ellas automáticamente, sino que el sistema le pedirá al jugador que escoja aquella carta que prefiere enseñar.
+### RN-4: Cartas neutrales en partidas de dos jugadores
+**Aplica a:** HU-006, HU-007
 
-### R9: Consecuencias de la Acusación
-Cuando un jugador realiza una Acusación Final, el sistema compara las tres cartas acusadas con las cartas que hay en el Sobre. Si las tres coinciden, la partida termina y el jugador gana. Si una o más no coinciden, el jugador queda eliminado. A partir de ese momento, no recibirá turnos de movimiento ni realizará nuevas sugerencias. Sin embargo, sus cartas seguirán activas para que pueda participar en las refutaciones de otros jugadores.
+En una partida de dos, antes del reparto se apartan 4 cartas boca abajo en una zona neutral y las cartas especiales no se usan. Una carta neutral solo puede consultarse si el rival no tiene ninguna carta para refutar la sugerencia.
 
-### RN-10: Restricción de repetición espacial deductiva
-El sistema almacena información sobre la última habitación desde la que cada jugador realizó una sugerencia. Si, al comenzar un nuevo turno, el jugador sigue en la misma habitación y no se ha movido a una casilla de tipo «Pasillo», no podrá volver a realizar una sugerencia desde ella. En el caso de que se haya realizado desde su último turno una deducción en la que el personaje del jugador esté implicado, moviendo su ficha de personaje a la habitación correspondiente, podrá realizar deducción desde allí sin lanzar los dados.
+### RN-5: La sugerencia solo vale en la habitación actual
+**Aplica a:** HU-018
 
-### RN-11: Generación de rutas y obstáculos
-El sistema calculará las rutas posibles teniendo en cuenta el resultado de los dados lanzados en cada turno. Las casillas de tipo “Pasillo” o “Puerta” que ya están ocupadas por otro jugador son obstáculos y no formarán parte de la ruta. Además, las habitaciones no tendrán límite de jugadores, por lo que varios jugadores podrán encontrarse en la misma habitación al mismo tiempo.
+No se puede sugerir si el jugador no está en una habitación, ni si la sala propuesta no es la habitación en la que está su ficha.
 
-### R-N12: Oferta de opciones de movimiento
-Al comenzar el turno, el sistema comprobará la situación del jugador y le ofrecerá las opciones de movimiento que sean posibles. Podrá desplazarse utilizando el resultado de los dados, utilizar un “Pasadizo Secreto” si está en una de las habitaciones de las 4 esquinas, o decidir no moverse si fue teletransportado en la ronda anterior como consecuencia de la R-05. 
+### RN-6: Teletransporte al sugerir
+**Aplica a:** HU-018
 
-### R-N13: desconexión de usuario por pérdida de conexión o timeout
-Si el tiempo del turno se agota, se finalizará automáticamente el turno de dicho jugador sin guardar cambios. Si el tiempo termina durante una fase de refutación y el jugador tiene alguna carta que coincide con la sugerencia, el sistema elegirá automáticamente una de ellas al azar y la enviará al jugador que realizó la sugerencia. Por tanto, la partida puede continuar sin quedar bloqueada.
+Si la sugerencia cumple la RN-5, el personaje y el arma mencionados se mueven a esa habitación, estén donde estén.
 
-### R-14: Tipos de cartas bonus
-Cuando un jugador obtiene una carta bonus, se evalúa si es de tipo inmediato o almacenable. Si la carta es de tipo inmediato se pausa el turno actual y se aplica el efecto de la carta de manera automática, tras su ejecución, se envía al mazo de descartes antes de reanudar el turno. Si la carta es de tipo almacenable, se asocia dicha carta bonus a la mano del jugador, sin alterar el flujo del turno actual. 
+### RN-7: Orden de la refutación
+**Aplica a:** HU-018, HU-019
 
-### R-15: Consumibilidad y alteración transitoria de reglas
-Cuando un jugador utiliza una carta, esta desaparece de su mano y se aplica su efecto. Por ejemplo, modificando el resultado de los dados (añadir 6 al resultado) o evitar enseñar una carta. Cuando termine de aplicarse, la carta se enviará al mazo de descartes. El efecto solo estará activo durante la acción para la que se ha utilizado. Cuando esta termine, la carta se enviará al mazo de descartes y el juego volverá a funcionar con las reglas normales.
+Tras una sugerencia se pregunta al resto en orden de turno. Si un jugador tiene alguna carta de la sugerencia, la refutación se detiene. Si no tiene ninguna, se pasa al siguiente, hasta el jugador anterior a quien sugirió.
 
+### RN-8: El jugador elige qué carta enseñar
+**Aplica a:** HU-019
 
-…
+Si tiene más de una carta que coincide con la sugerencia, no se enseña ninguna por defecto: elige cuál mostrar.
 
-_Muchas de las reglas del juego se transformarán en nuestro caso en reglas de negocio, por ejemplo, “la carta X solo podrá jugarse en la ronda Y si en la ronda anterior se jugó la carta Z”, o “en caso de que un jugador quede eliminado el turno cambia de sentido”_
+### RN-9: Acierto y fallo de la acusación
+**Aplica a:** HU-020, HU-021, HU-019
+
+Si las tres cartas coinciden con el sobre, la partida termina y ese jugador gana. Si no, queda eliminado: no se mueve ni sugiere, pero sus cartas siguen sirviendo para refutar.
+
+### RN-10: No repetir sugerencia en la misma habitación
+**Aplica a:** HU-018
+
+No se puede volver a sugerir desde la misma habitación si el jugador no ha salido a un pasillo. Si su ficha llegó allí porque otro jugador la incluyó en una sugerencia, puede sugerir desde esa habitación sin tirar los dados.
+
+### RN-11: Casillas ocupadas y habitaciones compartidas
+**Aplica a:** HU-010
+
+Un pasillo o una puerta ocupados no forman parte de la ruta, y el recorrido no supera la tirada. En una habitación pueden coincidir varios jugadores.
+
+### RN-12: Opciones de movimiento al empezar el turno
+**Aplica a:** HU-009, HU-010, HU-011
+
+Al empezar el turno el jugador solo puede moverse con los dados, usar un pasadizo si está en una habitación de esquina, o no moverse si fue teletransportado en la ronda anterior por la RN-6.
+
+### RN-13: Fin de turno por tiempo
+**Aplica a:** HU-014, HU-019
+
+Si se agota el tiempo, el turno termina sin guardar un movimiento a medias. Si ocurre durante una refutación y el jugador tiene una carta válida, el sistema enseña una al azar para que la partida no se quede bloqueada.
+
+### RN-14: Carta bonus inmediata o almacenable
+**Aplica a:** HU-012, HU-013
+
+Si la carta es inmediata, se aplica al momento, se pausa el turno y después va al descarte. Si es almacenable, pasa a la mano y el turno sigue.
+
+### RN-15: La carta bonus se consume al usarla
+**Aplica a:** HU-013
+
+Al usarla desaparece de la mano. El efecto dura solo esa acción y después la carta va al descarte. El juego vuelve a las reglas normales.
+
+### RN-16: Datos válidos al crear la sala
+**Aplica a:** HU-001
+
+El nombre tiene un tamaño válido y no puede coincidir con el de otra partida activa. El aforo está entre 2 y 6. El creador elige un personaje y queda como anfitrión.
+
+### RN-17: Condiciones para unirse con el código
+**Aplica a:** HU-002
+
+El código debe corresponder a una partida que exista, que siga en espera y que tenga plazas libres. Si falla alguna condición, no se puede continuar.
 
 
