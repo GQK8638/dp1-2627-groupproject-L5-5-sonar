@@ -56,4 +56,9 @@ class GameRestController {
 		return new ResponseEntity<>(gameService.kickPlayer(code, playerId), HttpStatus.OK);
 	}
 
+	@PostMapping("{code}/start")
+	public ResponseEntity<Game> start(@PathVariable("code") String code) {
+		return new ResponseEntity<>(gameService.startGame(code), HttpStatus.OK);
+	}
+
 }
