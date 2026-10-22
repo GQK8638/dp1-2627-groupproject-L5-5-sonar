@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.us.dp1.lx_xy_24_25.your_game_name.card.CardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.AccessDeniedException;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.ResourceNotFoundException;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType;
@@ -23,13 +24,19 @@ public class GameService {
 	private final GameRepository gameRepository;
 	private final PlayerRepository playerRepository;
 	private final UserService userService;
+	private final CardService cardService;
 	private final Random random = new Random();
 
 	@Autowired
-	public GameService(GameRepository gameRepository, PlayerRepository playerRepository, UserService userService) {
+	public GameService(
+			GameRepository gameRepository,
+			PlayerRepository playerRepository,
+			UserService userService,
+			CardService cardService) {
 		this.gameRepository = gameRepository;
 		this.playerRepository = playerRepository;
 		this.userService = userService;
+		this.cardService = cardService;
 	}
 
 	@Transactional
@@ -144,6 +151,27 @@ public class GameService {
 		game.getPlayers().remove(player);
 		playerRepository.delete(player);
 		return game;
+	}
+
+	@Transactional
+	public Game startGame(String code) {
+		Game game = findWaitingGame(code);
+		User current = userService.findCurrentUser();
+
+		if (!game.getHost().getId().equals(current.getId())) {
+			throw new AccessDeniedException("Solo el anfitrión puede iniciar la partida");
+		}
+		if (game.getPlayers().size() < 2) {
+			throw new IllegalArgumentException("Se necesitan al menos 2 jugadores para iniciar la partida");
+		}
+
+		game.setStatus(GameStatus.STARTED);
+		cardService.createAndDealCards(game);
+		if (game.getPlayers().size() > 2) {
+			cardService.createBonusDeck(game);
+		}
+
+		return gameRepository.save(game);
 	}
 
 	private Game findWaitingGame(String code) {
