@@ -107,10 +107,18 @@ Justo después de que el anfitrión inicie la partida desde el Lobby, el sistema
 
 ### HU-007: Tirar los dados al inicio del turno. ([ISSUE#74](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/74))
 Como Jugador quiero tirar los dados al inicio de mi turno regular para poder obtener el número de casillas posibles que puedo avanzar
+
+![Mockup](images/imagen_HU7.jpeg)
+
 Al arrancar el turno de un jugador,el sistema comprueba la situación del jugador y le habilita el botón de los dados con el texto de “Lanzar dados”. Siguiendo la regla R-N12 (Oferta de opciones de movimiento), al jugador le saldrán las posibles opciones . Cuando el jugador pulsa el botón, se muestra una animación en React y el backend genera el resultado aleatorio. Este resultado numérico se muestra en pantalla y queda registrado temporalmente en el estado del turno para permitir la fase de movimiento. 
+
 ### HU-008: Movimiento de la ficha por el tablero hacia una habitación. ([ISSUE#75](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/75))
 Como Jugador quiero seleccionar una casilla válida para poder desplazar mi ficha por la mansión en función al resultado obtenido en los dados.
+
+![Mockup](images/imagen_HU8.jpeg)
+
 Tras realizar la tirada de dados (HU-007), el tablero interactivo ilumina o resalta únicamente las casillas a las que el jugador puede llegar. Aquí entra en juego la regla RN-11 (Generación de rutas y obstáculos): el backend calcula el camino, considerando el resultado de los dados y bloqueando las casillas de pasillo o entrada a sala en las que ya haya otros jugadores. Además, permite seleccionar cualquier habitación al alcance ya que estas no tienen límite de aforo. El jugador hace clic en la casilla destino iluminada. El frontend envía las coordenadas seleccionadas, el servidor valida que no haya trampas y, si todo es correcto, la ficha se desplaza visualmente hasta la nueva ubicación. 
+
 ### HU-009: Uso de pasadizos secretos. ([ISSUE#76](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/76))
 Como Jugador situado en una habitación de esquina quiero usar el pasadizo secreto para poder trasladarme a la habitación opuesta sin gastar mi tirada de dados.
 Si al comienzo de su turno el jugador se encuentra situado en una de las cuatro habitaciones de las esquinas del tablero, el sistema, en base a la regla R-N12, le habilitará un botón secundario llamado "Usar Pasadizo Secreto" junto a la opción normal de tirar los dados. Si el jugador pulsa este botón, El servidor ejecuta automáticamente el traslado de la ficha a la habitación diametralmente opuesta. Una vez posicionado en la nueva habitación, el jugador pasaría directamente a la fase de formular una sugerencia.
