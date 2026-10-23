@@ -120,8 +120,14 @@ Como Jugador quiero seleccionar una casilla válida para poder desplazar mi fich
 Tras realizar la tirada de dados (HU-007), el tablero interactivo ilumina o resalta únicamente las casillas a las que el jugador puede llegar. Aquí entra en juego la regla RN-11 (Generación de rutas y obstáculos): el backend calcula el camino, considerando el resultado de los dados y bloqueando las casillas de pasillo o entrada a sala en las que ya haya otros jugadores. Además, permite seleccionar cualquier habitación al alcance ya que estas no tienen límite de aforo. El jugador hace clic en la casilla destino iluminada. El frontend envía las coordenadas seleccionadas, el servidor valida que no haya trampas y, si todo es correcto, la ficha se desplaza visualmente hasta la nueva ubicación. 
 
 ### HU-009: Uso de pasadizos secretos. ([ISSUE#76](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/76))
+
 Como Jugador situado en una habitación de esquina quiero usar el pasadizo secreto para poder trasladarme a la habitación opuesta sin gastar mi tirada de dados.
+
+![Mockup](images/imagen_HU9.jpeg)
+
 Si al comienzo de su turno el jugador se encuentra situado en una de las cuatro habitaciones de las esquinas del tablero, el sistema, en base a la regla R-N12, le habilitará un botón secundario llamado "Usar Pasadizo Secreto" junto a la opción normal de tirar los dados. Si el jugador pulsa este botón, El servidor ejecuta automáticamente el traslado de la ficha a la habitación diametralmente opuesta. Una vez posicionado en la nueva habitación, el jugador pasaría directamente a la fase de formular una sugerencia.
+
+
 ### HU-010: Robar carta de Pista (Casilla Bonus). ([ISSUE#77](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/77))
 Como Jugador que finaliza su movimiento en una casilla con el símbolo de interrogante, quiero que el sistema me muestre una carta del mazo de pistas para poder obtener una ventaja táctica o un turno extra según indique la carta. 
 Si tras confirmar su movimiento, la ficha del jugador puede acabar encima de una casilla bonus, se lanza un evento automático. El sistema extrae la primera carta del mazo de pistas (cartas bonus) y se la muestra por pantalla. En este instante, el backend aplica la regla R-14 (Tipos de cartas bonus): el servidor evalúa si la carta es de efecto inmediato (pausa el turno, aplica el beneficio y manda la carta a descartes) o si es almacenable (la añade automáticamente al panel de cartas en mano del jugador para usarla en el futuro). 
@@ -149,24 +155,46 @@ En la pantalla principal habrá un apartado donde aparecerán todas mis cartas, 
 
 ### HU-014: Consultar mi libreta de investigación. ([ISSUE#81](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/81))
 Como Jugador quiero disponer de un apartado con la tabla de sospechosos, armas y salas para poder revisar el estado global de mis deducciones.
+
 ![Mockup](images/imagen_HU14.jpeg)
+
 En la pantalla de juego habrá un botón que permitirá abrir la libreta cuando la necesite, sin tener que salir del tablero. Esta estará organizada en tres apartados: sospechosos, armas y habitaciones, igual que en el juego de mesa. La libreta guardará las anotaciones que haya hecho durante la partida. Cada jugador tendrá su propia libreta, por lo que sus anotaciones serán privadas y no podrán ser vistas por los demás. 
 
 ### HU-015: Marcar mis anotaciones en la libreta. ([ISSUE#82](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/82))
 Como jugador quiero interactuar con mi libreta para poder tachar a los sospechosos que creo que son inocentes.
+
 ![Mockup](images/imagen_HU15.jpeg)
+
 Cuando abra la libreta, podré hacer clic en las casillas de los sospechosos, las armas y las habitaciones para cambiar sus marcas. 
-Por ejemplo, podré poner una «X» para descartar una opción, un «?» si todavía tengo dudas o dejar la casilla en blanco si prefiero no marcarla. Cada vez que cambie una casilla, la aplicación guardará la modificación en el servidor. De esta manera, mis anotaciones seguirán ahí aunque cierre el navegador o tenga que abandonar la partida temporalmente. 
+Por ejemplo, podré poner una «X» para descartar una opción, un «?» si todavía tengo dudas o dejar la casilla en blanco si prefiero no marcarla. Cada vez que cambie una casilla, la aplicación guardará la modificación en el servidor. De esta manera, mis anotaciones seguirán ahí aunque cierre el navegador o tenga que abandonar la partida temporalmente.
+
+
 ### HU-016: Formular una sugerencia al entrar en una habitación. ([ISSUE#83](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/83))
+
 Como Jugador quiero seleccionar un personaje y un arma al llegar a una sala para poder formular una hipótesis e interrogar al resto
+
+![Mockup](images/imagen_HU16.jpeg)
+
 Cuando mi personaje llegue a una habitación, aparecerá automáticamente una ventana para formular una sugerencia. La habitación en la que me encuentre ya estará seleccionada y no podré cambiarla, ya que solo puedo hacer sugerencias relacionadas con la sala en la que estoy (RN-05). Después, elegiré el sospechoso y el arma que quiera incluir en mi teoría. Cuando pulse el botón «Sugerir», el servidor comprobará que todo sea correcto. Si la sugerencia es válida, el personaje y el arma elegidos se trasladarán a esa habitación (RN-06). A continuación, comenzará la fase de refutación, en la que los demás jugadores podrán intentar demostrar que mi teoría no es correcta, siguiendo el orden establecido por las reglas del juego (RN-07). 
+
+
 ### HU-017: Refutar la sugerencia de otro jugador. ([ISSUE#84](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/84))
+
 Como Jugador quiero poder seleccionar una de mis cartas con la sugerencia de un rival para poder refutar su teoría en secreto.
+
+![Mockup](images/imagen_HU17.jpeg)
+
 Cuando llegue mi turno de refutar una sugerencia, aparecerá un aviso indicando qué sospechoso, arma y habitación ha elegido el otro jugador. La aplicación revisará mis cartas y destacarán aquellas que coincidan con alguno de los elementos de la sugerencia. Las que no pueda utilizar para refutarla aparecerán oscurecidas. Si tengo varias cartas que sirven para refutar la teoría, podré elegir cuál quiero mostrar, aunque solo podré seleccionar una. Después, pulsaré el botón «Mostrar carta» para enviar mi respuesta. La carta elegida solo podrá verla el jugador que hizo la sugerencia. Los demás recibirán un mensaje indicando que he refutado la teoría, pero no sabrán qué carta he mostrado. Así, se mantiene el secreto de las cartas y se cumple la regla de que solo se puede mostrar una por refutación (RN-08).
 
+
 ### HU-018: Preparar el sobre y repartir las cartas. ([ISSUE#86](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/86))
+
 Como Jugador, quiero que al empezar la partida el sistema guarde en el sobre una carta de sospechoso, una de arma y una de habitación, para que la solución quede oculta hasta la acusación y el resto de cartas se reparta entre los jugadores.
+
+![Mockup](images/imagen_HU18.jpeg)
+
 En el momento en que el anfitrión pulsa el botón de "Iniciar Partida" desde el Lobby, el backend ejecuta de forma automática y aislada el algoritmo de preparación del juego. El servidor selecciona aleatoriamente una carta de cada categoría (Sospechoso, Arma y Habitación) y las asocia a una estructura de datos de acceso restringido que representa el "Sobre Confidencial", garantizando que ningún cliente del frontend pueda interceptar la solución de la partida. A continuación, el sistema agrupa y baraja virtualmente todas las cartas de pista sobrantes, asignándolas de manera equitativa a las entidades de cada participante. Si la sesión está configurada para 2 jugadores, el servidor aplicará la variante específica de la edición 2012 (RN-04), separando previamente 4 cartas neutrales que quedarán vinculadas a una zona pública del tablero. Una vez finalizado el reparto en la base de datos, el backend notifica a todos los clientes vía WebSockets para forzar la transición a la vista del tablero, donde el componente de React cargará instantáneamente las cartas asignadas en el panel privado de cada usuario.
+
 
 ### HU-019: Consultar una carta neutral en una partida de dos jugadores
 Como jugador en una partida de dos, quiero consultar en secreto una carta neutral cuando mi rival no puede refutar, para seguir obteniendo pistas.
