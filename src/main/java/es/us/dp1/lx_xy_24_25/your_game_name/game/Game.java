@@ -13,6 +13,7 @@ import es.us.dp1.lx_xy_24_25.your_game_name.model.BaseEntity;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
 import es.us.dp1.lx_xy_24_25.your_game_name.turn.Turn;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.User;
+import es.us.dp1.lx_xy_24_25.your_game_name.weapon.WeaponToken;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -82,5 +83,9 @@ public class Game extends BaseEntity {
 	@JsonIgnore
 	@OneToOne(mappedBy = "game", cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true)
 	private Solution solution;
+
+	@JsonIgnore
+	@OneToMany(mappedBy = "game")
+	private List<WeaponToken> weaponTokens = new ArrayList<>();
 
 }

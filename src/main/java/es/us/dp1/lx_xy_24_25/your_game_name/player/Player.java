@@ -6,10 +6,12 @@ import java.util.List;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.board.Box;
+import es.us.dp1.lx_xy_24_25.your_game_name.board.RoomType;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
 import es.us.dp1.lx_xy_24_25.your_game_name.model.BaseEntity;
+import es.us.dp1.lx_xy_24_25.your_game_name.notebook.NotebookMark;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -59,6 +61,10 @@ public class Player extends BaseEntity {
 	@JoinColumn(name = "current_tile_id")
 	private Box currentBox;
 
+	@Enumerated(EnumType.STRING)
+	@Column(name = "last_suggestion_room")
+	private RoomType lastSuggestionRoom;
+
 	@JsonIgnore
 	@OneToMany(mappedBy = "owner")
 	private List<GameCard> hand = new ArrayList<>();
@@ -66,6 +72,10 @@ public class Player extends BaseEntity {
 	@JsonIgnore
 	@OneToMany(mappedBy = "holder")
 	private List<BonusCard> bonusCards = new ArrayList<>();
+
+	@JsonIgnore
+	@OneToMany(mappedBy = "player")
+	private List<NotebookMark> notebookMarks = new ArrayList<>();
 
 	@JsonIgnore
 	public Game getGame() {
