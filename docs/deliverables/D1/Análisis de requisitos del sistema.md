@@ -95,6 +95,7 @@ Como Jugador Anfitrión quiero poder expulsar a un usuario concreto de mi sala d
 
 Al encontrarse como Jugador Anfitrión dentro de la sala de espera del juego, cada jugador que se encuentra dentro de la sala dispondrá de un botón interactivo de expulsión,solo visible para el jugador anfitrión, el cual al ser presionado lanzará un modal de confirmación para la expulsión del usuario seleccionado.
 
+
 ### HU-006: Tirada de dados inicial para establecer el orden de los turnos. ([ISSUE#73](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/73))
 
 Como Jugador quiero lanzar los dados en la pantalla del tablero, para poder competir por la mayor puntuación y determinar quién ejecuta el primer turno.
@@ -134,10 +135,12 @@ Cuando mi personaje llegue a una habitación, aparecerá automáticamente una ve
 Como Jugador quiero poder seleccionar una de mis cartas con la sugerencia de un rival para poder refutar su teoría en secreto.
 Cuando llegue mi turno de refutar una sugerencia, aparecerá un aviso indicando qué sospechoso, arma y habitación ha elegido el otro jugador. La aplicación revisará mis cartas y destacarán aquellas que coincidan con alguno de los elementos de la sugerencia. Las que no pueda utilizar para refutarla aparecerán oscurecidas. Si tengo varias cartas que sirven para refutar la teoría, podré elegir cuál quiero mostrar, aunque solo podré seleccionar una. Después, pulsaré el botón «Mostrar carta» para enviar mi respuesta. La carta elegida solo podrá verla el jugador que hizo la sugerencia. Los demás recibirán un mensaje indicando que he refutado la teoría, pero no sabrán qué carta he mostrado. Así, se mantiene el secreto de las cartas y se cumple la regla de que solo se puede mostrar una por refutación (RN-08).
 
-### HU-018: Formular una hipótesis al entrar en una habitación. ([ISSUE#86](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/86))
-Como Jugador quiero seleccionar un personaje y un arma al llegar a una sala para poder formular una hipótesis e interrogar al resto
-### HU-019: Mostrar una carta (refutar) ante la sugerencia de otro jugador. ([ISSUE#87](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/87))
-Como Jugador quiero poder seleccionar una de mis cartas con la sugerencia de un rival para poder refutar su teoría en secreto.
+### HU-018: Preparar el sobre y repartir las cartas
+Como jugador, quiero que al empezar la partida el sistema guarde en el sobre una carta de sospechoso, una de arma y una de habitación, para que la solución quede oculta hasta la acusación. El resto de cartas se reparte entre los jugadores.
+
+### HU-019: Consultar una carta neutral en una partida de dos jugadores
+Como jugador en una partida de dos, quiero consultar en secreto una carta neutral cuando mi rival no puede refutar, para seguir obteniendo pistas.
+
 ### HU-020: Formular la acusación final en la casilla central. ([ISSUE#88](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/88))
 Como Jugador quiero seleccionar el trío definitivo de culpable, arma y lugar para poder intentar ganar la partida definitivamente.
 ### HU-021: Detección del fin de partida y anuncio del ganador. 
@@ -157,7 +160,8 @@ Como Jugador quiero pulsar un botón de salida para poder cerrar mi sesión de f
 Como Jugador quiero acceder a mis ajustes para poder modificar mi información personal y avatar.
 ### HU-028: Visualización del listado global de usuarios registrados 
 Como Jugador quiero ver un listado paginado para poder buscar y conocer a otros miembros registrados.
-### HU-029: Crear perfiles de usuario (Create) Como Administrador, quiero poder dar de alta nuevos perfiles de usuario en el sistema, para poder registrar manualmente a los usuarios cuando sea necesario.
+### HU-029: Crear perfiles de usuario (Create) 
+Como Administrador, quiero poder dar de alta nuevos perfiles de usuario en el sistema, para poder registrar manualmente a los usuarios cuando sea necesario.
 ### HU-030: Consultar perfiles de usuario (Read) 
 Como Administrador, quiero poder ver el listado completo y acceder a los detalles de cualquier usuario de la base de datos, para poder revisar su información e identificar posibles perfiles problemáticos.
 ### HU-031: Actualizar perfiles de usuario (Update) 
