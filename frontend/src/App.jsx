@@ -16,6 +16,7 @@ import CreateGame from "./game/CreateGame";
 import JoinGame from "./game/JoinGame";
 import SelectCharacter from "./game/SelectCharacter";
 import Lobby from "./game/Lobby";
+import Board from "./board/Board";
 
 function ErrorFallback({ error, resetErrorBoundary }) {
   return (
@@ -77,6 +78,7 @@ function App() {
           <Route path="/join-game" element={<JoinGame />} />
           <Route path="/select-character/:gameCode" element={<SelectCharacter />} />
           <Route path="/game/lobby/:gameCode" element={<Lobby />} />
+          <Route path="/board" element={<Board />} />
           <Route path="/plans" element={<PlanList />} />
           <Route path="/docs" element={<SwaggerDocs />} />
           {publicRoutes}
