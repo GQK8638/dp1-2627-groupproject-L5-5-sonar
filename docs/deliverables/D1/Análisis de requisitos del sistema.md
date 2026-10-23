@@ -121,11 +121,24 @@ Si tras confirmar su movimiento, la ficha del jugador puede acabar encima de una
 Como Jugador en mi turno, quiero seleccionar y en caso obligatorio usar la carta especial o por el contrario guardarla para usarla cuando lo vea oportuno.
 El jugador dispondrá de un apartado visible en su interfaz con las cartas que tiene de inicio y las que ha ido consiguiendo HU-13 . Durante su turno y dependiendo de lo que permita la carta, por ejemplo, antes de tirar los dados o en plena refutación, podrá hacer clic sobre ella para utilizarla. Al activarla, el sistema cumple con la regla R-15 . El efecto de la carta (como añadir 6 al resultado del dado) altera temporalmente el flujo normal de la partida. En cuanto la acción termina, la carta se elimina visualmente de la mano del jugador y el backend la transfiere al mazo de descartes, restaurando las normativas estándar para el resto del turno. 
 ### HU-012: Temporizador de turno. ([ISSUE#79](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/79))
+
 Como Jugador, quiero ver una cuenta atrás durante el turno activo, para poder agilizar el ritmo de la partida y evitar que alguien se quede inactivo bloqueando el juego.
-Durante cada turno, aparecerá un temporizador en la pantalla con el tiempo restante, por ejemplo, 60 segundos. También se mostrará cuando un jugador tenga que responder a la sugerencia de otro. Si el tiempo se agota y el jugador no ha realizado ninguna acción, el servidor finalizará automáticamente su turno y aplicará las reglas previstas para estos casos (RN-13).
+
+![Mockup](images/imagen_HU12.jpeg)
+
+Durante cada turno, aparecerá un temporizador en la pantalla con el tiempo restante, por ejemplo, 60 segundos. También se mostrará cuando un jugador tenga que responder a la sugerencia de otro. Si el tiempo se agota y el jugador no ha realizado ninguna acción, el 
+servidor finalizará automáticamente su turno y aplicará las reglas previstas para estos casos (RN-13).
+
+
 ### HU-013: Ver mis cartas. ([ISSUE#80](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/80))
+
 Como jugador quiero un panel visible con mis cartas en todo momento para poder saber de qué pistas dispongo.
+
+![Mockup](images/imagen_HU12.jpeg)
+
 En la pantalla principal habrá un apartado donde aparecerán todas mis cartas, tanto las que recibí al comenzar la partida como las que consiga después. Se incluirán las cartas de sospechosos, armas, habitaciones y cartas bonus. Al entrar en la partida, la aplicación solicitará al servidor las cartas que me pertenecen. Cada jugador solo podrá ver sus propias cartas, evitando que los demás descubran la información de su mano. Además, las cartas cambiarán de aspecto según la situación. Por ejemplo, se destacarán las cartas que pueda utilizar y se oscurecerán las que no
+
+
 ### HU-014: Consultar mi libreta de investigación. ([ISSUE#81](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/81))
 Como Jugador quiero disponer de un apartado con la tabla de sospechosos, armas y salas para poder revisar el estado global de mis deducciones.
 ![Mockup](images/imagen_HU14.jpeg)
