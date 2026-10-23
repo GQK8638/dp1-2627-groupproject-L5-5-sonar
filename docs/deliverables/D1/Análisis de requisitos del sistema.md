@@ -99,7 +99,12 @@ Al encontrarse como Jugador Anfitrión dentro de la sala de espera del juego, ca
 ### HU-006: Tirada de dados inicial para establecer el orden de los turnos. ([ISSUE#73](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/73))
 
 Como Jugador quiero lanzar los dados en la pantalla del tablero, para poder competir por la mayor puntuación y determinar quién ejecuta el primer turno.
+
+![Mockup](images/imagen_HU6.jpeg)
+
 Justo después de que el anfitrión inicie la partida desde el Lobby, el sistema carga el tablero directamente. Al entrar en el tablero salen los perfiles como circulitos con las esquinas del tablero y en el medio de los laterales, dependiendo de cuánta gente haya en la partida, con una imagen de unos dados y un texto de pulse para tirar los dados. Al hacer clic, el frontend envía la petición y el backend calcula un valor aleatorio simulando la tirada de dos dados de 6 caras. A medida que los jugadores tiran, los resultados aparecen en pantalla. El jugador que saque la puntuación más alta será asignado como el primero en actuar, y el resto de turnos se organizan en sentido horario a partir de él. En caso de empate, el sistema gestionará una tirada de desempate automática entre los implicados. Una vez asignado empieza la partida. 
+
+
 ### HU-007: Tirar los dados al inicio del turno. ([ISSUE#74](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/74))
 Como Jugador quiero tirar los dados al inicio de mi turno regular para poder obtener el número de casillas posibles que puedo avanzar
 Al arrancar el turno de un jugador,el sistema comprueba la situación del jugador y le habilita el botón de los dados con el texto de “Lanzar dados”. Siguiendo la regla R-N12 (Oferta de opciones de movimiento), al jugador le saldrán las posibles opciones . Cuando el jugador pulsa el botón, se muestra una animación en React y el backend genera el resultado aleatorio. Este resultado numérico se muestra en pantalla y queda registrado temporalmente en el estado del turno para permitir la fase de movimiento. 
@@ -198,122 +203,122 @@ Como Administrador quiero borrar un logro de la base de datos para poder retirar
 
 ```mermaid
 classDiagram
-    Usuario <|-- Jugador
-    Usuario <|-- Administrador
+    User <|-- Player
+    User <|-- Administrator
 
-    Jugador "*" -- "*" Logro : desbloquea
+    Player "*" -- "*" Achievement : desbloquea
 
-    Jugador "1" -- "*" Participante : representa
-    Partida "1" -- "2..6" Participante : involucra
+    Player "1" -- "*" Participant : representa
+    Game "1" -- "2..6" Participant : involucra
 
-    Partida "1" -- "1" Tablero : se juega en
-    Partida "1" -- "1" MazoJuego : utiliza
-    Partida "1" -- "0..1" MazoBonus : incluye
-    Partida "1" -- "*" Turno : se divide en
-    Partida "1" -- "1" Solución : oculta
+    Game "1" -- "1" Board : se juega en
+    Game "1" -- "1" GameDeck : utiliza
+    Game "1" -- "0..1" BonusDeck : incluye
+    Game "1" -- "*" Turn : se divide en
+    Game "1" -- "1" Solution : oculta
 
-    Tablero *-- "1..*" Casilla : contiene
-    Turno "1" -- "0..1" Hipótesis : formula
+    Board *-- "1..*" Box : contiene
+    Turn "1" -- "0..1" Suggestion : formula
 
-    MazoJuego *-- "*" CartaJuego : agrupa
-    CartaJuego <|-- Sala
-    CartaJuego <|-- Arma
-    CartaJuego <|-- Personaje
+    GameDeck *-- "*" GameCard : agrupa
+    GameCard <|-- RoomCard
+    GameCard <|-- WeaponCard
+    GameCard <|-- CharacterCard
 
-    MazoBonus *-- "*" CartaBonus : provee
+    BonusDeck *-- "*" BonusCard : provee
 
-    class Usuario {
+    class User {
         -id
         -username
         -password
     }
 
-    class Jugador {
+    class Player {
         -partidasJugadas
         -partidasGanadas
     }
 
-    class Administrador {
+    class Administrator {
     }
 
-    class Logro {
+    class Achievement {
         -id
         -nombre
         -descripcion
         -fechaObtencion
     }
 
-    class Participante {
-        -personajeAsignado: TipoPersonaje
+    class Participant {
+        -personajeAsignado: CharacterType
         -estaEliminado
     }
 
-    class Partida {
+    class Game {
         -id
         -estado
         -fechaInicio
         -tipo
     }
 
-    class Tablero {
+    class Board {
         -dimensionX
         -dimensionY
     }
 
-    class Casilla {
+    class Box {
         -posX
         -posY
         -esPasadizo
         -esPuerta
         -esBonus
-        -sala: TipoSala
+        -sala: RoomType
     }
 
-    class Turno {
+    class Turn {
         -numeroTurno
         -dadoResultado
         -tipoTurno
     }
 
-    class Hipótesis {
+    class Suggestion {
         -esAcusacionFinal
-        -armaSugerida: TipoArma
-        -personajeSugerido: TipoPersonaje
-        -salaSugerida: TipoSala
+        -armaSugerida: WeaponType
+        -personajeSugerido: CharacterType
+        -salaSugerida: RoomType
     }
 
-    class MazoJuego
+    class GameDeck
 
-    class CartaJuego {
+    class GameCard {
         id
     }
 
-    class Sala {
-        -tipo: TipoSala
+    class RoomCard {
+        -tipo: RoomType
     }
 
-    class Arma {
-        -tipo: TipoArma
+    class WeaponCard {
+        -tipo: WeaponType
     }
 
-    class Personaje {
-        -tipo: TipoPersonaje
+    class CharacterCard {
+        -tipo: CharacterType
     }
 
-    class MazoBonus
+    class BonusDeck
 
-    class CartaBonus {
+    class BonusCard {
         -id
         -efecto
     }
 
-    class Solución {
-        -salaSolucion: TipoSala
-        -armaSolucion: TipoArma
-        -tipoPersonaje: TipoPersonaje
+    class Solution {
+        -salaSolucion: RoomType
+        -armaSolucion: WeaponType
+        -tipoPersonaje: CharacterType
     }
 
-    class TipoSala {
+    class RoomType {
         <<enumeration>>
         COCINA
         COMEDOR
@@ -326,7 +331,7 @@ classDiagram
         GARAJE
     }
 
-    class TipoArma {
+    class WeaponType {
         <<enumeration>>
         CANDELABRO
         CUCHILLO
@@ -336,7 +341,7 @@ classDiagram
         LLAVE_INGLESA
     }
 
-    class TipoPersonaje {
+    class CharacterType {
         <<enumeration>>
         AMAPOLA
         RUBIO
@@ -437,5 +442,3 @@ El nombre tiene un tamaño válido y no puede coincidir con el de otra partida a
 **Aplica a:** HU-002
 
 El código debe corresponder a una partida que exista, que siga en espera y que tenga plazas libres. Si falla alguna condición, no se puede continuar.
-
-
