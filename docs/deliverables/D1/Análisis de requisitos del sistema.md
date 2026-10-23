@@ -129,11 +129,21 @@ Si al comienzo de su turno el jugador se encuentra situado en una de las cuatro 
 
 
 ### HU-010: Robar carta de Pista (Casilla Bonus). ([ISSUE#77](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/77))
+
 Como Jugador que finaliza su movimiento en una casilla con el símbolo de interrogante, quiero que el sistema me muestre una carta del mazo de pistas para poder obtener una ventaja táctica o un turno extra según indique la carta. 
+
+![Mockup](images/imagen_H10.jpeg)
+
 Si tras confirmar su movimiento, la ficha del jugador puede acabar encima de una casilla bonus, se lanza un evento automático. El sistema extrae la primera carta del mazo de pistas (cartas bonus) y se la muestra por pantalla. En este instante, el backend aplica la regla R-14 (Tipos de cartas bonus): el servidor evalúa si la carta es de efecto inmediato (pausa el turno, aplica el beneficio y manda la carta a descartes) o si es almacenable (la añade automáticamente al panel de cartas en mano del jugador para usarla en el futuro). 
+
 ### HU-011: Jugar carta Especial. ([ISSUE#78](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/78))
+
 Como Jugador en mi turno, quiero seleccionar y en caso obligatorio usar la carta especial o por el contrario guardarla para usarla cuando lo vea oportuno.
+
+![Mockup](images/imagen_HU11.jpeg)
+
 El jugador dispondrá de un apartado visible en su interfaz con las cartas que tiene de inicio y las que ha ido consiguiendo HU-13 . Durante su turno y dependiendo de lo que permita la carta, por ejemplo, antes de tirar los dados o en plena refutación, podrá hacer clic sobre ella para utilizarla. Al activarla, el sistema cumple con la regla R-15 . El efecto de la carta (como añadir 6 al resultado del dado) altera temporalmente el flujo normal de la partida. En cuanto la acción termina, la carta se elimina visualmente de la mano del jugador y el backend la transfiere al mazo de descartes, restaurando las normativas estándar para el resto del turno. 
+
 ### HU-012: Temporizador de turno. ([ISSUE#79](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/79))
 
 Como Jugador, quiero ver una cuenta atrás durante el turno activo, para poder agilizar el ritmo de la partida y evitar que alguien se quede inactivo bloqueando el juego.
