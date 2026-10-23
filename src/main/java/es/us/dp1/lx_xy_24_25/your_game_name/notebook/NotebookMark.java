@@ -42,7 +42,7 @@ public class NotebookMark extends BaseEntity {
 
 	@NotNull
 	@Enumerated(EnumType.STRING)
-	@Column(nullable = false)
+	@Column(name = "mark_value", nullable = false)
 	private NotebookMarkValue value;
 
 	@Enumerated(EnumType.STRING)
