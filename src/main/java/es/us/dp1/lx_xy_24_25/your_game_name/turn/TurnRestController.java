@@ -1,0 +1,37 @@
+package es.us.dp1.lx_xy_24_25.your_game_name.turn;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
+@RestController
+@RequestMapping("/api/v1")
+@SecurityRequirement(name = "bearerAuth")
+public class TurnRestController {
+
+	private final TurnService turnService;
+
+	public TurnRestController(TurnService turnService) {
+		this.turnService = turnService;
+	}
+
+	@PostMapping("/games/{code}/turns/initial-roll")
+	public ResponseEntity<InitialRollResult> initialRoll(@PathVariable String code) {
+		return new ResponseEntity<>(turnService.initialRoll(code), HttpStatus.OK);
+	}
+
+	@PostMapping("/turns/{id}/roll")
+	public ResponseEntity<Turn> roll(@PathVariable Integer id) {
+		return new ResponseEntity<>(turnService.roll(id), HttpStatus.OK);
+	}
+
+	@PostMapping("/turns/{id}/finish")
+	public ResponseEntity<Turn> finish(@PathVariable Integer id) {
+		return new ResponseEntity<>(turnService.finishTurn(id), HttpStatus.OK);
+	}
+}

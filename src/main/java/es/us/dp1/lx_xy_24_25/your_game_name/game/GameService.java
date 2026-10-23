@@ -9,11 +9,13 @@ import org.springframework.transaction.annotation.Transactional;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.CardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.AccessDeniedException;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.ResourceNotFoundException;
+import es.us.dp1.lx_xy_24_25.your_game_name.notebook.NotebookService;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.PlayerRepository;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.User;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.UserService;
+import es.us.dp1.lx_xy_24_25.your_game_name.weapon.WeaponTokenService;
 
 @Service
 public class GameService {
@@ -25,6 +27,8 @@ public class GameService {
 	private final PlayerRepository playerRepository;
 	private final UserService userService;
 	private final CardService cardService;
+	private final NotebookService notebookService;
+	private final WeaponTokenService weaponTokenService;
 	private final Random random = new Random();
 
 	@Autowired
@@ -32,11 +36,15 @@ public class GameService {
 			GameRepository gameRepository,
 			PlayerRepository playerRepository,
 			UserService userService,
-			CardService cardService) {
+			CardService cardService,
+			NotebookService notebookService,
+			WeaponTokenService weaponTokenService) {
 		this.gameRepository = gameRepository;
 		this.playerRepository = playerRepository;
 		this.userService = userService;
 		this.cardService = cardService;
+		this.notebookService = notebookService;
+		this.weaponTokenService = weaponTokenService;
 	}
 
 	@Transactional
@@ -170,6 +178,8 @@ public class GameService {
 		if (game.getPlayers().size() > 2) {
 			cardService.createBonusDeck(game);
 		}
+		notebookService.initializeForGame(game);
+		weaponTokenService.createForGame(game);
 
 		return gameRepository.save(game);
 	}

@@ -2,6 +2,7 @@ package es.us.dp1.lx_xy_24_25.your_game_name.turn;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.Instant;
 
 import org.springframework.data.repository.CrudRepository;
 
@@ -15,4 +16,6 @@ public interface TurnRepository extends CrudRepository<Turn, Integer> {
 	List<Turn> findByGameOrderByTurnNumberAsc(Game game);
 
 	List<Turn> findByPlayerOrderByTurnNumberAsc(Player player);
+
+	List<Turn> findByStatusAndExpiresAtLessThanEqual(TurnStatus status, Instant expiresAt);
 }
