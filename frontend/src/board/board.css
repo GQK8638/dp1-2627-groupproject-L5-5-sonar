@@ -1,0 +1,388 @@
+
+:root {
+    --cluedo-gold: #d4af37;
+    --cluedo-gold-glow: rgba(212, 175, 55, 0.4);
+    --cluedo-red: #d34026;
+    --board-bg-dark: #12151a;
+    --board-cell-bg: rgba(255, 255, 255, 0.06);
+    --board-cell-border: rgba(255, 255, 255, 0.12);
+}
+
+.board-page-container {
+    min-height: 100vh;
+    width: 100%;
+    background-color: #0b130e;
+    background-image: url('/images/tableroFinal.webp');
+    background-size: auto;
+    background-position: 60% 45%;
+    background-repeat: repeat;
+    color: #f0f0f0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    user-select: none;
+}
+
+
+.board-margin-top {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.4rem 1.5rem;
+    background: linear-gradient(180deg, rgba(8, 12, 9, 0.85) 0%, rgba(8, 12, 9, 0) 100%);
+}
+
+.top-bar-left,
+.top-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.top-bar-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.board-title {
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: 900;
+    font-size: 1.5rem;
+    letter-spacing: 3px;
+    margin: 0;
+    color: #ffffff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+
+.board-title span.accent {
+    color: var(--cluedo-red);
+}
+
+.board-subtitle {
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    color: var(--cluedo-gold);
+    text-transform: uppercase;
+    margin: 0;
+}
+
+.top-icon-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(4px);
+}
+
+.top-icon-btn:hover {
+    background: rgba(212, 175, 55, 0.2);
+    border-color: var(--cluedo-gold);
+    color: var(--cluedo-gold);
+}
+
+.toggle-ids-btn.active {
+    background: rgba(212, 175, 55, 0.25);
+    border-color: var(--cluedo-gold);
+    color: var(--cluedo-gold);
+    box-shadow: 0 0 10px var(--cluedo-gold-glow);
+}
+
+/* -------------------------------------------------------------
+   ÁREA CENTRAL (Tablero + Márgenes Laterales de Jugadores)
+------------------------------------------------------------- */
+.board-main-layout {
+    position: relative;
+    z-index: 5;
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(100px, 130px) 1fr minmax(100px, 130px);
+    align-items: center;
+    padding: 0.25rem 1rem;
+    gap: 1rem;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+/* Márgenes Laterales (Slots para Jugadores) */
+.board-side-margin {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    height: 100%;
+    min-height: 480px;
+}
+
+.board-margin-left {
+    align-items: flex-start;
+}
+
+.board-margin-right {
+    align-items: flex-end;
+}
+
+/* Slot de jugador placeholder / contenedor */
+.player-slot-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.6rem;
+    background: rgba(18, 22, 28, 0.65);
+    border: 1px dashed rgba(212, 175, 55, 0.3);
+    border-radius: 50px 12px 12px 12px;
+    width: 100px;
+    backdrop-filter: blur(6px);
+    transition: all 0.3s ease;
+}
+
+.board-margin-right .player-slot-placeholder {
+    border-radius: 12px 50px 12px 12px;
+}
+
+.player-avatar-circle {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2c3440 0%, #15191f 100%);
+    border: 2px solid var(--cluedo-gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 1.3rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.player-slot-name {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #e0e0e0;
+    letter-spacing: 0.5px;
+    max-width: 95px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* -------------------------------------------------------------
+   casillas
+------------------------------------------------------------- */
+.board-center-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+}
+
+.board-frame {
+    padding: 3px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.board-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--board-cols, 21), 1fr);
+    grid-template-rows: repeat(var(--board-rows, 19), 1fr);
+    gap: 0;
+    
+    width: 850px;
+    max-width: 100%;
+    aspect-ratio: var(--board-cols, 21) / var(--board-rows, 19);
+    box-sizing: border-box;
+}
+
+
+.board-cell {
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--board-cell-bg);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    border: 1px solid var(--board-cell-border);
+    border-radius: 0;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: clamp(0.55rem, 0.9vw, 0.8rem);
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    position: relative;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+
+.board-cell.has-texture {
+    background-color: transparent;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    border: none;
+}
+
+.board-cell:not(.has-texture):hover {
+    background-color: rgba(212, 175, 55, 0.35);
+    border-color: var(--cluedo-gold);
+    box-shadow: 0 0 8px var(--cluedo-gold-glow);
+    z-index: 2;
+    transform: scale(1.08);
+    filter: brightness(1.2);
+}
+
+
+.board-cell.has-texture:hover {
+    box-shadow: 0 0 8px var(--cluedo-gold-glow);
+    z-index: 2;
+    transform: scale(1.08);
+    filter: brightness(1.25);
+}
+
+.board-cell:active {
+    transform: scale(0.96);
+}
+
+.board-cell:focus-visible {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 2px var(--cluedo-gold);
+    z-index: 3;
+}
+
+.board-cell.selected {
+    background-color: rgba(212, 175, 55, 0.45);
+    border-color: #ffd700;
+    box-shadow: 0 0 12px rgba(255, 215, 0, 0.7);
+    z-index: 4;
+    filter: brightness(1.25);
+}
+
+.cell-id-label {
+    pointer-events: none;
+    font-size: clamp(0.55rem, 0.85vw, 0.8rem);
+    font-family: monospace;
+    font-weight: 700;
+    line-height: 1;
+    opacity: 0.95;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 5px rgba(0, 0, 0, 0.9);
+}
+
+
+.board-cell.cell-path {
+    background-color: rgba(230, 200, 160, 0.22);
+    border-color: rgba(230, 200, 160, 0.35);
+}
+
+.board-cell.cell-room {
+    background-color: rgba(180, 80, 50, 0.35);
+    border-color: rgba(220, 100, 70, 0.45);
+}
+
+.board-cell.cell-door {
+    background-color: rgba(212, 175, 55, 0.4);
+    border-color: var(--cluedo-gold);
+}
+
+.board-cell.cell-bonus {
+    background-color: rgba(59, 130, 246, 0.35);
+    border-color: rgba(96, 165, 250, 0.5);
+}
+
+.board-cell.cell-secret-passage {
+    background-color: rgba(168, 85, 247, 0.35);
+    border-color: rgba(192, 132, 252, 0.5);
+}
+
+
+.board-margin-bottom {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.4rem 1.5rem;
+    background: linear-gradient(0deg, rgba(8, 12, 9, 0.92) 0%, rgba(8, 12, 9, 0) 100%);
+}
+
+.bottom-bar-left,
+.bottom-bar-center,
+.bottom-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.action-pill-btn {
+    background: rgba(24, 30, 38, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #e5e5e5;
+    padding: 0.55rem 1.1rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.action-pill-btn:hover {
+    background: rgba(212, 175, 55, 0.2);
+    border-color: var(--cluedo-gold);
+    color: #ffffff;
+}
+
+.cell-info-badge {
+    background: rgba(16, 20, 26, 0.9);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    border-radius: 8px;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.85rem;
+    color: var(--cluedo-gold);
+    letter-spacing: 0.5px;
+}
+
+.cell-info-badge strong {
+    color: #ffffff;
+}
+
+@media (max-width: 900px) {
+    .board-main-layout {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .board-side-margin {
+        flex-direction: row;
+        justify-content: center;
+        min-height: auto;
+        gap: 1rem;
+    }
+
+    .board-grid {
+        max-width: 92vw;
+    }
+}
