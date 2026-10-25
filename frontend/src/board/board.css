@@ -1,4 +1,3 @@
-/* Board CSS - Tablero Cluedo 21x19 con diseño inspirado en la mansión */
 
 :root {
     --cluedo-gold: #d4af37;
@@ -9,15 +8,14 @@
     --board-cell-border: rgba(255, 255, 255, 0.12);
 }
 
-/* Pantalla principal del juego: usa tableroFinal.webp como fondo completo */
 .board-page-container {
     min-height: 100vh;
     width: 100%;
     background-color: #0b130e;
     background-image: url('/images/tableroFinal.webp');
-    background-size: cover;
-    background-position: center center;
-    background-repeat: no-repeat;
+    background-size: auto;
+    background-position: 60% 45%;
+    background-repeat: repeat;
     color: #f0f0f0;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     display: flex;
@@ -29,9 +27,7 @@
     user-select: none;
 }
 
-/* -------------------------------------------------------------
-   MÁRGEN SUPERIOR (Top Bar / Menú y Estado)
-------------------------------------------------------------- */
+
 .board-margin-top {
     position: relative;
     z-index: 10;
@@ -183,7 +179,7 @@
 }
 
 /* -------------------------------------------------------------
-   CONTENEDOR DEL TABLERO DE CASILLAS
+   casillas
 ------------------------------------------------------------- */
 .board-center-wrapper {
     display: flex;
@@ -194,34 +190,25 @@
 }
 
 .board-frame {
-    background: rgba(16, 20, 24, 0.2);
-    border: 2px solid rgba(212, 175, 55, 0.35);
-    border-radius: 8px;
     padding: 3px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
     display: inline-flex;
     flex-direction: column;
     align-items: center;
 }
 
-/* Grid del tablero con botones perfectamente cuadrados */
 .board-grid {
     display: grid;
-    /* Grid de columnas y filas configurable mediante variables CSS */
     grid-template-columns: repeat(var(--board-cols, 21), 1fr);
     grid-template-rows: repeat(var(--board-rows, 19), 1fr);
     gap: 0;
     
-    /* Dimensionamiento de la matriz de casillas: 850px de ancho total */
     width: 850px;
     max-width: 100%;
     aspect-ratio: var(--board-cols, 21) / var(--board-rows, 19);
     box-sizing: border-box;
 }
 
-/* -------------------------------------------------------------
-   BOTONES CUADRADOS DE CASILLA (Board Cells)
-------------------------------------------------------------- */
+
 .board-cell {
     aspect-ratio: 1 / 1;
     width: 100%;
@@ -247,7 +234,7 @@
     transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease, filter 0.15s ease;
 }
 
-/* Casilla con textura asignada (se eliminan bordes para unión perfecta continua) */
+
 .board-cell.has-texture {
     background-color: transparent;
     background-size: cover;
@@ -256,7 +243,6 @@
     border: none;
 }
 
-/* Efecto hover — celdas sin textura */
 .board-cell:not(.has-texture):hover {
     background-color: rgba(212, 175, 55, 0.35);
     border-color: var(--cluedo-gold);
@@ -266,7 +252,7 @@
     filter: brightness(1.2);
 }
 
-/* Efecto hover — celdas con textura (solo brillo, sin tapar la imagen) */
+
 .board-cell.has-texture:hover {
     box-shadow: 0 0 8px var(--cluedo-gold-glow);
     z-index: 2;
@@ -274,7 +260,6 @@
     filter: brightness(1.25);
 }
 
-/* Efecto click / foco */
 .board-cell:active {
     transform: scale(0.96);
 }
@@ -285,7 +270,6 @@
     z-index: 3;
 }
 
-/* Casilla seleccionada */
 .board-cell.selected {
     background-color: rgba(212, 175, 55, 0.45);
     border-color: #ffd700;
@@ -294,7 +278,6 @@
     filter: brightness(1.25);
 }
 
-/* Texto de ID dentro de la casilla (cuando la opción de mostrar IDs está activa) */
 .cell-id-label {
     pointer-events: none;
     font-size: clamp(0.55rem, 0.85vw, 0.8rem);
@@ -305,9 +288,7 @@
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 5px rgba(0, 0, 0, 0.9);
 }
 
-/* -------------------------------------------------------------
-   CLASES PREPARADAS PARA FUTURA ASIGNACIÓN DE TIPOS (BoxType)
-------------------------------------------------------------- */
+
 .board-cell.cell-path {
     background-color: rgba(230, 200, 160, 0.22);
     border-color: rgba(230, 200, 160, 0.35);
@@ -333,9 +314,7 @@
     border-color: rgba(192, 132, 252, 0.5);
 }
 
-/* -------------------------------------------------------------
-   MÁRGEN INFERIOR (Bottom Bar / Controles y Chat)
-------------------------------------------------------------- */
+
 .board-margin-bottom {
     position: relative;
     z-index: 10;
@@ -390,9 +369,6 @@
     color: #ffffff;
 }
 
-/* -------------------------------------------------------------
-   RESPONSIVIDAD
-------------------------------------------------------------- */
 @media (max-width: 900px) {
     .board-main-layout {
         grid-template-columns: 1fr;

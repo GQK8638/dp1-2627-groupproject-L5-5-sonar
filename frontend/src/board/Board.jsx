@@ -1,43 +1,24 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import './board.css';
 import { CELL_TEXTURES } from './boardTextures';
 
-/**
- * Componente Board (Tablero de Cluedo)
- *
- * Renderiza una cuadrícula de botones cuadrados (21x19 por defecto)
- * con identificadores únicos para cada casilla y márgenes preparados
- * para ubicar elementos circundantes (jugadores, chat, menús, etc.).
- *
- * @param {number} cols - Número de columnas (por defecto: 21)
- * @param {number} rows - Número de filas (por defecto: 19)
- * @param {Array} boxes - Lista de casillas existentes (opcional, p.ej. recibida del backend)
- * @param {Object} cellTypes - Mapa { [cellId]: BoxType } para asignar tipos rápidamente
- * @param {Object} cellTextures - Mapa { [cellId]: string } con URLs/rutas de texturas por ID o 'x,y'
- * @param {Function} onCellClick - Callback al hacer click en una casilla
- * @param {number|string} selectedCellId - ID de casilla seleccionada externamente
- * @param {boolean} initialShowIds - Si true, muestra el número de ID visible dentro del botón
- * @param {string} backgroundImage - Ruta de la imagen de fondo (por defecto: '/images/tableroPlantilla.png')
- * @param {number|string} width - Ancho total de la matriz de casillas (por defecto: 700)
- */
+
 export default function Board({
-    cols = 23,
-    rows = 18,
+    cols = 21,
+    rows = 20,
     boxes = [],
     cellTypes = {},
     cellTextures = CELL_TEXTURES,
     onCellClick,
     selectedCellId,
     initialShowIds = false,
-    backgroundImage = '/images/hola.jpg',
-    width = 700,
+    backgroundImage = '/images/background.jpeg',
+    width = 600,
 }) {
     const [selectedCell, setSelectedCell] = useState(null);
     const [showIds, setShowIds] = useState(initialShowIds);
 
-    // Generar la matriz de casillas con su respectivo ID y coordenadas (x, y)
     const gridCells = useMemo(() => {
-        // Mapeo rápido si se pasa una lista de boxes existente
         const boxMap = new Map();
         if (boxes && boxes.length > 0) {
             boxes.forEach((b) => {
@@ -46,7 +27,6 @@ export default function Board({
             });
         }
 
-        // Mapeo normalizado de texturas (soporta IDs individuales, listas de IDs o rangos)
         const textureMap = new Map();
         if (Array.isArray(cellTextures)) {
             cellTextures.forEach((item) => {
@@ -82,12 +62,11 @@ export default function Board({
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
                 const existing = boxMap.get(`${x}-${y}`);
-                const sequentialId = y * cols + x + 1; // ID 1..399 (21x19)
+                const sequentialId = y * cols + x + 1;
                 const id = existing?.id ?? sequentialId;
                 const type = existing?.type || cellTypes[id] || cellTypes[`${x},${y}`] || null;
                 const room = existing?.room || null;
 
-                // Asignar textura individual por ID, coordenadas o propiedad existente
                 const texture =
                     existing?.texture ||
                     existing?.image ||
@@ -126,21 +105,12 @@ export default function Board({
             className="board-page-container"
             style={backgroundImage ? { backgroundImage: `url(${backgroundImage})` } : undefined}
         >
-            {/* ---------------------------------------------------------
-                MÁRGEN SUPERIOR: Menú, Título y opciones de desarrollo
-            --------------------------------------------------------- */}
             <header className="board-margin-top">
                 <div className="top-bar-left">
                     <button className="top-icon-btn" aria-label="Menú principal" title="Menú">
                         <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>☰</span>
                     </button>
                     <span className="board-subtitle">DP1 · Mansión</span>
-                </div>
-
-                <div className="top-bar-center">
-                    <h1 className="board-title">
-                        CL<span>U</span><span className="accent">E</span>DO
-                    </h1>
                 </div>
 
                 <div className="top-bar-right">
@@ -153,10 +123,6 @@ export default function Board({
                     </button>
                 </div>
             </header>
-
-            {/* ---------------------------------------------------------
-                ÁREA PRINCIPAL: Márgenes laterales (Jugadores) + Tablero
-            --------------------------------------------------------- */}
             <div className="board-main-layout">
                 {/* Margen Izquierdo: Jugadores 1 y 3 (similar al mockup) */}
                 <aside className="board-side-margin board-margin-left">
@@ -171,7 +137,6 @@ export default function Board({
                     </div>
                 </aside>
 
-                {/* Centro: Marco y Cuadrícula del Tablero */}
                 <main className="board-center-wrapper">
                     <div className="board-frame">
                         <div
@@ -216,7 +181,6 @@ export default function Board({
                     </div>
                 </main>
 
-                {/* Margen Derecho: Jugadores 2 y 4 (similar al mockup) */}
                 <aside className="board-side-margin board-margin-right">
                     <div className="player-slot-placeholder" title="Espacio para Jugador 2">
                         <div className="player-avatar-circle">👤</div>
@@ -229,10 +193,6 @@ export default function Board({
                     </div>
                 </aside>
             </div>
-
-            {/* ---------------------------------------------------------
-                MÁRGEN INFERIOR: Botones de acción, chat y detalles
-            --------------------------------------------------------- */}
             <footer className="board-margin-bottom">
 
                 <div className="bottom-bar-center">
