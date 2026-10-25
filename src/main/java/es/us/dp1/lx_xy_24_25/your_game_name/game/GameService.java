@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.CardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.AccessDeniedException;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.ResourceNotFoundException;
@@ -29,6 +30,7 @@ public class GameService {
 	private final CardService cardService;
 	private final NotebookService notebookService;
 	private final WeaponTokenService weaponTokenService;
+	private final BoardService boardService;
 	private final Random random = new Random();
 
 	@Autowired
@@ -38,13 +40,15 @@ public class GameService {
 			UserService userService,
 			CardService cardService,
 			NotebookService notebookService,
-			WeaponTokenService weaponTokenService) {
+			WeaponTokenService weaponTokenService,
+			BoardService boardService) {
 		this.gameRepository = gameRepository;
 		this.playerRepository = playerRepository;
 		this.userService = userService;
 		this.cardService = cardService;
 		this.notebookService = notebookService;
 		this.weaponTokenService = weaponTokenService;
+		this.boardService = boardService;
 	}
 
 	@Transactional
@@ -174,6 +178,7 @@ public class GameService {
 		}
 
 		game.setStatus(GameStatus.STARTED);
+		boardService.createForGame(game);
 		cardService.createAndDealCards(game);
 		if (game.getPlayers().size() > 2) {
 			cardService.createBonusDeck(game);
