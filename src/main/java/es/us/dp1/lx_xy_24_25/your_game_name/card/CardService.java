@@ -67,6 +67,9 @@ public class CardService {
 
 		List<RoomCard> roomCards = new ArrayList<>();
 		for (RoomType room : RoomType.values()) {
+			if (!room.isCardRoom()) {
+				continue;
+			}
 			RoomCard card = new RoomCard(room);
 			card.setDeck(gameDeck);
 			roomCards.add(card);

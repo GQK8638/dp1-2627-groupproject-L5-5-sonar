@@ -50,6 +50,9 @@ public class NotebookService {
 
 	private void addRoomMarks(List<NotebookMark> marks, Player player) {
 		for (RoomType room : RoomType.values()) {
+			if (!room.isCardRoom()) {
+				continue;
+			}
 			NotebookMark mark = newMark(player, NotebookCategory.ROOM);
 			mark.setRoom(room);
 			marks.add(mark);
