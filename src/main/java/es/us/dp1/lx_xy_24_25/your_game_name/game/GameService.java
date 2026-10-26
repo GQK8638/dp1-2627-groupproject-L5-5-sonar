@@ -6,13 +6,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardService;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.CardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.AccessDeniedException;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.ResourceNotFoundException;
+import es.us.dp1.lx_xy_24_25.your_game_name.notebook.NotebookService;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.PlayerRepository;
+import es.us.dp1.lx_xy_24_25.your_game_name.turn.Turn;
+import es.us.dp1.lx_xy_24_25.your_game_name.turn.TurnRepository;
+import es.us.dp1.lx_xy_24_25.your_game_name.turn.TurnStatus;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.User;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.UserService;
+import es.us.dp1.lx_xy_24_25.your_game_name.weapon.WeaponTokenService;
 
 @Service
 public class GameService {
@@ -23,13 +30,31 @@ public class GameService {
 	private final GameRepository gameRepository;
 	private final PlayerRepository playerRepository;
 	private final UserService userService;
+	private final CardService cardService;
+	private final NotebookService notebookService;
+	private final WeaponTokenService weaponTokenService;
+	private final BoardService boardService;
+	private final TurnRepository turnRepository;
 	private final Random random = new Random();
 
 	@Autowired
-	public GameService(GameRepository gameRepository, PlayerRepository playerRepository, UserService userService) {
+	public GameService(
+			GameRepository gameRepository,
+			PlayerRepository playerRepository,
+			UserService userService,
+			CardService cardService,
+			NotebookService notebookService,
+			WeaponTokenService weaponTokenService,
+			BoardService boardService,
+			TurnRepository turnRepository) {
 		this.gameRepository = gameRepository;
 		this.playerRepository = playerRepository;
 		this.userService = userService;
+		this.cardService = cardService;
+		this.notebookService = notebookService;
+		this.weaponTokenService = weaponTokenService;
+		this.boardService = boardService;
+		this.turnRepository = turnRepository;
 	}
 
 	@Transactional
@@ -123,6 +148,25 @@ public class GameService {
 		return game;
 	}
 
+	@Transactional(readOnly = true)
+	public GameStateResponse getGameState(String code) {
+		String normalizedCode = normalizeCode(code);
+		Game game = gameRepository.findByCode(normalizedCode)
+				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalizedCode));
+		User current = userService.findCurrentUser();
+
+		if (playerRepository.findByGameAndUser(game, current).isEmpty()) {
+			throw new AccessDeniedException("No perteneces a esta partida");
+		}
+
+		Turn activeTurn = game.getStatus() == GameStatus.STARTED
+				? turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+						.orElse(null)
+				: null;
+
+		return GameStateResponse.from(game, activeTurn);
+	}
+
 	@Transactional
 	public Game kickPlayer(String code, Integer playerId) {
 		Game game = findWaitingGame(code);
@@ -144,6 +188,30 @@ public class GameService {
 		game.getPlayers().remove(player);
 		playerRepository.delete(player);
 		return game;
+	}
+
+	@Transactional
+	public Game startGame(String code) {
+		Game game = findWaitingGame(code);
+		User current = userService.findCurrentUser();
+
+		if (!game.getHost().getId().equals(current.getId())) {
+			throw new AccessDeniedException("Solo el anfitrión puede iniciar la partida");
+		}
+		if (game.getPlayers().size() < 2) {
+			throw new IllegalArgumentException("Se necesitan al menos 2 jugadores para iniciar la partida");
+		}
+
+		game.setStatus(GameStatus.STARTED);
+		boardService.createForGame(game);
+		cardService.createAndDealCards(game);
+		if (game.getPlayers().size() > 2) {
+			cardService.createBonusDeck(game);
+		}
+		notebookService.initializeForGame(game);
+		weaponTokenService.createForGame(game);
+
+		return gameRepository.save(game);
 	}
 
 	private Game findWaitingGame(String code) {

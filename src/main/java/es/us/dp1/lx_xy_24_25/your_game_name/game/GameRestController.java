@@ -47,13 +47,18 @@ class GameRestController {
 	}
 
 	@GetMapping("{code}")
-	public ResponseEntity<Game> lobby(@PathVariable("code") String code) {
-		return new ResponseEntity<>(gameService.getLobby(code), HttpStatus.OK);
+	public ResponseEntity<GameStateResponse> gameState(@PathVariable("code") String code) {
+		return new ResponseEntity<>(gameService.getGameState(code), HttpStatus.OK);
 	}
 
 	@DeleteMapping("{code}/players/{playerId}")
 	public ResponseEntity<Game> kick(@PathVariable("code") String code, @PathVariable("playerId") Integer playerId) {
 		return new ResponseEntity<>(gameService.kickPlayer(code, playerId), HttpStatus.OK);
+	}
+
+	@PostMapping("{code}/start")
+	public ResponseEntity<Game> start(@PathVariable("code") String code) {
+		return new ResponseEntity<>(gameService.startGame(code), HttpStatus.OK);
 	}
 
 }

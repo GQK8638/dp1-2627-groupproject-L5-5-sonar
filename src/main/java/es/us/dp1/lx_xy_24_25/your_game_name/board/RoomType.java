@@ -9,5 +9,14 @@ public enum RoomType {
 	STUDY,
 	BEDROOM,
 	BATHROOM,
-	GARAGE
+	GARAGE,
+	CENTER;
+
+	public boolean isCardRoom() {
+		return this != CENTER;
+	}
+
+	public boolean isAccusationRoom() {
+		return this == CENTER;
+	}
 }
