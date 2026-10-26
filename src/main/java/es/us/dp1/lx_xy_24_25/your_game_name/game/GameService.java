@@ -14,6 +14,9 @@ import es.us.dp1.lx_xy_24_25.your_game_name.notebook.NotebookService;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.PlayerRepository;
+import es.us.dp1.lx_xy_24_25.your_game_name.turn.Turn;
+import es.us.dp1.lx_xy_24_25.your_game_name.turn.TurnRepository;
+import es.us.dp1.lx_xy_24_25.your_game_name.turn.TurnStatus;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.User;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.UserService;
 import es.us.dp1.lx_xy_24_25.your_game_name.weapon.WeaponTokenService;
@@ -31,6 +34,7 @@ public class GameService {
 	private final NotebookService notebookService;
 	private final WeaponTokenService weaponTokenService;
 	private final BoardService boardService;
+	private final TurnRepository turnRepository;
 	private final Random random = new Random();
 
 	@Autowired
@@ -41,7 +45,8 @@ public class GameService {
 			CardService cardService,
 			NotebookService notebookService,
 			WeaponTokenService weaponTokenService,
-			BoardService boardService) {
+			BoardService boardService,
+			TurnRepository turnRepository) {
 		this.gameRepository = gameRepository;
 		this.playerRepository = playerRepository;
 		this.userService = userService;
@@ -49,6 +54,7 @@ public class GameService {
 		this.notebookService = notebookService;
 		this.weaponTokenService = weaponTokenService;
 		this.boardService = boardService;
+		this.turnRepository = turnRepository;
 	}
 
 	@Transactional
@@ -140,6 +146,25 @@ public class GameService {
 			throw new AccessDeniedException("No perteneces a esta partida");
 		}
 		return game;
+	}
+
+	@Transactional(readOnly = true)
+	public GameStateResponse getGameState(String code) {
+		String normalizedCode = normalizeCode(code);
+		Game game = gameRepository.findByCode(normalizedCode)
+				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalizedCode));
+		User current = userService.findCurrentUser();
+
+		if (playerRepository.findByGameAndUser(game, current).isEmpty()) {
+			throw new AccessDeniedException("No perteneces a esta partida");
+		}
+
+		Turn activeTurn = game.getStatus() == GameStatus.STARTED
+				? turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+						.orElse(null)
+				: null;
+
+		return GameStateResponse.from(game, activeTurn);
 	}
 
 	@Transactional
