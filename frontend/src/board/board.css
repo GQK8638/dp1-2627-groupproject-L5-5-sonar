@@ -310,42 +310,36 @@
 }
 
 /* -------------------------------------------------------------
-   Bloque unificado de salas en Hover (sin líneas divisorias ni brillo por casilla)
+   Iluminación suave de salas en Hover
 ------------------------------------------------------------- */
-/* Bloque unificado y continuo de la sala en hover (sin líneas divisorias internas) */
 .board-cell.group-hovered {
-    border: none !important;
-    outline: 1px solid rgba(255, 215, 0, 0.45) !important; /* Fusiona las micro-rendijas entre casillas */
-    background-color: rgba(255, 215, 0, 0.32) !important;
-    box-shadow: none !important;
-    transform: scale(1.04) !important;
-    filter: brightness(1.3) !important;
+    border-color: transparent !important;
+    background-color: rgba(255, 215, 0, 0.28) !important;
+    box-shadow: 0 3px 8px rgba(255, 215, 0, 0.42) !important;
+    transform: scale(1.025) !important;
+    filter: brightness(1.08) !important;
     z-index: 5 !important;
-    margin: -0.5px !important; /* Solapa imperceptiblemente las celdas para sellar las líneas */
+}
+
+.board-cell.group-hovered::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 215, 0, 0.28);
+    pointer-events: none;
+    z-index: 1;
 }
 
 .board-cell.has-texture.group-hovered {
-    border: none !important;
-    outline: 1px solid rgba(255, 215, 0, 0.45) !important;
-    box-shadow: none !important;
-    margin: -0.5px !important;
+    border-color: transparent !important;
+    background-color: transparent !important;
+    box-shadow: 0 3px 8px rgba(255, 215, 0, 0.42) !important;
 }
 
-/* Contornos exteriores dorados para enmarcar toda la sala al unísono */
-.room-outline-segment {
-    position: absolute;
-    z-index: 6;
-    pointer-events: none;
-    box-sizing: border-box;
-    border-color: #ffd700;
-    border-style: solid;
-    box-shadow: 0 0 16px rgba(255, 215, 0, 0.95);
+.board-cell.group-hovered .cell-id-label {
+    position: relative;
+    z-index: 2;
 }
-
-.room-outline-top { border-width: 3px 0 0; }
-.room-outline-right { border-width: 0 3px 0 0; }
-.room-outline-bottom { border-width: 0 0 3px; }
-.room-outline-left { border-width: 0 0 0 3px; }
 
 /* -------------------------------------------------------------
    Barra Inferior y Responsive

@@ -73,37 +73,6 @@ export default function Board({
 
     const activeSelectedId = selectedCellId ?? selectedCell?.id;
 
-    // Cálculo optimizado del contorno exterior de la sala en hover
-    const hoveredRoomOutline = useMemo(() => {
-        if (!hoveredGroup) return [];
-
-        const roomCells = new Set(
-            gridCells
-                .filter((cell) => cell.group === hoveredGroup)
-                .map((cell) => `${cell.col}-${cell.row}`)
-        );
-        const segments = [];
-
-        gridCells.forEach((cell) => {
-            if (cell.group !== hoveredGroup) return;
-
-            const neighbors = [
-                ['top', cell.col, cell.row - 1],
-                ['right', cell.col + 1, cell.row],
-                ['bottom', cell.col, cell.row + 1],
-                ['left', cell.col - 1, cell.row],
-            ];
-
-            neighbors.forEach(([side, col, row]) => {
-                if (!roomCells.has(`${col}-${row}`)) {
-                    segments.push({ side, col: cell.col, row: cell.row });
-                }
-            });
-        });
-
-        return segments;
-    }, [gridCells, hoveredGroup]);
-
     const handleCellClick = (cell) => {
         setSelectedCell(cell);
         if (onCellClick) {
@@ -196,20 +165,6 @@ export default function Board({
                                 );
                             })}
 
-                            {/* Renderizado del contorno unificado de la sala en hover */}
-                            {hoveredRoomOutline.map((segment, index) => (
-                                <span
-                                    key={`${segment.side}-${segment.col}-${segment.row}-${index}`}
-                                    className={`room-outline-segment room-outline-${segment.side}`}
-                                    style={{
-                                        left: `${(segment.col / cols) * 100}%`,
-                                        top: `${(segment.row / rows) * 100}%`,
-                                        width: `${(1 / cols) * 100}%`,
-                                        height: `${(1 / rows) * 100}%`,
-                                    }}
-                                    aria-hidden="true"
-                                />
-                            ))}
                         </div>
                     </div>
                 </main>
