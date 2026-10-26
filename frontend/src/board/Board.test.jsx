@@ -50,6 +50,25 @@ describe('Board Component', () => {
         expect(statusElement).toHaveTextContent('ID #42');
     });
 
+    test('highlights every cell in a room while hovering one of its cells', () => {
+        render(<Board />);
+
+        const bedroomCell = document.getElementById('cell-1');
+        const bathroomCell = document.getElementById('cell-7');
+
+        fireEvent.mouseEnter(bedroomCell);
+
+        expect(document.querySelectorAll('.room-outline-segment')).toHaveLength(98);
+        expect(document.querySelectorAll('.room-outline-top, .room-outline-bottom')).toHaveLength(28);
+        expect(document.querySelectorAll('.room-outline-left, .room-outline-right')).toHaveLength(70);
+        expect(bedroomCell).toHaveClass('group-hovered');
+        expect(bathroomCell).not.toHaveClass('group-hovered');
+
+        fireEvent.mouseLeave(bedroomCell);
+
+        expect(document.querySelectorAll('.room-outline-segment')).toHaveLength(0);
+    });
+
     test('toggles cell ID visibility when clicking "Ver IDs" button', () => {
         render(<Board />);
         const toggleBtn = screen.getByRole('button', { name: /Ver IDs/i });
