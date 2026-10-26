@@ -1,11 +1,11 @@
 ﻿import React, { useState, useMemo } from 'react';
 import './board.css';
 import { CELL_TEXTURES } from './boardTextures';
-
+import { getGroupNameByCellId } from './boardRooms';
 
 export default function Board({
     cols = 21,
-    rows = 20,
+    rows = 19,
     boxes = [],
     cellTypes = {},
     cellTextures = CELL_TEXTURES,
@@ -16,6 +16,7 @@ export default function Board({
     width = 600,
 }) {
     const [selectedCell, setSelectedCell] = useState(null);
+    const [hoveredGroup, setHoveredGroup] = useState(null);
     const [showIds, setShowIds] = useState(initialShowIds);
 
     const gridCells = useMemo(() => {
@@ -28,62 +29,41 @@ export default function Board({
         }
 
         const textureMap = new Map();
-        if (Array.isArray(cellTextures)) {
-            cellTextures.forEach((item) => {
-                if (!item || !item.texture) return;
-                if (Array.isArray(item.ids)) {
-                    item.ids.forEach((id) => textureMap.set(String(id), item.texture));
-                } else if (item.from != null && item.to != null) {
-                    for (let i = item.from; i <= item.to; i++) {
-                        textureMap.set(String(i), item.texture);
-                    }
-                } else if (item.id != null) {
-                    textureMap.set(String(item.id), item.texture);
-                }
-            });
-        } else if (cellTextures && typeof cellTextures === 'object') {
+        if (typeof cellTextures === 'object' && cellTextures !== null) {
             Object.entries(cellTextures).forEach(([key, value]) => {
                 if (!value) return;
-                if (key.includes(',')) {
-                    const parts = key.split(',').map((p) => p.trim());
-                    if (parts.length === 2 && Number(parts[0]) < cols && Number(parts[1]) < rows) {
-                        textureMap.set(`${parts[0]},${parts[1]}`, value);
-                        textureMap.set(`${parts[0]}-${parts[1]}`, value);
-                    } else {
-                        parts.forEach((p) => textureMap.set(p, value));
-                    }
-                } else {
-                    textureMap.set(String(key), value);
-                }
+                textureMap.set(String(key), value);
             });
         }
 
         const list = [];
-        for (let y = 0; y < rows; y++) {
+        for (let y = 1; y < rows + 1; y++) {
             for (let x = 0; x < cols; x++) {
                 const existing = boxMap.get(`${x}-${y}`);
-                const sequentialId = y * cols + x + 1;
+                const sequentialId = (y - 1) * cols + x + 1;
                 const id = existing?.id ?? sequentialId;
+
                 const type = existing?.type || cellTypes[id] || cellTypes[`${x},${y}`] || null;
                 const room = existing?.room || null;
+
+                const group = getGroupNameByCellId(id);
 
                 const texture =
                     existing?.texture ||
                     existing?.image ||
                     existing?.textureUrl ||
                     textureMap.get(String(id)) ||
-                    textureMap.get(`${x},${y}`) ||
-                    textureMap.get(`${x}-${y}`) ||
                     null;
 
                 list.push({
                     id,
                     x,
-                    y,
-                    row: y,
+                    y: y - 1,
+                    row: y - 1,
                     col: x,
                     type,
                     room,
+                    group,
                     texture,
                 });
             }
@@ -123,14 +103,13 @@ export default function Board({
                     </button>
                 </div>
             </header>
+
             <div className="board-main-layout">
-                {/* Margen Izquierdo: Jugadores 1 y 3 (similar al mockup) */}
                 <aside className="board-side-margin board-margin-left">
                     <div className="player-slot-placeholder" title="Espacio para Jugador 1">
                         <div className="player-avatar-circle">👤</div>
                         <span className="player-slot-name">Jugador 1</span>
                     </div>
-
                     <div className="player-slot-placeholder" title="Espacio para Jugador 3">
                         <div className="player-avatar-circle">👤</div>
                         <span className="player-slot-name">Jugador 3</span>
@@ -145,12 +124,15 @@ export default function Board({
                                 '--board-cols': cols,
                                 '--board-rows': rows,
                                 width: typeof width === 'number' ? `${width}px` : width,
+                                position: 'relative',
                             }}
                             role="grid"
                             aria-label={`Tablero de juego de ${cols} por ${rows} casillas`}
                         >
                             {gridCells.map((cell) => {
                                 const isSelected = activeSelectedId === cell.id;
+                                const isGroupHovered = Boolean(hoveredGroup && cell.group && hoveredGroup === cell.group);
+
                                 const typeClass = cell.type ? `cell-${cell.type.toLowerCase().replace('_', '-')}` : '';
                                 const cellStyle = cell.texture
                                     ? { backgroundImage: `url(${cell.texture})` }
@@ -166,17 +148,23 @@ export default function Board({
                                         data-row={cell.row}
                                         data-col={cell.col}
                                         data-type={cell.type || 'EMPTY'}
+                                        data-group={cell.group || ''}
                                         type="button"
-                                        className={`board-cell ${typeClass} ${isSelected ? 'selected' : ''} ${cell.texture ? 'has-texture' : ''}`}
+                                        className={`board-cell ${typeClass} ${isSelected ? 'selected' : ''} ${isGroupHovered ? 'group-hovered' : ''} ${cell.texture ? 'has-texture' : ''}`}
                                         style={cellStyle}
                                         onClick={() => handleCellClick(cell)}
-                                        title={`Casilla #${cell.id} (x: ${cell.x}, y: ${cell.y})${cell.type ? ` [${cell.type}]` : ''}`}
+                                        onMouseEnter={() => {
+                                            if (cell.group) setHoveredGroup(cell.group);
+                                        }}
+                                        onMouseLeave={() => setHoveredGroup(null)}
+                                        title={`Casilla #${cell.id} (x: ${cell.x}, y: ${cell.y})${cell.group ? ` [Sala: ${cell.group}]` : ''}`}
                                         aria-label={`Casilla ${cell.id}, columna ${cell.x}, fila ${cell.y}`}
                                     >
                                         {showIds && <span className="cell-id-label">{cell.id}</span>}
                                     </button>
                                 );
                             })}
+
                         </div>
                     </div>
                 </main>
@@ -186,20 +174,19 @@ export default function Board({
                         <div className="player-avatar-circle">👤</div>
                         <span className="player-slot-name">Jugador 2</span>
                     </div>
-
                     <div className="player-slot-placeholder" title="Espacio para Jugador 4">
                         <div className="player-avatar-circle">👤</div>
                         <span className="player-slot-name">Jugador 4</span>
                     </div>
                 </aside>
             </div>
-            <footer className="board-margin-bottom">
 
+            <footer className="board-margin-bottom">
                 <div className="bottom-bar-center">
                     {selectedCell ? (
                         <div className="cell-info-badge" role="status">
-                            Casilla seleccionada: <strong>ID #{selectedCell.id}</strong> · (x: {selectedCell.x}, y: {selectedCell.y})
-                            {selectedCell.type ? ` · Tipo: ${selectedCell.type}` : ' · Sin tipo'}
+                            Casilla seleccionada: <strong>ID #{selectedCell.id}</strong>
+                            {selectedCell.group ? ` · Sala: ${selectedCell.group}` : ''}
                         </div>
                     ) : (
                         <div className="cell-info-badge" style={{ opacity: 0.7 }}>
@@ -207,8 +194,6 @@ export default function Board({
                         </div>
                     )}
                 </div>
-
-
             </footer>
         </div>
     );
