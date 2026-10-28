@@ -26,6 +26,7 @@ const toLobbyView = (game) => ({
 });
 
 const REFRESH_INTERVAL = 2000;
+const isGameStarted = (status) => String(status ?? '').toUpperCase() === 'STARTED';
 
 export default function Lobby() {
     const { gameCode } = useParams();
@@ -39,7 +40,7 @@ export default function Lobby() {
         try {
             const response = await api.get(`/games/${encodeURIComponent(gameCode)}`);
             const game = response.data;
-            if (game.status === 'STARTED') {
+            if (isGameStarted(game.status)) {
                 navigate(`/game/play/${encodeURIComponent(gameCode)}`);
                 return;
             }

@@ -104,6 +104,8 @@ export default function GamePlay() {
                 <section className="gameplay-board-section" aria-label="Tablero de juego">
                     <Board
                         boxes={gameState.board?.boxes || []}
+                        players={gameState.players || []}
+                        weapons={gameState.weaponTokens || []}
                         cols={gameState.board?.width || 21}
                         rows={gameState.board?.height || 19}
                     />
@@ -195,4 +197,3 @@ export default function GamePlay() {
         </div>
     );
 }
-

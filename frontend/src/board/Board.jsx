@@ -2,11 +2,14 @@
 import './board.css';
 import { CELL_TEXTURES } from './boardTextures';
 import { getGroupNameByCellId } from './boardRooms';
+import { CHARACTER_CLASSES, CHARACTER_NAMES, WEAPON_NAMES } from '../game/gameConstants';
 
 export default function Board({
     cols = 21,
     rows = 19,
     boxes = [],
+    players = [],
+    weapons = [],
     cellTypes = {},
     cellTextures = CELL_TEXTURES,
     onCellClick,
@@ -32,34 +35,35 @@ export default function Board({
         if (typeof cellTextures === 'object' && cellTextures !== null) {
             Object.entries(cellTextures).forEach(([key, value]) => {
                 if (!value) return;
-                textureMap.set(String(key), value);
+                key.split(',').forEach((cellId) => textureMap.set(cellId.trim(), value));
             });
         }
 
         const list = [];
-        for (let y = 1; y < rows + 1; y++) {
+        for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
                 const existing = boxMap.get(`${x}-${y}`);
-                const sequentialId = (y - 1) * cols + x + 1;
+                const sequentialId = y * cols + x + 1;
                 const id = existing?.id ?? sequentialId;
 
                 const type = existing?.type || cellTypes[id] || cellTypes[`${x},${y}`] || null;
                 const room = existing?.room || null;
 
-                const group = getGroupNameByCellId(id);
+                const group = room || getGroupNameByCellId(sequentialId);
 
                 const texture =
                     existing?.texture ||
                     existing?.image ||
                     existing?.textureUrl ||
-                    textureMap.get(String(id)) ||
+                    textureMap.get(String(sequentialId)) ||
                     null;
 
                 list.push({
                     id,
+                    displayId: sequentialId,
                     x,
-                    y: y - 1,
-                    row: y - 1,
+                    y,
+                    row: y,
                     col: x,
                     type,
                     room,
@@ -132,6 +136,10 @@ export default function Board({
                             {gridCells.map((cell) => {
                                 const isSelected = activeSelectedId === cell.id;
                                 const isGroupHovered = Boolean(hoveredGroup && cell.group && hoveredGroup === cell.group);
+                                const playersOnCell = players.filter((player) =>
+                                    player.currentBox?.x === cell.x && player.currentBox?.y === cell.y);
+                                const weaponsOnCell = weapons.filter((weapon) =>
+                                    weapon.currentBox?.x === cell.x && weapon.currentBox?.y === cell.y);
 
                                 const typeClass = cell.type ? `cell-${cell.type.toLowerCase().replace('_', '-')}` : '';
                                 const cellStyle = cell.texture
@@ -160,7 +168,39 @@ export default function Board({
                                         title={`Casilla #${cell.id} (x: ${cell.x}, y: ${cell.y})${cell.group ? ` [Sala: ${cell.group}]` : ''}`}
                                         aria-label={`Casilla ${cell.id}, columna ${cell.x}, fila ${cell.y}`}
                                     >
-                                        {showIds && <span className="cell-id-label">{cell.id}</span>}
+                                        {showIds && <span className="cell-id-label">{cell.displayId}</span>}
+                                        {(playersOnCell.length > 0 || weaponsOnCell.length > 0) && (
+                                            <span className="cell-pieces" aria-label="Fichas en esta casilla">
+                                                {playersOnCell.map((player) => {
+                                                    const character = String(player.character ?? '').toUpperCase();
+                                                    return (
+                                                        <span
+                                                            key={`player-${player.id}`}
+                                                            className={`cell-piece cell-piece-player ${CHARACTER_CLASSES[character] ?? ''}`}
+                                                            title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                            aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                            role="img"
+                                                        >
+                                                            {CHARACTER_NAMES[character]?.charAt(0) ?? character.charAt(0)}
+                                                        </span>
+                                                    );
+                                                })}
+                                                {weaponsOnCell.map((weapon) => {
+                                                    const weaponName = WEAPON_NAMES[weapon.weapon] ?? weapon.weapon;
+                                                    return (
+                                                        <span
+                                                            key={`weapon-${weapon.id}`}
+                                                            className="cell-piece cell-piece-weapon"
+                                                            title={`Arma: ${weaponName}`}
+                                                            aria-label={`Arma: ${weaponName}`}
+                                                            role="img"
+                                                        >
+                                                            {weaponName?.charAt(0) ?? '?'}
+                                                        </span>
+                                                    );
+                                                })}
+                                            </span>
+                                        )}
                                     </button>
                                 );
                             })}
