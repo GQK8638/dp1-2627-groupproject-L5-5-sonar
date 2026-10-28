@@ -1,10 +1,12 @@
 package es.us.dp1.lx_xy_24_25.your_game_name.board;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
@@ -59,6 +61,169 @@ public class BoardService {
 				.findFirst()
 				.orElseThrow(() -> new IllegalArgumentException(
 						"No existe la casilla (" + x + "," + y + ")"));
+	}
+
+	@Transactional(readOnly = true)
+	public List<Box> getReachableBoxes(Player player, int diceRoll) {
+		if (diceRoll <= 0) {
+			return List.of();
+		}
+		Box startBox = player.getCurrentBox();
+		if (startBox == null) {
+			throw new IllegalArgumentException("El jugador no tiene casilla asignada en el tablero");
+		}
+		Board board = player.getGame().getBoard();
+		if (board == null) {
+			throw new IllegalArgumentException("La partida no tiene tablero");
+		}
+
+		Box[][] grid = new Box[BoardLayout.HEIGHT][BoardLayout.WIDTH];
+		for (Box b : board.getBoxes()) {
+			grid[b.getY()][b.getX()] = b;
+		}
+
+		// RN-11: Casillas bloqueadas por otros jugadores en pasillos o puertas
+		Set<Integer> blockedBoxIds = new HashSet<>();
+		for (Player p : player.getGame().getPlayers()) {
+			if (!p.getId().equals(player.getId()) && !p.isEliminated() && p.getCurrentBox() != null) {
+				Box occupied = p.getCurrentBox();
+				if (occupied.getType() != BoxType.ROOM) {
+					blockedBoxIds.add(occupied.getId());
+				}
+			}
+		}
+
+		RoomType startingRoom = (startBox.getType() == BoxType.ROOM || startBox.getType() == BoxType.SECRET_PASSAGE)
+				? startBox.getRoom()
+				: null;
+
+		Set<Box> reachable = new HashSet<>();
+		record Step(Box box, int remaining) {}
+		Queue<Step> queue = new ArrayDeque<>();
+		Set<String> visited = new HashSet<>();
+
+		// Si el jugador empieza dentro de una habitación, puede salir por cualquiera de las puertas de esa habitación
+		if (startingRoom != null) {
+			for (Box b : board.getBoxes()) {
+				if (b.getType() == BoxType.DOOR && b.getRoom() == startingRoom) {
+					if (!blockedBoxIds.contains(b.getId())) {
+						if (diceRoll == 1) {
+							reachable.add(b);
+						} else {
+							queue.add(new Step(b, diceRoll - 1));
+							visited.add(b.getX() + "," + b.getY() + ":" + (diceRoll - 1));
+						}
+					}
+				}
+			}
+		} else {
+			queue.add(new Step(startBox, diceRoll));
+			visited.add(startBox.getX() + "," + startBox.getY() + ":" + diceRoll);
+		}
+
+		int[][] deltas = { { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } };
+
+		while (!queue.isEmpty()) {
+			Step current = queue.poll();
+			Box currBox = current.box();
+			int rem = current.remaining();
+
+			if (rem <= 0) {
+				continue;
+			}
+
+			for (int[] d : deltas) {
+				int nx = currBox.getX() + d[0];
+				int ny = currBox.getY() + d[1];
+
+				if (nx < 0 || nx >= BoardLayout.WIDTH || ny < 0 || ny >= BoardLayout.HEIGHT) {
+					continue;
+				}
+
+				Box neighbor = grid[ny][nx];
+				if (neighbor == null || blockedBoxIds.contains(neighbor.getId())) {
+					continue;
+				}
+
+				// Caso 1: Vecino es ROOM
+				if (neighbor.getType() == BoxType.ROOM) {
+					// Solo se puede entrar a una habitación si venimos desde una puerta de esa habitación
+					if (currBox.getType() == BoxType.DOOR && currBox.getRoom() == neighbor.getRoom()) {
+						// RN-10: No reentrar a la misma habitación de inicio si no ha salido a un pasillo
+						if (startingRoom == null || neighbor.getRoom() != startingRoom) {
+							// Entrar en una habitación agota el movimiento y permite seleccionar la sala
+							for (Box rBox : board.getBoxes()) {
+								if (rBox.getRoom() == neighbor.getRoom()) {
+									reachable.add(rBox);
+								}
+							}
+						}
+					}
+					continue;
+				}
+
+				// Caso 2: Vecino es PATH, BONUS o DOOR
+				if (neighbor.getType() == BoxType.PATH || neighbor.getType() == BoxType.BONUS || neighbor.getType() == BoxType.DOOR) {
+					String visitKey = nx + "," + ny + ":" + (rem - 1);
+					if (visited.add(visitKey)) {
+						if (rem - 1 == 0) {
+							reachable.add(neighbor);
+						} else {
+							queue.add(new Step(neighbor, rem - 1));
+						}
+					}
+				}
+			}
+		}
+
+		reachable.remove(startBox);
+		return new ArrayList<>(reachable);
+	}
+
+	@Transactional
+	public Box movePlayer(Player player, Integer targetBoxId, int diceRoll) {
+		List<Box> reachable = getReachableBoxes(player, diceRoll);
+		Box target = reachable.stream()
+				.filter(b -> b.getId().equals(targetBoxId))
+				.findFirst()
+				.orElseThrow(() -> new IllegalArgumentException("Casilla no alcanzable con la tirada actual"));
+
+		player.setCurrentBox(target);
+		if (target.getRoom() != null && target.getRoom().isCardRoom()) {
+			player.setLastSuggestionRoom(target.getRoom());
+		} else if (target.getType() == BoxType.PATH || target.getType() == BoxType.BONUS) {
+			player.setLastSuggestionRoom(null);
+		}
+		playerRepository.save(player);
+		return target;
+	}
+
+	@Transactional
+	public Box useSecretPassage(Player player) {
+		Box current = player.getCurrentBox();
+		if (current == null) {
+			throw new IllegalArgumentException("El jugador no tiene casilla asignada");
+		}
+		RoomType currentRoom = current.getRoom();
+		if (currentRoom == null) {
+			throw new IllegalArgumentException("No estás en ninguna habitación");
+		}
+
+		// RN-12: Buscar si la habitación actual tiene pasadizo secreto
+		SecretPassage passage = BoardLayout.SECRET_PASSAGES.stream()
+				.filter(p -> p.room() == currentRoom)
+				.findFirst()
+				.orElseThrow(() -> new IllegalArgumentException(
+						"La habitación " + currentRoom + " no tiene pasadizo secreto"));
+
+		Board board = player.getGame().getBoard();
+		Coord destination = passage.to();
+		Box destBox = findBox(board, destination.x(), destination.y());
+
+		player.setCurrentBox(destBox);
+		player.setLastSuggestionRoom(destBox.getRoom());
+		playerRepository.save(player);
+		return destBox;
 	}
 
 	private Box[][] buildGrid(Board board) {
