@@ -3,15 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './estilos.css';
 import logoCluedo from '../static/images/Cluedo_logo.png';
 import api from '../services/api';
-
-const characters = [
-    { id: 'amapola', name: 'Amapola', apiValue: 'AMAPOLA', colorClass: 'color-amapola' },
-    { id: 'rubio', name: 'Rubio', apiValue: 'RUBIO', colorClass: 'color-rubio' },
-    { id: 'blanco', name: 'Blanco', apiValue: 'BLANCO', colorClass: 'color-blanco' },
-    { id: 'prado', name: 'Prado', apiValue: 'PRADO', colorClass: 'color-prado' },
-    { id: 'celeste', name: 'Celeste', apiValue: 'CELESTE', colorClass: 'color-celeste' },
-    { id: 'mora', name: 'Mora', apiValue: 'MORA', colorClass: 'color-mora' },
-];
+import { CHARACTERS as characters } from './gameConstants';
 
 const getErrorMessage = (error, fallback) =>
     typeof error.response?.data?.message === 'string'
