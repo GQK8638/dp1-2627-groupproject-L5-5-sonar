@@ -400,4 +400,14 @@
    399: '/images/textures/FINAL_420_28x59.png',
 };
 
+export function assignTexture(cellIds, texture) {
+   const ids = Array.isArray(cellIds) ? cellIds : [cellIds];
+   return Object.fromEntries(ids.map((id) => [String(id), texture]));
+}
+
+export function assignRange(start, end, texture) {
+   const ids = Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
+   return assignTexture(ids, texture);
+}
+
 export default CELL_TEXTURES;
