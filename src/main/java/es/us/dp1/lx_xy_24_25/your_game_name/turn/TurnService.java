@@ -11,6 +11,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardService;
+import es.us.dp1.lx_xy_24_25.your_game_name.board.Box;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.AccessDeniedException;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.ResourceNotFoundException;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
@@ -30,17 +32,20 @@ public class TurnService {
 	private final PlayerRepository playerRepository;
 	private final GameRepository gameRepository;
 	private final UserService userService;
+	private final BoardService boardService;
 	private final Random random = new Random();
 
 	public TurnService(
 			TurnRepository turnRepository,
 			PlayerRepository playerRepository,
 			GameRepository gameRepository,
-			UserService userService) {
+			UserService userService,
+			BoardService boardService) {
 		this.turnRepository = turnRepository;
 		this.playerRepository = playerRepository;
 		this.gameRepository = gameRepository;
 		this.userService = userService;
+		this.boardService = boardService;
 	}
 
 	@Transactional
@@ -79,6 +84,49 @@ public class TurnService {
 			throw new IllegalArgumentException("Ya has tirado los dados en este turno");
 		}
 		turn.setDiceResult(rollDice());
+		return turnRepository.save(turn);
+	}
+
+	@Transactional(readOnly = true)
+	public List<Box> getReachableBoxes(Integer turnId) {
+		Turn turn = findTurn(turnId);
+		validateAction(turn);
+		if (turn.getDiceResult() == null) {
+			throw new IllegalArgumentException("Debes tirar los dados antes de consultar las casillas alcanzables");
+		}
+		if (turn.isHasMoved()) {
+			return List.of();
+		}
+		return boardService.getReachableBoxes(turn.getPlayer(), turn.getDiceResult());
+	}
+
+	@Transactional
+	public Turn move(Integer turnId, Integer targetBoxId) {
+		Turn turn = findTurn(turnId);
+		validateAction(turn);
+		if (turn.getDiceResult() == null) {
+			throw new IllegalArgumentException("Debes tirar los dados antes de moverte");
+		}
+		if (turn.isHasMoved()) {
+			throw new IllegalArgumentException("Ya te has movido en este turno");
+		}
+		boardService.movePlayer(turn.getPlayer(), targetBoxId, turn.getDiceResult());
+		turn.setHasMoved(true);
+		return turnRepository.save(turn);
+	}
+
+	@Transactional
+	public Turn useSecretPassage(Integer turnId) {
+		Turn turn = findTurn(turnId);
+		validateAction(turn);
+		if (turn.isHasMoved()) {
+			throw new IllegalArgumentException("Ya te has movido en este turno");
+		}
+		if (turn.getDiceResult() != null) {
+			throw new IllegalArgumentException("No puedes usar un pasadizo secreto si ya has tirado los dados");
+		}
+		boardService.useSecretPassage(turn.getPlayer());
+		turn.setHasMoved(true);
 		return turnRepository.save(turn);
 	}
 
@@ -142,6 +190,7 @@ public class TurnService {
 		turn.setPlayer(player);
 		turn.setTurnNumber(turnNumber);
 		turn.setStatus(TurnStatus.ACTIVE);
+		turn.setHasMoved(false);
 		turn.setStartedAt(start);
 		turn.setExpiresAt(start.plus(TURN_DURATION));
 		return turnRepository.save(turn);

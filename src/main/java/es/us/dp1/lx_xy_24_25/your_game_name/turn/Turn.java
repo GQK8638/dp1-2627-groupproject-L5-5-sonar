@@ -5,8 +5,8 @@ import java.time.Instant;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
-import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
 import es.us.dp1.lx_xy_24_25.your_game_name.model.BaseEntity;
+import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
 import es.us.dp1.lx_xy_24_25.your_game_name.suggestion.Suggestion;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -40,6 +40,9 @@ public class Turn extends BaseEntity {
 	@Min(0)
 	@Column(name = "dice_result")
 	private Integer diceResult;
+
+	@Column(name = "has_moved", nullable = false)
+	private boolean hasMoved = false;
 
 	@NotNull
 	@Column(name = "started_at", nullable = false)

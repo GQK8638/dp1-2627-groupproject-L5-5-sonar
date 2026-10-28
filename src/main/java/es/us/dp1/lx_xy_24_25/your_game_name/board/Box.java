@@ -49,6 +49,7 @@ public class Box extends BaseEntity {
 	@JoinColumn(name = "board_id", nullable = false)
 	private Board board;
 
+	@JsonIgnore
 	@ManyToOne
 	@JoinColumn(name = "secret_passage_destination_id")
 	private Box secretPassageDestination;
