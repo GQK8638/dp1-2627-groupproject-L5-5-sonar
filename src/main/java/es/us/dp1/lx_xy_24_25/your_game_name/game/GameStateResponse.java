@@ -3,6 +3,7 @@ package es.us.dp1.lx_xy_24_25.your_game_name.game;
 import java.util.List;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.board.Board;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
 import es.us.dp1.lx_xy_24_25.your_game_name.turn.Turn;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.User;
@@ -18,9 +19,16 @@ public record GameStateResponse(
 		List<Player> players,
 		Board board,
 		Turn activeTurn,
-		List<WeaponToken> weaponTokens) {
+		List<WeaponToken> weaponTokens,
+		List<GameCard> myHand,
+		List<GameCard> faceUpCards) {
 
-	public static GameStateResponse from(Game game, Turn activeTurn) {
+	public static GameStateResponse from(
+			Game game,
+			Turn activeTurn,
+			List<WeaponToken> weaponTokens,
+			List<GameCard> myHand,
+			List<GameCard> faceUpCards) {
 		return new GameStateResponse(
 				game.getId(),
 				game.getName(),
@@ -31,6 +39,8 @@ public record GameStateResponse(
 				game.getPlayers(),
 				game.getBoard(),
 				activeTurn,
-				game.getWeaponTokens());
+				weaponTokens,
+				myHand,
+				faceUpCards);
 	}
 }

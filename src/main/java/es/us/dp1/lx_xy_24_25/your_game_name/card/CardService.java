@@ -174,4 +174,17 @@ public class CardService {
 		bonusCardRepository.saveAll(cards);
 	}
 
+	@Transactional(readOnly = true)
+	public List<GameCard> getHandForPlayer(Player player) {
+		return gameCardRepository.findByOwner(player);
+	}
+
+	@Transactional(readOnly = true)
+	public List<GameCard> getFaceUpCards(Game game) {
+		GameDeck deck = gameDeckRepository.findByGame(game).orElse(null);
+		if (deck == null) {
+			return List.of();
+		}
+		return gameCardRepository.findByDeckAndOwnerIsNull(deck);
+	}
 }
