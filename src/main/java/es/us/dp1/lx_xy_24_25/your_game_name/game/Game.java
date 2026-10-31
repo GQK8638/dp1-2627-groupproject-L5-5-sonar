@@ -84,6 +84,10 @@ public class Game extends BaseEntity {
 	@OneToOne(mappedBy = "game", cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true)
 	private Solution solution;
 
+	@ManyToOne
+	@JoinColumn(name = "winner_id")
+	private Player winner;
+
 	@JsonIgnore
 	@OneToMany(mappedBy = "game")
 	private List<WeaponToken> weaponTokens = new ArrayList<>();

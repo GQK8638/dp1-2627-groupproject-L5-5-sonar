@@ -167,7 +167,7 @@ La variante de dos jugadores reserva cuatro cartas neutrales y no utiliza cartas
 
 #### Justificación de la solución adoptada
 
-Se adopta la segunda alternativa en `CardService`. Para dos jugadores se apartan cuatro cartas sin propietario y se reparten las catorce restantes; además no se crea el mazo bonus. Con más jugadores el reparto es equitativo y las cartas sobrantes quedan sin propietario. No obstante, la implementación actual obtiene todas las cartas sin propietario como `faceUpCards`, por lo que las cuatro cartas neutrales de la partida de dos jugadores quedan expuestas en la respuesta. Para cumplir estrictamente la regla de cartas boca abajo, esta decisión debe evolucionar a una representación diferenciada entre cartas neutrales ocultas y cartas sobrantes públicas, evitando devolver las primeras al cliente.
+Se adopta la segunda alternativa en `CardService`. Para dos jugadores se apartan cuatro cartas sin propietario, marcadas como ocultas, y se reparten las catorce restantes; además no se crea el mazo bonus. Con más jugadores el reparto es equitativo y las cartas sobrantes quedan sin propietario y se muestran como cartas públicas. Las cartas neutrales no se incluyen en `faceUpCards`; si una acusación incorrecta contiene alguna de ellas, el backend devuelve esas cartas únicamente en la respuesta privada de la acusación para que el jugador pueda consultarlas.
 
 ### Decisión 4: Tablero representado por casillas persistentes
 #### Descripción del problema:
@@ -197,7 +197,7 @@ Las acciones dependen del jugador activo y del estado y tiempo del turno; la int
 
 #### Justificación de la solución adoptada
 
-Se adopta la segunda alternativa. `TurnService` comprueba que el turno esté activo, corresponda al usuario autenticado y no haya expirado; las operaciones aplican sus propias precondiciones y `advanceTurn` excluye jugadores eliminados. React deshabilita acciones no disponibles, pero el servidor vuelve a validar cada petición y comunica los errores mediante respuestas HTTP manejadas por la interfaz.
+Se adopta la segunda alternativa. `TurnService` comprueba que el turno esté activo, corresponda al usuario autenticado y no haya expirado; las operaciones aplican sus propias precondiciones y `advanceTurn` excluye jugadores eliminados. La acusación reutiliza estas validaciones, exige que el jugador esté en la casilla central y finaliza la partida si coincide con la solución. React deshabilita acciones no disponibles, pero el servidor vuelve a validar cada petición y comunica los errores mediante respuestas HTTP manejadas por la interfaz.
 
 ### Decisión 6: Sincronización mediante consulta periódica
 #### Descripción del problema:

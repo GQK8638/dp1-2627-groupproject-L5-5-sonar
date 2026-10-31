@@ -21,7 +21,9 @@ public record GameStateResponse(
 		Turn activeTurn,
 		List<WeaponToken> weaponTokens,
 		List<GameCard> myHand,
-		List<GameCard> faceUpCards) {
+		List<GameCard> faceUpCards,
+		boolean solutionSaved,
+		Player winner) {
 
 	public static GameStateResponse from(
 			Game game,
@@ -41,6 +43,8 @@ public record GameStateResponse(
 				activeTurn,
 				weaponTokens,
 				myHand,
-				faceUpCards);
+				faceUpCards,
+				game.getSolution() != null,
+				game.getWinner());
 	}
 }

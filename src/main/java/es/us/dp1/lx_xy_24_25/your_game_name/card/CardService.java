@@ -104,15 +104,15 @@ public class CardService {
 		// 5. Aplicar reglas de reparto:
 		if (numPlayers == 2) {
 			// RN-4: En partidas de dos jugadores, se apartan 4 cartas boca abajo en una zona neutral
-			// Las 4 cartas neutrales quedan con owner = null en el mazo.
-			List<GameCard> neutralCards = new ArrayList<>();
+			// Las 4 cartas neutrales quedan con owner = null y no se muestran en el estado público.
 			for (int i = 0; i < 4; i++) {
-				neutralCards.add(cardsToDeal.remove(0));
+				cardsToDeal.get(i).setHidden(true);
 			}
 
 			// El resto (14 cartas) se reparte a partes iguales (7 para cada uno)
 			int playerIndex = 0;
-			for (GameCard card : cardsToDeal) {
+			for (int i = 4; i < cardsToDeal.size(); i++) {
+				GameCard card = cardsToDeal.get(i);
 				Player owner = players.get(playerIndex % numPlayers);
 				card.setOwner(owner);
 				owner.getHand().add(card);
@@ -185,6 +185,22 @@ public class CardService {
 		if (deck == null) {
 			return List.of();
 		}
-		return gameCardRepository.findByDeckAndOwnerIsNull(deck);
+		return gameCardRepository.findByDeckAndOwnerIsNullAndHiddenFalse(deck);
+	}
+
+	@Transactional(readOnly = true)
+	public List<GameCard> getHiddenCardsMatching(Game game, es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType character,
+			es.us.dp1.lx_xy_24_25.your_game_name.weapon.WeaponType weapon,
+			RoomType room) {
+		if (game.getPlayers().size() != 2) {
+			return List.of();
+		}
+		GameDeck deck = gameDeckRepository.findByGame(game)
+				.orElseThrow(() -> new IllegalArgumentException("La partida no tiene mazo"));
+		return gameCardRepository.findByDeckAndOwnerIsNullAndHiddenTrue(deck).stream()
+				.filter(card -> (card instanceof CharacterCard characterCard && characterCard.getCharacter() == character)
+						|| (card instanceof WeaponCard weaponCard && weaponCard.getWeapon() == weapon)
+						|| (card instanceof RoomCard roomCard && roomCard.getRoom() == room))
+				.toList();
 	}
 }
