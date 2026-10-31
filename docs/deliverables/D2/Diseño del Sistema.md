@@ -1,18 +1,38 @@
 # Documento de diseño del sistema
 **Asignatura:** Diseño y Pruebas (Grado en Ingeniería del Software, Universidad de Sevilla)  
-**Curso académico:** <!-- p.ej., 2025/2026 -->  
-**Grupo/Equipo:** <!-- p.ej., L4-03 Equipo 33 -->  
-**Nombre del proyecto:** <!-- p. ej. Petris -->  
-**Repositorio:** <!-- URL del repo -->  
-**Integrantes (máx. 6):** <!-- Nombre Apellidos (US-Id / correo @us.es) -->
+**Curso académico:** 2026/2027<br>
+**Grupo/Equipo:** L5-5<br>
+**Nombre del proyecto:** Cluedo<br>
+**Repositorio:** [<!-- URL del repo --> ](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5<br>) 
+**Integrantes (máx. 6):** <br>
+Javier Bonilla Fernández - javbonfer@alum.us.es <br>
+Amalio Romero López - amaromlop@alum.us.es <br>
+David Calzado Villalba - davcalvill@alum.us.es <br>
+Pedro Larios Soler - pedlarsol@alum.us.es <br>
+Alfonso Perea Morillo - alfpermor@alum.us.es <br>
+Nicolas Martinez Adega - nicmarade@alum.us.es
 
 _Esta es una plantilla que sirve como guía para realizar este entregable. Por favor, mantén las mismas secciones y los contenidos que se indican para poder hacer su revisión más ágil._ 
 
 ## Introducción
 
-_En esta sección debes describir de manera general cual es la funcionalidad del proyecto a rasgos generales. ¿Qué valor puede aportar? ¿Qué objetivos pretendemos alcanzar con su implementación? ¿Cuántos jugadores pueden intervenir en una partida como máximo y como mínimo? ¿Cómo se desarrolla normalmente una partida?¿Cuánto suelen durar?¿Cuando termina la partida?¿Cuantos puntos gana cada jugador o cual es el criterio para elegir al vencedor?_
+El proyecto tiene como objetivo el diseño e implementación del juego de mesa Cluedo la versión de 2012 con todas sus normas adicionales en forma digital. La aplicación permite a los usuarios crear partidas, unirse a ellas y disfrutar de una partida completa al Cluedo, garantizando el cumplimiento de las normas establecidas por el sistema.
 
-[Enlace al vídeo de explicación de las reglas del juego / partida jugada por el grupo](http://youtube.com)
+El valor principal que nos aporta es la posibilidad de aprender y poner en práctica diferentes patrones de diseño y arquitecturas actuales. Además, gracias a la automatización del juego nos podemos olvidar de aspectos repetitivos como el reparto de cartas en cada partida, o el simple hecho de garantizar que nadie incumpla las normas.
+
+Buscamos con su desarrollo conseguir que se pueda jugar una partida completa de principio a fin de manera fluida. Si surge un error en el backend o en la red, evitaremos que la aplicación se congele y redirigiremos a los jugadores a una página de error que les permita regresar a la partida en curso sin perder su progreso.
+
+Además ,utilizaremos una arquitectura independiente (Spring Boot en el backend y React en el frontend), aplicando patrones de diseño en las mecánicas del juego y asegurar con pruebas unitarias y de integración que todo lo que no sea trivial funcione sin fallos. 
+
+Las partidas están diseñadas para albergar un mínimo de 2 y un máximo de 6 jugadores. Para el modo especial de 2 jugadores, el sistema gestionará automáticamente el reparto inicial dejando 4 cartas boca abajo en el tablero que nadie posee inicialmente. Con 2 jugadores las cartas especiales no estarán habilitadas.
+
+Comenzará a jugar el jugador que mayor número saque tirando ambos dados. La partida discurre de forma secuencial por turnos. Un jugador lanza los dados y desplaza su ficha por el tablero intentando alcanzar una habitación o una casilla de carta especial. Al entrar en una habitación, formula una sugerencia combinando un personaje, un arma y la sala actual. El sistema cede el control al resto de jugadores, en sentido horario, para que intenten refutar la teoría mostrando en secreto una carta al jugador que presentó la sugerencia. Los usuarios interactúan constantemente con una libreta de investigación integrada para registrar sus deducciones.
+
+El juego concluye en el momento en que un participante reúne las pistas suficientes y formula una acusación final. Para ello, el jugador selecciona el trío definitivo de culpable, arma y lugar. Si las tres cartas seleccionadas coinciden exactamente con las que se escondieron en el sobre confidencial al inicio, el sistema detiene el juego, nombre a ese jugador como ganador y lo anuncia por pantalla. Si la acusación es incorrecta, el jugador queda eliminado de la investigación, por lo que no podrá volver a mover su ficha ni formular sugerencias, aunque sus cartas seguirán activas y visibles para poder refutar las preguntas del resto de jugadores.
+
+
+
+[Enlace al vídeo de explicación de las reglas del juego / partida jugada por el grupo](https://youtu.be/_M9rlGXBljc)
 
 ## Diagrama(s) UML:
 
@@ -102,59 +122,129 @@ Indicar las clases o paquetes creados como resultado de la aplicación del patr�
 Describir porqué era interesante aplicar el patrón.
 
 ## Decisiones de diseño
-_En esta sección describiremos las decisiones de diseño que se han tomado a lo largo del desarrollo de la aplicación que vayan más allá de la mera aplicación de patrones de diseño o arquitectónicos._
+_Decisiones de diseño observables en la implementación actual._
 
-### Decisión X
-#### Descripción del problema:*
+### Decisión 1: Persistencia del estado de partida
+#### Descripción del problema:
 
-Describir el problema de diseño que se detectó, o el porqué era necesario plantearse las posibilidades de diseño disponibles para implementar la funcionalidad asociada a esta decisión de diseño.
+El estado de una partida debe mantenerse entre peticiones y compartirse entre jugadores, incluyendo turnos, tiradas, movimientos y tiempos.
 
 #### Alternativas de solución evaluadas:
-Especificar las distintas alternativas que se evaluaron antes de seleccionar el diseño concreto implementado finalmente en el sistema. Si se considera oportuno se pude incluir las ventajas e inconvenientes de cada alternativa
+
+*Alternativa 1.a*: Mantener el estado solo en memoria, con riesgo de perderlo al reiniciar y sin una fuente compartida persistente.
+
+*Alternativa 1.b*: Persistir Game, Player y Turn como entidades relacionadas en la base de datos.
 
 #### Justificación de la solución adoptada
 
-Describir porqué se escogió la solución adoptada. Si se considera oportuno puede hacerse en función de qué  ventajas/inconvenientes de cada una de las soluciones consideramos más importantes.
-Os recordamos que la decisión sobre cómo implementar las distintas reglas de negocio, cómo informar de los errores en el frontend, y qué datos devolver u obtener a través de las APIs y cómo personalizar su representación en caso de que sea necesario son decisiones de diseño relevantes.
+Se adopta la segunda alternativa. Game, Player, Board, las cartas y Turn se persisten mediante JPA, de forma que el estado relevante de una partida se comparte entre peticiones y jugadores. Turn almacena el jugador, estado, número, dados, movimiento y fechas de inicio y expiración. TurnService modifica estos datos en transacciones y un proceso programado finaliza los turnos vencidos. Así el servidor conserva la autoridad sobre el estado de juego y puede recuperar una partida después de una recarga del cliente.
 
-_Ejemplos de uso de la plantilla con otras decisiones de diseño:_
-
-### Decisión 1: Importación de datos reales para demostración
+### Decisión 2: Protección de cartas y solución secreta
 #### Descripción del problema:
 
-Como grupo nos gustaría poder hacer pruebas con un conjunto de datos reales suficientes, porque resulta más motivador. El problema es al incluir todos esos datos como parte del script de inicialización de la base de datos, el arranque del sistema para desarrollo y pruebas resulta muy tedioso.
+El estado compartido debe permitir representar la partida sin exponer la solución del sobre ni las cartas de los demás jugadores.
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 1.a*: Incluir los datos en el propio script de inicialización de la BD (data.sql).
+*Alternativa 2.a*: Enviar todas las relaciones del juego y ocultar información en React, lo que dejaría los secretos accesibles en la respuesta.
 
-*Ventajas:*
-•	Simple, no requiere nada más que escribir el SQL que genere los datos.
-*Inconvenientes:*
-•	Ralentiza todo el trabajo con el sistema para el desarrollo. 
-•	Tenemos que buscar nosotros los datos reales
+*Alternativa 2.b*: Filtrar los datos en el servidor según el jugador autenticado.
 
-*Alternativa 1.b*: Crear un script con los datos adicionales a incluir (extra-data.sql) y un controlador que se encargue de leerlo y lanzar las consultas a petición cuando queramos tener más datos para mostrar.
-*Ventajas:*
-•	Podemos reutilizar parte de los datos que ya tenemos especificados en (data.sql).
-•	No afecta al trabajo diario de desarrollo y pruebas de la aplicación
-*Inconvenientes:*
-•	Puede suponer saltarnos hasta cierto punto la división en capas si no creamos un servicio de carga de datos. 
-•	Tenemos que buscar nosotros los datos reales adicionales
+#### Justificación de la solución adoptada
 
-*Alternativa 1.c*: Crear un controlador que llame a un servicio de importación de datos, que a su vez invoca a un cliente REST de la API de datos oficiales de XXXX para traerse los datos, procesarlos y poder grabarlos desde el servicio de importación.
+Se adopta la segunda alternativa. Solution mantiene los valores de la combinación secreta separados de las cartas repartibles y las relaciones sensibles usan `@JsonIgnore`. Además, `GameService` obtiene al usuario autenticado, consulta únicamente su mano y construye `GameStateResponse` con `myHand` del jugador actual y las cartas públicas. La privacidad se garantiza en el servidor y en la respuesta de la API, no solo ocultando elementos en React.
 
-*Ventajas:*
-•	No necesitamos inventarnos ni buscar nosotros lo datos.
-•	Cumple 100% con la división en capas de la aplicación.
-•	No afecta al trabajo diario de desarrollo y pruebas de la aplicación
-*Inconvenientes:*
-•	Supone mucho más trabajo. 
-•	Añade cierta complejidad al proyecto
+### Decisión 3: Reglas de reparto para dos jugadores
+#### Descripción del problema:
 
-*Justificación de la solución adoptada*
-Como consideramos que la división en capas es fundamental y no queremos renunciar a un trabajo ágil durante el desarrollo de la aplicación, seleccionamos la alternativa de diseño 1.c.
+La variante de dos jugadores reserva cuatro cartas neutrales y no utiliza cartas bonus.
 
+#### Alternativas de solución evaluadas:
+
+*Alternativa 3.a*: Aplicar el mismo reparto y mazos a todas las partidas.
+
+*Alternativa 3.b*: Adaptar el reparto y los mazos al número de participantes al iniciar.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa en `CardService`. Para dos jugadores se apartan cuatro cartas sin propietario y se reparten las catorce restantes; además no se crea el mazo bonus. Con más jugadores el reparto es equitativo y las cartas sobrantes quedan sin propietario. No obstante, la implementación actual obtiene todas las cartas sin propietario como `faceUpCards`, por lo que las cuatro cartas neutrales de la partida de dos jugadores quedan expuestas en la respuesta. Para cumplir estrictamente la regla de cartas boca abajo, esta decisión debe evolucionar a una representación diferenciada entre cartas neutrales ocultas y cartas sobrantes públicas, evitando devolver las primeras al cliente.
+
+### Decisión 4: Tablero representado por casillas persistentes
+#### Descripción del problema:
+
+Las reglas necesitan validar posiciones, ocupación, movimiento y pasadizos, y la interfaz debe dibujar esas mismas posiciones.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 4.a*: Modelar el tablero solo como imagen o estructura fija del cliente, insuficiente para validar y persistir movimientos.
+
+*Alternativa 4.b*: Persistir un Board por partida, compuesto por Box con coordenadas, tipo y enlaces a pasadizos.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. Board y Box son entidades; las coordenadas y el tipo de cada Box forman la representación persistente del tablero. BoardService calcula destinos alcanzables, valida los movimientos y gestiona los pasadizos secretos. React representa la cuadrícula, los jugadores y las armas a partir del estado recibido, pero la regla de movimiento no depende de la interfaz.
+
+### Decisión 5: Validación de acciones en el servidor
+#### Descripción del problema:
+
+Las acciones dependen del jugador activo y del estado y tiempo del turno; la interfaz por sí sola no puede impedir peticiones inválidas.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 5.a*: Validar solo en React, con una experiencia visual directa, pero vulnerable a llamadas manuales a la API.
+
+*Alternativa 5.b*: Validar en los servicios del backend y reflejar en React los errores resultantes.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. `TurnService` comprueba que el turno esté activo, corresponda al usuario autenticado y no haya expirado; las operaciones aplican sus propias precondiciones y `advanceTurn` excluye jugadores eliminados. React deshabilita acciones no disponibles, pero el servidor vuelve a validar cada petición y comunica los errores mediante respuestas HTTP manejadas por la interfaz.
+
+### Decisión 6: Sincronización mediante consulta periódica
+#### Descripción del problema:
+
+Los clientes necesitan conocer los cambios de estado realizados por otros participantes.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 6.a*: Actualizar solo tras las acciones locales, dejando desactualizados a los demás clientes.
+
+*Alternativa 6.b*: Consultar periódicamente el endpoint REST, con peticiones aunque no haya cambios.
+
+*Alternativa 6.c*: Usar WebSocket, con menor sondeo pero más infraestructura.
+
+#### Justificación de la solución adoptada
+
+GamePlay adopta la alternativa 6.b: consulta /games/{code} cada dos segundos y actualiza el estado React. Esta es la sincronización implementada actualmente; las notificaciones WebSocket descritas en los requisitos no están implementadas.
+
+### Decisión 7: Separación por capas y transacciones de aplicación
+#### Descripción del problema:
+
+El sistema debe separar la exposición HTTP, las reglas de negocio y el acceso a datos para evitar que los controladores gestionen directamente la persistencia o las reglas del juego.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 7.a*: Implementar la lógica directamente en los controladores y acceder desde ellos a los repositorios.
+
+*Alternativa 7.b*: Separar la aplicación en controladores REST, servicios de negocio y repositorios JPA, usando servicios transaccionales para las operaciones que modifican el estado.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. Los controladores reciben las peticiones y delegan en servicios como `GameService`, `TurnService`, `BoardService` y `CardService`; los servicios aplican las reglas y utilizan repositorios para persistir entidades. Las operaciones que cambian el estado se marcan como transaccionales, de modo que una acción del juego se confirma completa o se revierte ante un error. Esta separación facilita las pruebas unitarias y de integración y mantiene una única autoridad para las reglas.
+
+### Decisión 8: Gestión de fallos de conexión y errores de dominio
+#### Descripción del problema:
+
+Las peticiones pueden fallar por pérdida de conexión, partida inexistente, permisos insuficientes o acciones no válidas. La interfaz debe informar del problema sin mostrar un estado de partida incorrecto.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 8.a*: Ignorar los errores y conservar indefinidamente el último estado mostrado.
+
+*Alternativa 8.b*: Propagar errores explícitos desde el backend y mostrar un estado de error o un mensaje contextual en React.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. El backend usa excepciones de dominio para rechazar partidas inexistentes, accesos no autorizados y acciones incompatibles con el turno. El frontend interpreta el mensaje de la respuesta, muestra el error al usuario y, si todavía no dispone del estado de la partida, ofrece volver a una pantalla segura en lugar de presentar una partida ficticia. Durante la actualización periódica conserva el estado cargado, pero informa del fallo para que el usuario conozca que la información puede no estar actualizada.
 ## Refactorizaciones aplicadas
 
 Si ha hecho refactorizaciones en su código, puede documentarlas usando el siguiente formato:
