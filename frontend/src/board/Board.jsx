@@ -14,6 +14,7 @@ export default function Board({
     cellTextures = CELL_TEXTURES,
     onCellClick,
     selectedCellId,
+    activeTurn,
     initialShowIds = false,
     backgroundImage = '/images/background.jpeg',
     width = 600,
@@ -76,6 +77,31 @@ export default function Board({
     }, [cols, rows, boxes, cellTypes, cellTextures]);
 
     const activeSelectedId = selectedCellId ?? selectedCell?.id;
+    const boardPlayers = players.slice(0, 6);
+
+    const renderDice = (player) => {
+        const isActive = activeTurn?.player?.id === player.id;
+        const first = isActive ? activeTurn?.diceOne : player.initialDiceOne;
+        const second = isActive ? activeTurn?.diceTwo : player.initialDiceTwo;
+        return (
+            <span className="player-dice" aria-label={first && second ? `Dados: ${first} y ${second}` : 'Dados'}>
+                <span className={`die-face ${first ? `die-${first}` : ''}`}>{first || '·'}</span>
+                <span className={`die-face ${second ? `die-${second}` : ''}`}>{second || '·'}</span>
+            </span>
+        );
+    };
+
+    const renderPlayerSlot = (player, position) => player ? (
+        <div className={`player-slot-placeholder player-slot-${position} ${activeTurn?.player?.id === player?.id ? 'is-active' : ''}`} title={player ? player.user?.username : 'Esperando jugador'}>
+            <div className="player-slot-content">
+                <div className="player-avatar-circle">
+                    {player?.user?.username?.charAt(0).toUpperCase() || '👤'}
+                </div>
+                <span className="player-slot-name">{player?.user?.username || 'Esperando jugador'}</span>
+            </div>
+            {player && renderDice(player)}
+        </div>
+    ) : null;
 
     const handleCellClick = (cell) => {
         setSelectedCell(cell);
@@ -110,14 +136,9 @@ export default function Board({
 
             <div className="board-main-layout">
                 <aside className="board-side-margin board-margin-left">
-                    <div className="player-slot-placeholder" title="Espacio para Jugador 1">
-                        <div className="player-avatar-circle">👤</div>
-                        <span className="player-slot-name">Jugador 1</span>
-                    </div>
-                    <div className="player-slot-placeholder" title="Espacio para Jugador 3">
-                        <div className="player-avatar-circle">👤</div>
-                        <span className="player-slot-name">Jugador 3</span>
-                    </div>
+                    {renderPlayerSlot(boardPlayers[0], 'one')}
+                    {renderPlayerSlot(boardPlayers[5], 'six')}
+                    {renderPlayerSlot(boardPlayers[4], 'five')}
                 </aside>
 
                 <main className="board-center-wrapper">
@@ -210,14 +231,9 @@ export default function Board({
                 </main>
 
                 <aside className="board-side-margin board-margin-right">
-                    <div className="player-slot-placeholder" title="Espacio para Jugador 2">
-                        <div className="player-avatar-circle">👤</div>
-                        <span className="player-slot-name">Jugador 2</span>
-                    </div>
-                    <div className="player-slot-placeholder" title="Espacio para Jugador 4">
-                        <div className="player-avatar-circle">👤</div>
-                        <span className="player-slot-name">Jugador 4</span>
-                    </div>
+                    {renderPlayerSlot(boardPlayers[1], 'two')}
+                    {renderPlayerSlot(boardPlayers[2], 'three')}
+                    {renderPlayerSlot(boardPlayers[3], 'four')}
                 </aside>
             </div>
 

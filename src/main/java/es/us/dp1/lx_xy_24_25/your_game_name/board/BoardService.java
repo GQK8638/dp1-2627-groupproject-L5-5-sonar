@@ -276,13 +276,10 @@ public class BoardService {
 	}
 
 	private void placePlayers(Game game, Box[][] grid) {
+		Coord center = BoardLayout.roomCenter(RoomType.CENTER);
+		Box centerBox = grid[center.y()][center.x()];
 		for (Player player : game.getPlayers()) {
-			Coord start = BoardLayout.CHARACTER_STARTS.get(player.getCharacter());
-			if (start == null) {
-				throw new IllegalArgumentException(
-						"No hay casilla de salida para el personaje " + player.getCharacter());
-			}
-			player.setCurrentBox(grid[start.y()][start.x()]);
+			player.setCurrentBox(centerBox);
 		}
 		playerRepository.saveAll(game.getPlayers());
 	}

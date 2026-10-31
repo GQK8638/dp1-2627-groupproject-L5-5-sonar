@@ -41,6 +41,12 @@ public class Turn extends BaseEntity {
 	@Column(name = "dice_result")
 	private Integer diceResult;
 
+	@Column(name = "dice_one")
+	private Integer diceOne;
+
+	@Column(name = "dice_two")
+	private Integer diceTwo;
+
 	@Column(name = "has_moved", nullable = false)
 	private boolean hasMoved = false;
 
