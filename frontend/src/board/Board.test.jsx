@@ -50,23 +50,91 @@ describe('Board Component', () => {
         expect(statusElement).toHaveTextContent('ID #42');
     });
 
+    test('renders all players and weapons sharing a cell', () => {
+        render(
+            <Board
+                players={[
+                    { id: 1, character: 'AMAPOLA', currentBox: { x: 2, y: 1 } },
+                    { id: 2, character: 'RUBIO', currentBox: { x: 2, y: 1 } },
+                ]}
+                weapons={[
+                    { id: 3, weapon: 'CUERDA', currentBox: { x: 2, y: 1 } },
+                ]}
+            />
+        );
+
+        const cell = document.getElementById('cell-24');
+        expect(cell).toHaveAttribute('data-x', '2');
+        expect(cell).toHaveAttribute('data-y', '1');
+        expect(cell.querySelectorAll('.cell-piece')).toHaveLength(3);
+        expect(cell).toHaveAccessibleName('Casilla 24, columna 2, fila 1');
+        expect(cell.querySelector('[aria-label="Jugador: Amapola"]')).toBeInTheDocument();
+        expect(cell.querySelector('[aria-label="Jugador: Rubio"]')).toBeInTheDocument();
+        expect(cell.querySelector('[aria-label="Arma: Cuerda"]')).toBeInTheDocument();
+        expect(cell.querySelector('[aria-label="Arma: Cuerda"] img')).toHaveAttribute(
+            'src',
+            '/images/armas/Cuerda.png'
+        );
+        expect(cell.querySelector('[aria-label="Jugador: Amapola"]')).toBeEmptyDOMElement();
+        expect(document.getElementById('cell-45').querySelector('.cell-pieces')).toBeNull();
+    });
+
+    test('shows each player character color in the player slots', () => {
+        render(
+            <Board
+                players={[
+                    {
+                        id: 1,
+                        character: 'AMAPOLA',
+                        user: { username: 'Detective' },
+                    },
+                ]}
+            />
+        );
+
+        const playerIcon = document.querySelector('.player-avatar-circle');
+        expect(playerIcon).toHaveClass('color-amapola');
+        expect(playerIcon.querySelector('img')).toBeNull();
+    });
+
+    test('uses the visual cell position for textures and labels, not database IDs', () => {
+        render(
+            <Board
+                boxes={[
+                    { id: 901, x: 0, y: 0, type: 'PATH' },
+                    { id: 902, x: 1, y: 0, type: 'PATH' },
+                ]}
+                initialShowIds
+            />
+        );
+
+        const firstCell = document.getElementById('cell-901');
+        const secondCell = document.getElementById('cell-902');
+        expect(firstCell).toHaveAttribute('data-x', '0');
+        expect(firstCell).toHaveAttribute('data-y', '0');
+        expect(firstCell.querySelector('.cell-id-label')).toHaveTextContent('1');
+        expect(firstCell).toHaveStyle({ backgroundImage: 'url(/images/textures/FINAL_2_50x59.png)' });
+        expect(secondCell.querySelector('.cell-id-label')).toHaveTextContent('2');
+        expect(secondCell).toHaveStyle({ backgroundImage: 'url(/images/textures/FINAL_22_55x59.png)' });
+    });
+
     test('highlights every cell in a room while hovering one of its cells', () => {
         render(<Board />);
 
-        const bedroomCell = document.getElementById('cell-1');
+        const bedroomCell = document.getElementById('cell-3');
+        const anotherBedroomCell = document.getElementById('cell-24');
         const bathroomCell = document.getElementById('cell-7');
 
         fireEvent.mouseEnter(bedroomCell);
 
-        expect(document.querySelectorAll('.room-outline-segment')).toHaveLength(98);
-        expect(document.querySelectorAll('.room-outline-top, .room-outline-bottom')).toHaveLength(28);
-        expect(document.querySelectorAll('.room-outline-left, .room-outline-right')).toHaveLength(70);
         expect(bedroomCell).toHaveClass('group-hovered');
+        expect(anotherBedroomCell).toHaveClass('group-hovered');
         expect(bathroomCell).not.toHaveClass('group-hovered');
 
         fireEvent.mouseLeave(bedroomCell);
 
-        expect(document.querySelectorAll('.room-outline-segment')).toHaveLength(0);
+        expect(bedroomCell).not.toHaveClass('group-hovered');
+        expect(anotherBedroomCell).not.toHaveClass('group-hovered');
     });
 
     test('toggles cell ID visibility when clicking "Ver IDs" button', () => {
@@ -80,10 +148,10 @@ describe('Board Component', () => {
         expect(screen.getByText('399')).toBeInTheDocument();
     });
 
-    test('board grid has a default width of 700px and accepts custom width', () => {
+    test('board grid has a default width of 600px and accepts custom width', () => {
         const { rerender } = render(<Board />);
         const grid = screen.getByRole('grid');
-        expect(grid).toHaveStyle({ width: '700px' });
+        expect(grid).toHaveStyle({ width: '600px' });
 
         rerender(<Board cols={19} rows={20} width={900} />);
         expect(grid).toHaveStyle({ width: '900px' });

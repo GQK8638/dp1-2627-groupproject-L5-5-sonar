@@ -1,0 +1,270 @@
+package es.us.dp1.lx_xy_24_25.your_game_name.game;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.transaction.annotation.Transactional;
+
+import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.AccessDeniedException;
+import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.ResourceNotFoundException;
+import es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType;
+import es.us.dp1.lx_xy_24_25.your_game_name.weapon.WeaponToken;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Owner;
+
+@Epic("Game Module")
+@Feature("Game Management")
+@Owner("BYP5449")
+@SpringBootTest
+@AutoConfigureTestDatabase
+class GameServiceTests {
+
+    @Autowired
+    private GameService gameService;
+
+    private void asUser(String username) {
+        var auth = new UsernamePasswordAuthenticationToken(
+                username, "0wn3r",
+                List.of(new SimpleGrantedAuthority("PLAYER")));
+        var context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(auth);
+        SecurityContextHolder.setContext(context);
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void shouldCreateGame() {
+        Game game = gameService.createGame("TestPartida", 4, CharacterType.AMAPOLA);
+        assertNotNull(game.getId());
+        assertEquals("TestPartida", game.getName());
+        assertEquals(GameStatus.WAITING, game.getStatus());
+        assertEquals(1, game.getPlayers().size());
+        assertEquals(CharacterType.AMAPOLA, game.getPlayers().get(0).getCharacter());
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void shouldNotCreateGameWithShortName() {
+        assertThrows(IllegalArgumentException.class,
+                () -> gameService.createGame("AB", 4, CharacterType.RUBIO));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void shouldNotCreateGameWithNullCharacter() {
+        assertThrows(IllegalArgumentException.class,
+                () -> gameService.createGame("TestPartida", 4, null));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void shouldNotCreateGameWithInvalidMaxPlayers() {
+        assertThrows(IllegalArgumentException.class,
+                () -> gameService.createGame("TestPartida", 7, CharacterType.BLANCO));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void shouldStartGameAndInitializeBoard() {
+        Game game = gameService.createGame("PartidaInicio", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
+
+        asUser("player1");
+        Game started = gameService.startGame(code);
+
+        assertEquals(GameStatus.STARTED, started.getStatus());
+        assertNotNull(started.getBoard());
+        assertEquals(420, started.getBoard().getBoxes().size());
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void shouldNotStartGameWithOnlyOnePlayer() {
+        Game game = gameService.createGame("SoloPartida", 4, CharacterType.AMAPOLA);
+        assertThrows(IllegalArgumentException.class,
+                () -> gameService.startGame(game.getCode()));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void shouldNotStartGameIfNotHost() {
+        Game game = gameService.createGame("PartidaHost", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
+
+        assertThrows(AccessDeniedException.class,
+                () -> gameService.startGame(code));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void shouldNotStartGameIfAlreadyStarted() {
+        Game game = gameService.createGame("PartidaRepetida", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
+
+        asUser("player1");
+        gameService.startGame(code);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> gameService.startGame(code));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void getGameState_duringWaiting_returnsEmptyTokensAndCards() {
+        Game game = gameService.createGame("EstadoEspera", 4, CharacterType.AMAPOLA);
+
+        GameStateResponse state = gameService.getGameState(game.getCode());
+
+        assertEquals(GameStatus.WAITING, state.status());
+        assertTrue(state.weaponTokens().isEmpty());
+        assertTrue(state.myHand().isEmpty());
+        assertTrue(state.faceUpCards().isEmpty());
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void getGameState_withTwoPlayers_returnsSixWeaponTokensAndSevenCardsEach() {
+        Game game = gameService.createGame("DosJugadores", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
+
+        asUser("player1");
+        gameService.startGame(code);
+
+        GameStateResponse state = gameService.getGameState(code);
+
+        assertEquals(GameStatus.STARTED, state.status());
+
+        List<WeaponToken> tokens = state.weaponTokens();
+        assertEquals(6, tokens.size());
+        tokens.forEach(t -> assertNotNull(t.getCurrentBox()));
+
+        assertEquals(7, state.myHand().size());
+        assertTrue(state.faceUpCards().isEmpty());
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void getGameState_eachPlayerReceivesOnlyTheirOwnHand() {
+        Game game = gameService.createGame("PartidaManos", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
+
+        asUser("player1");
+        gameService.startGame(code);
+
+        GameStateResponse state1 = gameService.getGameState(code);
+
+        asUser("player2");
+        GameStateResponse state2 = gameService.getGameState(code);
+
+        assertEquals(7, state1.myHand().size());
+        assertEquals(7, state2.myHand().size());
+
+        List<Integer> hand1Ids = state1.myHand().stream().map(GameCard::getId).toList();
+        List<Integer> hand2Ids = state2.myHand().stream().map(GameCard::getId).toList();
+        assertTrue(hand1Ids.stream().noneMatch(hand2Ids::contains));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void getGameState_withThreePlayers_noFaceUpCards() {
+        Game game = gameService.createGame("TresJugadores", 6, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
+        asUser("player3");
+        gameService.joinGame(code, CharacterType.PRADO);
+
+        asUser("player1");
+        gameService.startGame(code);
+
+        GameStateResponse state = gameService.getGameState(code);
+
+        assertTrue(state.faceUpCards().isEmpty());
+        assertEquals(6, state.myHand().size());
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void getGameState_withFourPlayers_returnsTwoFaceUpCards() {
+        Game game = gameService.createGame("CuatroJugadores", 6, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
+        asUser("player3");
+        gameService.joinGame(code, CharacterType.PRADO);
+        asUser("player4");
+        gameService.joinGame(code, CharacterType.CELESTE);
+
+        asUser("player1");
+        gameService.startGame(code);
+
+        GameStateResponse state = gameService.getGameState(code);
+
+        assertEquals(2, state.faceUpCards().size());
+        assertEquals(4, state.myHand().size());
+    }
+
+    @Test
+    @WithMockUser(username = "player2", password = "0wn3r")
+    @Transactional
+    void getGameState_withNonExistentCode_throwsResourceNotFoundException() {
+        assertThrows(ResourceNotFoundException.class,
+                () -> gameService.getGameState("NOEXIS"));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void getGameState_whenUserNotParticipant_throwsAccessDeniedException() {
+        Game game = gameService.createGame("PartidaPrivada", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        assertThrows(AccessDeniedException.class,
+                () -> gameService.getGameState(code));
+    }
+}

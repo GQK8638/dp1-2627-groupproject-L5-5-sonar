@@ -1,6 +1,9 @@
 package es.us.dp1.lx_xy_24_25.your_game_name.game;
 
+import java.util.List;
 import java.util.Random;
+import java.util.ArrayList;
+import java.util.Collections;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -8,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.CardService;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.AccessDeniedException;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.ResourceNotFoundException;
 import es.us.dp1.lx_xy_24_25.your_game_name.notebook.NotebookService;
@@ -19,6 +23,8 @@ import es.us.dp1.lx_xy_24_25.your_game_name.turn.TurnRepository;
 import es.us.dp1.lx_xy_24_25.your_game_name.turn.TurnStatus;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.User;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.UserService;
+import es.us.dp1.lx_xy_24_25.your_game_name.weapon.WeaponToken;
+import es.us.dp1.lx_xy_24_25.your_game_name.weapon.WeaponTokenRepository;
 import es.us.dp1.lx_xy_24_25.your_game_name.weapon.WeaponTokenService;
 
 @Service
@@ -33,6 +39,7 @@ public class GameService {
 	private final CardService cardService;
 	private final NotebookService notebookService;
 	private final WeaponTokenService weaponTokenService;
+	private final WeaponTokenRepository weaponTokenRepository;
 	private final BoardService boardService;
 	private final TurnRepository turnRepository;
 	private final Random random = new Random();
@@ -45,6 +52,7 @@ public class GameService {
 			CardService cardService,
 			NotebookService notebookService,
 			WeaponTokenService weaponTokenService,
+			WeaponTokenRepository weaponTokenRepository,
 			BoardService boardService,
 			TurnRepository turnRepository) {
 		this.gameRepository = gameRepository;
@@ -53,6 +61,7 @@ public class GameService {
 		this.cardService = cardService;
 		this.notebookService = notebookService;
 		this.weaponTokenService = weaponTokenService;
+		this.weaponTokenRepository = weaponTokenRepository;
 		this.boardService = boardService;
 		this.turnRepository = turnRepository;
 	}
@@ -155,16 +164,27 @@ public class GameService {
 				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalizedCode));
 		User current = userService.findCurrentUser();
 
-		if (playerRepository.findByGameAndUser(game, current).isEmpty()) {
-			throw new AccessDeniedException("No perteneces a esta partida");
-		}
+		Player currentPlayer = playerRepository.findByGameAndUser(game, current)
+				.orElseThrow(() -> new AccessDeniedException("No perteneces a esta partida"));
 
 		Turn activeTurn = game.getStatus() == GameStatus.STARTED
 				? turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
 						.orElse(null)
 				: null;
 
-		return GameStateResponse.from(game, activeTurn);
+		List<WeaponToken> weaponTokens = game.getStatus() == GameStatus.STARTED
+				? weaponTokenRepository.findByGameOrderByWeaponAsc(game)
+				: List.of();
+
+		List<GameCard> myHand = game.getStatus() == GameStatus.STARTED
+				? cardService.getHandForPlayer(currentPlayer)
+				: List.of();
+
+		List<GameCard> faceUpCards = game.getStatus() == GameStatus.STARTED
+				? cardService.getFaceUpCards(game)
+				: List.of();
+
+		return GameStateResponse.from(game, activeTurn, weaponTokens, myHand, faceUpCards);
 	}
 
 	@Transactional
@@ -202,6 +222,16 @@ public class GameService {
 			throw new IllegalArgumentException("Se necesitan al menos 2 jugadores para iniciar la partida");
 		}
 
+		List<Player> initialOrder = new ArrayList<>(game.getPlayers());
+		Collections.shuffle(initialOrder, random);
+		for (int i = 0; i < initialOrder.size(); i++) {
+			Player player = initialOrder.get(i);
+			player.setTurnOrder(i + 1);
+			player.setInitialDiceResult(null);
+			player.setInitialDiceOne(null);
+			player.setInitialDiceTwo(null);
+		}
+		playerRepository.saveAll(initialOrder);
 		game.setStatus(GameStatus.STARTED);
 		boardService.createForGame(game);
 		cardService.createAndDealCards(game);

@@ -11,6 +11,7 @@ import jakarta.persistence.DiscriminatorType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
+import jakarta.persistence.Column;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -30,6 +31,9 @@ import lombok.Setter;
 	@JsonSubTypes.Type(value = CharacterCard.class, name = "CHARACTER")
 })
 public abstract class GameCard extends BaseEntity {
+
+	@Column(name = "hidden", nullable = false)
+	private boolean hidden;
 
 	@ManyToOne
 	@JoinColumn(name = "deck_id")

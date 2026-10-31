@@ -1,0 +1,273 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import useAuth from '../hooks/useAuth';
+import api from '../services/api';
+import Board from '../board/Board';
+import './gameplay.css';
+import './estilos.css';
+
+import {
+    CHARACTER_NAMES,
+    CHARACTER_CLASSES,
+    getCardImage,
+    getCardDisplayName,
+    getCardTypeName,
+    getCardClass,
+} from './gameConstants';
+
+const getErrorMessage = (error, fallback) =>
+    typeof error.response?.data?.message === 'string'
+        ? error.response.data.message
+        : typeof error.response?.data === 'string' ? error.response.data : fallback;
+
+const REFRESH_INTERVAL = 2000;
+
+export default function GamePlay() {
+    const { gameCode } = useParams();
+    const navigate = useNavigate();
+    const { username } = useAuth();
+    const [gameState, setGameState] = useState(null);
+    const [error, setError] = useState('');
+    const [rolling, setRolling] = useState(false);
+
+    const fetchGameState = useCallback(async () => {
+        try {
+            const response = await api.get(`/games/${encodeURIComponent(gameCode)}`);
+            setGameState(response.data);
+            setError('');
+        } catch (fetchError) {
+            setError(getErrorMessage(fetchError, 'No se ha podido cargar el estado de la partida.'));
+        }
+    }, [gameCode]);
+
+    const rollInitialDice = async () => {
+        try {
+            setRolling(true);
+            setError('');
+            await api.post(`/games/${encodeURIComponent(gameCode)}/turns/initial-roll`);
+            await fetchGameState();
+        } catch (rollError) {
+            setError(getErrorMessage(rollError, 'No se ha podido realizar la tirada inicial.'));
+        } finally {
+            setRolling(false);
+        }
+    };
+
+    const rollTurnDice = async () => {
+        if (!gameState?.activeTurn?.id) return;
+        try {
+            setRolling(true);
+            setError('');
+            await api.post(`/turns/${gameState.activeTurn.id}/roll`);
+            await fetchGameState();
+        } catch (rollError) {
+            setError(getErrorMessage(rollError, 'No se ha podido lanzar los dados.'));
+        } finally {
+            setRolling(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchGameState();
+
+        const intervalId = window.setInterval(fetchGameState, REFRESH_INTERVAL);
+        return () => {
+            window.clearInterval(intervalId);
+        };
+    }, [fetchGameState]);
+
+    if (error && !gameState) {
+        return (
+            <main className="gameplay-page gameplay-error-container">
+                <div className="gameplay-error-card" role="alert">
+                    <h1>Error de conexión</h1>
+                    <p>{error}</p>
+                    <button className="btn-cancel" onClick={() => navigate('/home')}>
+                        Volver al inicio
+                    </button>
+                </div>
+            </main>
+        );
+    }
+
+    if (!gameState) {
+        return (
+            <main className="gameplay-page gameplay-loading-container">
+                <div className="gameplay-loading-spinner" aria-hidden="true" />
+                <p>Cargando partida...</p>
+            </main>
+        );
+    }
+
+    const players = gameState.players || [];
+    const activePlayer = gameState.activeTurn?.player;
+    const playersWaitingForInitialRoll = players.filter((player) => player.initialDiceResult == null);
+    const initialRollPlayer = playersWaitingForInitialRoll
+        .slice()
+        .sort((left, right) => (left.turnOrder ?? 0) - (right.turnOrder ?? 0))[0];
+    const isInitialRoll = playersWaitingForInitialRoll.length > 0;
+    const isMyInitialRoll = initialRollPlayer?.user?.username === username;
+    const isMyTurn = activePlayer?.user?.username === username;
+    const myHand = gameState.myHand || [];
+    const faceUpCards = gameState.faceUpCards || [];
+
+    return (
+        <div className="gameplay-page">
+            <header className="gameplay-topbar">
+                <div className="gameplay-topbar-info">
+                    <h1>{gameState.name}</h1>
+                    <span className="gameplay-code-badge">
+                        Código: <strong>{gameCode}</strong>
+                    </span>
+                </div>
+
+                <div className="gameplay-turn-badge">
+                    {activePlayer ? (
+                        <span className="gameplay-turn-active">
+                            Turno de: {activePlayer.user?.username} ({CHARACTER_NAMES[activePlayer.character] || activePlayer.character})
+                        </span>
+                    ) : (
+                        <span>Esperando inicio de turno</span>
+                    )}
+                </div>
+
+                <button className="btn-cancel" onClick={() => navigate('/home')}>
+                    Salir al menú
+                </button>
+            </header>
+
+            <main className="gameplay-main">
+                <section className="gameplay-board-section" aria-label="Tablero de juego">
+                    <Board
+                        boxes={gameState.board?.boxes || []}
+                        players={gameState.players || []}
+                        weapons={gameState.weaponTokens || []}
+                        activeTurn={gameState.activeTurn}
+                        cols={gameState.board?.width || 21}
+                        rows={gameState.board?.height || 19}
+                    />
+                </section>
+
+                <section className="gameplay-roll-panel" aria-live="polite">
+                    {isInitialRoll ? (
+                        <>
+                            <strong>Ronda inicial</strong>
+                            <span>
+                                Turno de lanzamiento: <b>{initialRollPlayer?.user?.username || '...'}</b>
+                            </span>
+                            <button className="gameplay-roll-button" onClick={rollInitialDice} disabled={!isMyInitialRoll || rolling}>
+                                {rolling ? 'Lanzando...' : 'Lanzar dados'}
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <strong>{isMyTurn ? 'Es tu turno' : `Turno de ${activePlayer?.user?.username || '...'}`}</strong>
+                            <button className="gameplay-roll-button" onClick={rollTurnDice} disabled={!isMyTurn || rolling || gameState.activeTurn?.diceResult != null}>
+                                {rolling ? 'Lanzando...' : gameState.activeTurn?.diceResult != null ? `Resultado: ${gameState.activeTurn.diceResult}` : 'Lanzar dados'}
+                            </button>
+                            {isMyTurn && !rolling && gameState.activeTurn?.diceResult == null && (
+                                <span className="gameplay-roll-hint">Pulsa para tirar los dados</span>
+                            )}
+                        </>
+                    )}
+                    {error && <span className="gameplay-inline-error" role="alert">{error}</span>}
+                </section>
+
+                <section className="gameplay-bottom-panel">
+                    <article className="gameplay-panel-card">
+                        <h2>
+                            <span>Jugadores</span>
+                            <span className="gameplay-panel-badge">{players.length}/{gameState.maxPlayers}</span>
+                        </h2>
+                        <div className="gameplay-players-list">
+                            {players.map((player) => {
+                                const character = String(player.character ?? '').toUpperCase();
+                                const isCurrentTurn = activePlayer?.id === player.id;
+                                const isMe = player.user?.username === username;
+
+                                return (
+                                    <div
+                                        key={player.id}
+                                        className={`gameplay-player-item ${isCurrentTurn ? 'is-current-turn' : ''} ${isMe ? 'is-me' : ''}`}
+                                    >
+                                        <div
+                                            className={`gameplay-player-token ${CHARACTER_CLASSES[character] ?? ''}`}
+                                            title={CHARACTER_NAMES[character] ?? character}
+                                            aria-label={CHARACTER_NAMES[character] ?? character}
+                                        />
+                                        <div className="gameplay-player-details">
+                                            <span className="gameplay-player-username">
+                                                {player.user?.username} {isMe && '(Tú)'}
+                                            </span>
+                                            <span className="gameplay-player-character">
+                                                {CHARACTER_NAMES[character] ?? character}
+                                            </span>
+                                        </div>
+                                        {isCurrentTurn && <span className="gameplay-panel-badge">Turno</span>}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </article>
+
+                    <article className="gameplay-panel-card">
+                        <h2>
+                            <span>Mi Mano</span>
+                            <span className="gameplay-panel-badge">{myHand.length} cartas</span>
+                        </h2>
+                        <div className="gameplay-cards-container">
+                            {myHand.length === 0 ? (
+                                <p className="gameplay-empty-cards">No tienes cartas asignadas.</p>
+                            ) : (
+                                <div className="gameplay-cards-grid">
+                                    {myHand.map((card) => (
+                                        <div
+                                            key={`hand-${card.id}`}
+                                            className={`gameplay-card-item ${getCardClass(card)}`}
+                                        >
+                                            <span className="gameplay-card-type-tag">{getCardTypeName(card)}</span>
+                                            {getCardImage(card) && (
+                                                <img
+                                                    className="gameplay-card-image"
+                                                    src={getCardImage(card)}
+                                                    alt={getCardDisplayName(card)}
+                                                />
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {faceUpCards.length > 0 && (
+                                <div className="gameplay-face-up-section">
+                                    <h2>
+                                        <span>Cartas Boca Arriba (Mesa)</span>
+                                        <span className="gameplay-panel-badge">{faceUpCards.length}</span>
+                                    </h2>
+                                    <div className="gameplay-cards-grid">
+                                        {faceUpCards.map((card) => (
+                                            <div
+                                                key={`faceup-${card.id}`}
+                                                className={`gameplay-card-item ${getCardClass(card)}`}
+                                            >
+                                                <span className="gameplay-card-type-tag">{getCardTypeName(card)}</span>
+                                                {getCardImage(card) && (
+                                                    <img
+                                                        className="gameplay-card-image"
+                                                        src={getCardImage(card)}
+                                                        alt={getCardDisplayName(card)}
+                                                    />
+                                                )}
+                                                <strong className="gameplay-card-name">{getCardDisplayName(card)}</strong>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </article>
+                </section>
+            </main>
+        </div>
+    );
+}

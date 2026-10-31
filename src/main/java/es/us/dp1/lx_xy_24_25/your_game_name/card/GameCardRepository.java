@@ -14,4 +14,8 @@ public interface GameCardRepository extends CrudRepository<GameCard, Integer> {
 
 	List<GameCard> findByDeckAndOwnerIsNull(GameDeck deck);
 
+	List<GameCard> findByDeckAndOwnerIsNullAndHiddenFalse(GameDeck deck);
+
+	List<GameCard> findByDeckAndOwnerIsNullAndHiddenTrue(GameDeck deck);
+
 }

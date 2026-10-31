@@ -54,6 +54,12 @@ public class Player extends BaseEntity {
 	@Column(name = "initial_dice_result")
 	private Integer initialDiceResult;
 
+	@Column(name = "initial_dice_one")
+	private Integer initialDiceOne;
+
+	@Column(name = "initial_dice_two")
+	private Integer initialDiceTwo;
+
 	@Column(nullable = false)
 	private boolean eliminated;
 
