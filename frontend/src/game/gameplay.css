@@ -222,15 +222,13 @@
 }
 
 .gameplay-player-token {
-    width: 28px;
-    height: 28px;
+    width: 38px;
+    height: 38px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.8rem;
-    font-weight: bold;
-    color: #fff;
+    flex-shrink: 0;
 }
 
 .gameplay-player-details {
@@ -271,6 +269,13 @@
     flex-direction: column;
     gap: 0.35rem;
     transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.gameplay-card-image {
+    width: 100%;
+    height: 180px;
+    object-fit: contain;
+    border-radius: 4px;
 }
 
 .gameplay-card-item:hover {

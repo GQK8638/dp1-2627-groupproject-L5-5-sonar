@@ -71,7 +71,30 @@ describe('Board Component', () => {
         expect(cell.querySelector('[aria-label="Jugador: Amapola"]')).toBeInTheDocument();
         expect(cell.querySelector('[aria-label="Jugador: Rubio"]')).toBeInTheDocument();
         expect(cell.querySelector('[aria-label="Arma: Cuerda"]')).toBeInTheDocument();
+        expect(cell.querySelector('[aria-label="Arma: Cuerda"] img')).toHaveAttribute(
+            'src',
+            '/images/armas/Cuerda.png'
+        );
+        expect(cell.querySelector('[aria-label="Jugador: Amapola"]')).toBeEmptyDOMElement();
         expect(document.getElementById('cell-45').querySelector('.cell-pieces')).toBeNull();
+    });
+
+    test('shows each player character color in the player slots', () => {
+        render(
+            <Board
+                players={[
+                    {
+                        id: 1,
+                        character: 'AMAPOLA',
+                        user: { username: 'Detective' },
+                    },
+                ]}
+            />
+        );
+
+        const playerIcon = document.querySelector('.player-avatar-circle');
+        expect(playerIcon).toHaveClass('color-amapola');
+        expect(playerIcon.querySelector('img')).toBeNull();
     });
 
     test('uses the visual cell position for textures and labels, not database IDs', () => {

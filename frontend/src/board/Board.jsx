@@ -2,7 +2,7 @@
 import './board.css';
 import { CELL_TEXTURES } from './boardTextures';
 import { getGroupNameByCellId } from './boardRooms';
-import { CHARACTER_CLASSES, CHARACTER_NAMES, WEAPON_NAMES } from '../game/gameConstants';
+import { CHARACTER_CLASSES, CHARACTER_NAMES, WEAPON_IMAGES, WEAPON_NAMES } from '../game/gameConstants';
 
 export default function Board({
     cols = 21,
@@ -94,9 +94,11 @@ export default function Board({
     const renderPlayerSlot = (player, position) => player ? (
         <div className={`player-slot-placeholder player-slot-${position} ${activeTurn?.player?.id === player?.id ? 'is-active' : ''}`} title={player ? player.user?.username : 'Esperando jugador'}>
             <div className="player-slot-content">
-                <div className="player-avatar-circle">
-                    {player?.user?.username?.charAt(0).toUpperCase() || '👤'}
-                </div>
+                <div
+                    className={`player-avatar-circle ${CHARACTER_CLASSES[String(player.character ?? '').toUpperCase()] ?? ''}`}
+                    title={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
+                    aria-label={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
+                />
                 <span className="player-slot-name">{player?.user?.username || 'Esperando jugador'}</span>
             </div>
             {player && renderDice(player)}
@@ -201,13 +203,12 @@ export default function Board({
                                                             title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
                                                             aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
                                                             role="img"
-                                                        >
-                                                            {CHARACTER_NAMES[character]?.charAt(0) ?? character.charAt(0)}
-                                                        </span>
+                                                        />
                                                     );
                                                 })}
                                                 {weaponsOnCell.map((weapon) => {
                                                     const weaponName = WEAPON_NAMES[weapon.weapon] ?? weapon.weapon;
+                                                    const weaponImage = WEAPON_IMAGES[weapon.weapon];
                                                     return (
                                                         <span
                                                             key={`weapon-${weapon.id}`}
@@ -216,7 +217,9 @@ export default function Board({
                                                             aria-label={`Arma: ${weaponName}`}
                                                             role="img"
                                                         >
-                                                            {weaponName?.charAt(0) ?? '?'}
+                                                            {weaponImage
+                                                                ? <img src={weaponImage} alt="" />
+                                                                : weaponName?.charAt(0) ?? '?'}
                                                         </span>
                                                     );
                                                 })}

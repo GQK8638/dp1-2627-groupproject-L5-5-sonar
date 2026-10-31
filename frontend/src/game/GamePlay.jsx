@@ -9,6 +9,7 @@ import './estilos.css';
 import {
     CHARACTER_NAMES,
     CHARACTER_CLASSES,
+    getCardImage,
     getCardDisplayName,
     getCardTypeName,
     getCardClass,
@@ -191,10 +192,9 @@ export default function GamePlay() {
                                     >
                                         <div
                                             className={`gameplay-player-token ${CHARACTER_CLASSES[character] ?? ''}`}
-                                            aria-hidden="true"
-                                        >
-                                            {player.user?.username?.charAt(0).toUpperCase()}
-                                        </div>
+                                            title={CHARACTER_NAMES[character] ?? character}
+                                            aria-label={CHARACTER_NAMES[character] ?? character}
+                                        />
                                         <div className="gameplay-player-details">
                                             <span className="gameplay-player-username">
                                                 {player.user?.username} {isMe && '(Tú)'}
@@ -226,7 +226,13 @@ export default function GamePlay() {
                                             className={`gameplay-card-item ${getCardClass(card)}`}
                                         >
                                             <span className="gameplay-card-type-tag">{getCardTypeName(card)}</span>
-                                            <strong className="gameplay-card-name">{getCardDisplayName(card)}</strong>
+                                            {getCardImage(card) && (
+                                                <img
+                                                    className="gameplay-card-image"
+                                                    src={getCardImage(card)}
+                                                    alt={getCardDisplayName(card)}
+                                                />
+                                            )}
                                         </div>
                                     ))}
                                 </div>
@@ -245,6 +251,13 @@ export default function GamePlay() {
                                                 className={`gameplay-card-item ${getCardClass(card)}`}
                                             >
                                                 <span className="gameplay-card-type-tag">{getCardTypeName(card)}</span>
+                                                {getCardImage(card) && (
+                                                    <img
+                                                        className="gameplay-card-image"
+                                                        src={getCardImage(card)}
+                                                        alt={getCardDisplayName(card)}
+                                                    />
+                                                )}
                                                 <strong className="gameplay-card-name">{getCardDisplayName(card)}</strong>
                                             </div>
                                         ))}
