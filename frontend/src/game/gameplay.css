@@ -111,6 +111,51 @@
     overflow-x: auto;
 }
 
+.gameplay-roll-panel {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 0.85rem 1rem;
+    background: #1a1a1a;
+    border: 1px solid #3a3a3a;
+    border-radius: 8px;
+}
+
+.gameplay-roll-panel strong {
+    color: #d4af37;
+}
+
+.gameplay-roll-button {
+    border: 1px solid #d4af37;
+    border-radius: 6px;
+    background: #d4af37;
+    color: #151515;
+    padding: 0.6rem 1.15rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.gameplay-roll-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.gameplay-roll-hint {
+    color: #d4af37;
+    font-size: 0.85rem;
+    font-style: italic;
+}
+
+.gameplay-inline-error {
+    color: #ff8e7a;
+    flex-basis: 100%;
+    text-align: center;
+}
+
 .gameplay-bottom-panel {
     display: grid;
     grid-template-columns: 280px 1fr;
@@ -269,4 +314,3 @@
     font-style: italic;
     margin: 0.5rem 0;
 }
-

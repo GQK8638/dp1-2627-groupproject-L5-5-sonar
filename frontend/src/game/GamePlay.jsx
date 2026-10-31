@@ -27,6 +27,7 @@ export default function GamePlay() {
     const { username } = useAuth();
     const [gameState, setGameState] = useState(null);
     const [error, setError] = useState('');
+    const [rolling, setRolling] = useState(false);
 
     const fetchGameState = useCallback(async () => {
         try {
@@ -37,6 +38,33 @@ export default function GamePlay() {
             setError(getErrorMessage(fetchError, 'No se ha podido cargar el estado de la partida.'));
         }
     }, [gameCode]);
+
+    const rollInitialDice = async () => {
+        try {
+            setRolling(true);
+            setError('');
+            await api.post(`/games/${encodeURIComponent(gameCode)}/turns/initial-roll`);
+            await fetchGameState();
+        } catch (rollError) {
+            setError(getErrorMessage(rollError, 'No se ha podido realizar la tirada inicial.'));
+        } finally {
+            setRolling(false);
+        }
+    };
+
+    const rollTurnDice = async () => {
+        if (!gameState?.activeTurn?.id) return;
+        try {
+            setRolling(true);
+            setError('');
+            await api.post(`/turns/${gameState.activeTurn.id}/roll`);
+            await fetchGameState();
+        } catch (rollError) {
+            setError(getErrorMessage(rollError, 'No se ha podido lanzar los dados.'));
+        } finally {
+            setRolling(false);
+        }
+    };
 
     useEffect(() => {
         fetchGameState();
@@ -72,6 +100,13 @@ export default function GamePlay() {
 
     const players = gameState.players || [];
     const activePlayer = gameState.activeTurn?.player;
+    const playersWaitingForInitialRoll = players.filter((player) => player.initialDiceResult == null);
+    const initialRollPlayer = playersWaitingForInitialRoll
+        .slice()
+        .sort((left, right) => (left.turnOrder ?? 0) - (right.turnOrder ?? 0))[0];
+    const isInitialRoll = playersWaitingForInitialRoll.length > 0;
+    const isMyInitialRoll = initialRollPlayer?.user?.username === username;
+    const isMyTurn = activePlayer?.user?.username === username;
     const myHand = gameState.myHand || [];
     const faceUpCards = gameState.faceUpCards || [];
 
@@ -106,9 +141,35 @@ export default function GamePlay() {
                         boxes={gameState.board?.boxes || []}
                         players={gameState.players || []}
                         weapons={gameState.weaponTokens || []}
+                        activeTurn={gameState.activeTurn}
                         cols={gameState.board?.width || 21}
                         rows={gameState.board?.height || 19}
                     />
+                </section>
+
+                <section className="gameplay-roll-panel" aria-live="polite">
+                    {isInitialRoll ? (
+                        <>
+                            <strong>Ronda inicial</strong>
+                            <span>
+                                Turno de lanzamiento: <b>{initialRollPlayer?.user?.username || '...'}</b>
+                            </span>
+                            <button className="gameplay-roll-button" onClick={rollInitialDice} disabled={!isMyInitialRoll || rolling}>
+                                {rolling ? 'Lanzando...' : 'Lanzar dados'}
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <strong>{isMyTurn ? 'Es tu turno' : `Turno de ${activePlayer?.user?.username || '...'}`}</strong>
+                            <button className="gameplay-roll-button" onClick={rollTurnDice} disabled={!isMyTurn || rolling || gameState.activeTurn?.diceResult != null}>
+                                {rolling ? 'Lanzando...' : gameState.activeTurn?.diceResult != null ? `Resultado: ${gameState.activeTurn.diceResult}` : 'Lanzar dados'}
+                            </button>
+                            {isMyTurn && !rolling && gameState.activeTurn?.diceResult == null && (
+                                <span className="gameplay-roll-hint">Pulsa para tirar los dados</span>
+                            )}
+                        </>
+                    )}
+                    {error && <span className="gameplay-inline-error" role="alert">{error}</span>}
                 </section>
 
                 <section className="gameplay-bottom-panel">

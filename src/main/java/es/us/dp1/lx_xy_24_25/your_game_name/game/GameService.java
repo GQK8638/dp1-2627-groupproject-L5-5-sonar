@@ -2,6 +2,8 @@ package es.us.dp1.lx_xy_24_25.your_game_name.game;
 
 import java.util.List;
 import java.util.Random;
+import java.util.ArrayList;
+import java.util.Collections;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -220,6 +222,16 @@ public class GameService {
 			throw new IllegalArgumentException("Se necesitan al menos 2 jugadores para iniciar la partida");
 		}
 
+		List<Player> initialOrder = new ArrayList<>(game.getPlayers());
+		Collections.shuffle(initialOrder, random);
+		for (int i = 0; i < initialOrder.size(); i++) {
+			Player player = initialOrder.get(i);
+			player.setTurnOrder(i + 1);
+			player.setInitialDiceResult(null);
+			player.setInitialDiceOne(null);
+			player.setInitialDiceTwo(null);
+		}
+		playerRepository.saveAll(initialOrder);
 		game.setStatus(GameStatus.STARTED);
 		boardService.createForGame(game);
 		cardService.createAndDealCards(game);

@@ -55,22 +55,41 @@ public class TurnService {
 		if (player.getInitialDiceResult() != null) {
 			throw new IllegalArgumentException("Ya has realizado la tirada inicial");
 		}
+		List<Player> players = playerRepository.findByGameOrderByIdAsc(game);
+		Player nextInitialPlayer = players.stream()
+				.filter(candidate -> candidate.getInitialDiceResult() == null)
+				.min(Comparator.comparing(Player::getTurnOrder))
+				.orElseThrow(() -> new IllegalArgumentException("La ronda inicial ya ha terminado"));
+		if (!nextInitialPlayer.getId().equals(player.getId())) {
+			throw new AccessDeniedException("Debes esperar a que termine el lanzamiento del jugador asignado");
+		}
 
-		int result = rollDice();
+		int[] dice = rollDice();
+		player.setInitialDiceOne(dice[0]);
+		player.setInitialDiceTwo(dice[1]);
+		int result = dice[0] + dice[1];
 		player.setInitialDiceResult(result);
 		playerRepository.save(player);
 
-		List<Player> players = playerRepository.findByGameOrderByIdAsc(game);
+		players = playerRepository.findByGameOrderByIdAsc(game);
 		boolean orderDetermined = players.stream().allMatch(candidate -> candidate.getInitialDiceResult() != null);
 		if (orderDetermined) {
 			resolveTies(players);
-			players.sort(Comparator.comparing(Player::getInitialDiceResult).reversed()
-					.thenComparing(Player::getId));
+			Player startingPlayer = players.stream()
+					.max(Comparator.comparing(Player::getInitialDiceResult)
+							.thenComparing(Player::getTurnOrder))
+					.orElseThrow(() -> new IllegalArgumentException("No hay jugadores para iniciar el turno"));
+			int playerCount = players.size();
+			int startingOrder = startingPlayer.getTurnOrder();
+			players.sort(Comparator.comparingInt(candidate -> {
+				int distance = candidate.getTurnOrder() - startingOrder;
+				return distance < 0 ? distance + playerCount : distance;
+			}));
 			for (int i = 0; i < players.size(); i++) {
 				players.get(i).setTurnOrder(i + 1);
 			}
 			playerRepository.saveAll(players);
-			createTurn(game, players.get(0), 1);
+			createTurn(game, startingPlayer, 1);
 		}
 
 		return new InitialRollResult(player.getId(), result, orderDetermined, toPlayerRolls(players));
@@ -83,7 +102,10 @@ public class TurnService {
 		if (turn.getDiceResult() != null) {
 			throw new IllegalArgumentException("Ya has tirado los dados en este turno");
 		}
-		turn.setDiceResult(rollDice());
+		int[] dice = rollDice();
+		turn.setDiceOne(dice[0]);
+		turn.setDiceTwo(dice[1]);
+		turn.setDiceResult(dice[0] + dice[1]);
 		return turnRepository.save(turn);
 	}
 
@@ -211,7 +233,10 @@ public class TurnService {
 				if (end - start > 1) {
 					tied = true;
 					for (int i = start; i < end; i++) {
-						ranked.get(i).setInitialDiceResult(rollDice());
+						int[] dice = rollDice();
+						ranked.get(i).setInitialDiceOne(dice[0]);
+						ranked.get(i).setInitialDiceTwo(dice[1]);
+						ranked.get(i).setInitialDiceResult(dice[0] + dice[1]);
 					}
 				}
 				start = end;
@@ -248,7 +273,7 @@ public class TurnService {
 				.orElseThrow(() -> new AccessDeniedException("No perteneces a esta partida"));
 	}
 
-	private int rollDice() {
-		return random.nextInt(6) + 1 + random.nextInt(6) + 1;
+	private int[] rollDice() {
+		return new int[] { random.nextInt(6) + 1, random.nextInt(6) + 1 };
 	}
 }
