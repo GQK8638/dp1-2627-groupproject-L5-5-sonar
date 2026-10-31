@@ -82,7 +82,7 @@ export default function GamePlay() {
                 <div className="gameplay-error-card" role="alert">
                     <h1>Error de conexión</h1>
                     <p>{error}</p>
-                    <button className="btn-cancel" onClick={() => navigate('/home')}>
+                    <button className="btn-cancel" onClick={() => navigate('/')}>
                         Volver al inicio
                     </button>
                 </div>
@@ -102,11 +102,9 @@ export default function GamePlay() {
     const players = gameState.players || [];
     const activePlayer = gameState.activeTurn?.player;
     const playersWaitingForInitialRoll = players.filter((player) => player.initialDiceResult == null);
-    const initialRollPlayer = playersWaitingForInitialRoll
-        .slice()
-        .sort((left, right) => (left.turnOrder ?? 0) - (right.turnOrder ?? 0))[0];
     const isInitialRoll = playersWaitingForInitialRoll.length > 0;
-    const isMyInitialRoll = initialRollPlayer?.user?.username === username;
+    const myPlayer = players.find((p) => p.user?.username === username);
+    const canRollInitial = isInitialRoll && myPlayer && myPlayer.initialDiceResult == null;
     const isMyTurn = activePlayer?.user?.username === username;
     const myHand = gameState.myHand || [];
     const faceUpCards = gameState.faceUpCards || [];
@@ -123,15 +121,13 @@ export default function GamePlay() {
 
                 <div className="gameplay-turn-badge">
                     {activePlayer ? (
-                        <span className="gameplay-turn-active">
-                            Turno de: {activePlayer.user?.username} ({CHARACTER_NAMES[activePlayer.character] || activePlayer.character})
-                        </span>
+                        null
                     ) : (
-                        <span>Esperando inicio de turno</span>
+                        <span>Ronda inicial: tirada de dados</span>
                     )}
                 </div>
 
-                <button className="btn-cancel" onClick={() => navigate('/home')}>
+                <button className="btn-cancel" onClick={() => navigate('/')}>
                     Salir al menú
                 </button>
             </header>
@@ -145,19 +141,28 @@ export default function GamePlay() {
                         activeTurn={gameState.activeTurn}
                         cols={gameState.board?.width || 21}
                         rows={gameState.board?.height || 19}
+                        currentUsername={username}
+                        onInitialRoll={rollInitialDice}
+                        isRollingInitial={rolling}
                     />
                 </section>
 
                 <section className="gameplay-roll-panel" aria-live="polite">
                     {isInitialRoll ? (
                         <>
-                            <strong>Ronda inicial</strong>
-                            <span>
-                                Turno de lanzamiento: <b>{initialRollPlayer?.user?.username || '...'}</b>
-                            </span>
-                            <button className="gameplay-roll-button" onClick={rollInitialDice} disabled={!isMyInitialRoll || rolling}>
-                                {rolling ? 'Lanzando...' : 'Lanzar dados'}
-                            </button>
+                            <strong>Ronda inicial · Determinando primer turno</strong>
+                            {canRollInitial ? (
+                                <>
+                                    <span>Lanza los dados para competir por el primer turno:</span>
+                                    <button className="gameplay-roll-button" onClick={rollInitialDice} disabled={rolling}>
+                                        {rolling ? 'Lanzando...' : '🎲 Pulse para tirar los dados'}
+                                    </button>
+                                </>
+                            ) : myPlayer?.initialDiceResult != null ? (
+                                <span>Tu resultado: <b>{myPlayer.initialDiceResult}</b>. Esperando al resto de jugadores...</span>
+                            ) : (
+                                <span>Esperando tiradas de los jugadores...</span>
+                            )}
                         </>
                     ) : (
                         <>

@@ -55,14 +55,6 @@ public class TurnService {
 		if (player.getInitialDiceResult() != null) {
 			throw new IllegalArgumentException("Ya has realizado la tirada inicial");
 		}
-		List<Player> players = playerRepository.findByGameOrderByIdAsc(game);
-		Player nextInitialPlayer = players.stream()
-				.filter(candidate -> candidate.getInitialDiceResult() == null)
-				.min(Comparator.comparing(Player::getTurnOrder))
-				.orElseThrow(() -> new IllegalArgumentException("La ronda inicial ya ha terminado"));
-		if (!nextInitialPlayer.getId().equals(player.getId())) {
-			throw new AccessDeniedException("Debes esperar a que termine el lanzamiento del jugador asignado");
-		}
 
 		int[] dice = rollDice();
 		player.setInitialDiceOne(dice[0]);
@@ -71,7 +63,7 @@ public class TurnService {
 		player.setInitialDiceResult(result);
 		playerRepository.save(player);
 
-		players = playerRepository.findByGameOrderByIdAsc(game);
+		List<Player> players = playerRepository.findByGameOrderByIdAsc(game);
 		boolean orderDetermined = players.stream().allMatch(candidate -> candidate.getInitialDiceResult() != null);
 		if (orderDetermined) {
 			resolveTies(players);
@@ -219,29 +211,55 @@ public class TurnService {
 	}
 
 	private void resolveTies(List<Player> players) {
-		boolean tied;
-		do {
-			tied = false;
-			List<Player> ranked = new ArrayList<>(players);
-			ranked.sort(Comparator.comparing(Player::getInitialDiceResult));
-			for (int start = 0; start < ranked.size();) {
-				int end = start + 1;
-				while (end < ranked.size()
-						&& ranked.get(start).getInitialDiceResult().equals(ranked.get(end).getInitialDiceResult())) {
-					end++;
-				}
-				if (end - start > 1) {
-					tied = true;
-					for (int i = start; i < end; i++) {
-						int[] dice = rollDice();
-						ranked.get(i).setInitialDiceOne(dice[0]);
-						ranked.get(i).setInitialDiceTwo(dice[1]);
-						ranked.get(i).setInitialDiceResult(dice[0] + dice[1]);
-					}
-				}
-				start = end;
+		int maxScore = players.stream()
+				.mapToInt(Player::getInitialDiceResult)
+				.max()
+				.orElse(0);
+		List<Player> tiedPlayers = players.stream()
+				.filter(p -> p.getInitialDiceResult() == maxScore)
+				.toList();
+		if (tiedPlayers.size() <= 1) {
+			return;
+		}
+
+		List<Player> contenders = new ArrayList<>(tiedPlayers);
+		while (contenders.size() > 1) {
+			for (Player contender : contenders) {
+				int[] dice = rollDice();
+				contender.setInitialDiceOne(dice[0]);
+				contender.setInitialDiceTwo(dice[1]);
+				contender.setInitialDiceResult(dice[0] + dice[1]);
 			}
-		} while (tied);
+			int roundMax = contenders.stream()
+					.mapToInt(Player::getInitialDiceResult)
+					.max()
+					.orElse(0);
+			contenders = contenders.stream()
+					.filter(p -> p.getInitialDiceResult() == roundMax)
+					.toList();
+		}
+
+		Player winner = contenders.get(0);
+		int otherMax = players.stream()
+				.filter(p -> !p.getId().equals(winner.getId()))
+				.mapToInt(Player::getInitialDiceResult)
+				.max()
+				.orElse(0);
+		while (winner.getInitialDiceResult() <= otherMax) {
+			int[] dice = rollDice();
+			winner.setInitialDiceOne(dice[0]);
+			winner.setInitialDiceTwo(dice[1]);
+			winner.setInitialDiceResult(dice[0] + dice[1]);
+			if (winner.getInitialDiceResult() > otherMax) {
+				break;
+			}
+			if (otherMax >= 12) {
+				winner.setInitialDiceResult(12);
+				winner.setInitialDiceOne(6);
+				winner.setInitialDiceTwo(6);
+				break;
+			}
+		}
 	}
 
 	private List<PlayerRoll> toPlayerRolls(List<Player> players) {

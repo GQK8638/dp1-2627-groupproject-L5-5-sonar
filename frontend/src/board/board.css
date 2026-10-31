@@ -107,7 +107,7 @@
     z-index: 5;
     flex: 1;
     display: grid;
-    grid-template-columns: minmax(100px, 130px) 1fr minmax(100px, 130px);
+    grid-template-columns: minmax(120px, 165px) 1fr minmax(120px, 165px);
     align-items: center;
     padding: 0.25rem 1rem;
     gap: 1rem;
@@ -142,7 +142,7 @@
     background: rgba(18, 22, 28, 0.65);
     border: 1px dashed rgba(212, 175, 55, 0.3);
     border-radius: 50px 12px 12px 12px;
-    width: 150px;
+    width: 155px;
     backdrop-filter: blur(6px);
     transition: all 0.3s ease;
 }
@@ -206,6 +206,105 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+
+.player-slot-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.player-turn-order {
+    font-size: 0.65rem;
+    color: var(--cluedo-gold);
+    font-weight: 700;
+}
+
+/* Área de dados de tirada inicial */
+.player-slot-dice-area {
+    width: 100%;
+    margin-top: 0.35rem;
+    display: flex;
+    justify-content: center;
+}
+
+.player-dice-action-btn {
+    width: 100%;
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.28) 0%, rgba(18, 22, 28, 0.95) 100%);
+    border: 1px solid var(--cluedo-gold);
+    border-radius: 8px;
+    padding: 0.35rem 0.45rem;
+    color: #ffffff;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    transition: all 0.2s ease;
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.25);
+}
+
+.player-dice-action-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.45) 0%, rgba(212, 175, 55, 0.2) 100%);
+    box-shadow: 0 0 14px var(--cluedo-gold-glow);
+    transform: translateY(-1px);
+}
+
+.player-dice-action-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.player-dice-img {
+    width: 28px;
+    height: 28px;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+}
+
+.player-dice-img-small {
+    width: 18px;
+    height: 18px;
+    opacity: 0.75;
+}
+
+.player-dice-action-text {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #fef08a;
+    text-align: center;
+    line-height: 1.1;
+    letter-spacing: 0.3px;
+}
+
+.player-dice-result-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.player-dice-total {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--cluedo-gold);
+    letter-spacing: 0.5px;
+}
+
+.player-dice-waiting {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.25rem 0.4rem;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 6px;
+    border: 1px dashed rgba(255, 255, 255, 0.15);
+}
+
+.player-dice-waiting-text {
+    font-size: 0.68rem;
+    color: rgba(255, 255, 255, 0.6);
+    font-style: italic;
 }
 
 /* -------------------------------------------------------------
