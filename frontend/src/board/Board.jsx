@@ -280,76 +280,76 @@ export default function Board({
                                 const isSelected = activeSelectedId === cell.id;
                                 const isGroupHovered = Boolean(hoveredGroup && cell.group && hoveredGroup === cell.group);
                                 const playersOnCell = players.filter((player) =>
-                                    player.currentBox?.x === cell.x && player.currentBox?.y === cell.y);
+                                (player.currentBox?.x != null && player.currentBox?.y != null ? (player.currentBox.x === cell.x && player.currentBox.y === cell.y) : (player.currentBox?.id != null && player.currentBox.id === cell.id)));
                                 const weaponsOnCell = weapons.filter((weapon) =>
-                                    weapon.currentBox?.x === cell.x && weapon.currentBox?.y === cell.y);
+                            (weapon.currentBox?.x != null && weapon.currentBox?.y != null ? (weapon.currentBox.x === cell.x && weapon.currentBox.y === cell.y) : (weapon.currentBox?.id != null && weapon.currentBox.id === cell.id)));
 
-                                const typeClass = cell.type ? `cell-${cell.type.toLowerCase().replace('_', '-')}` : '';
-                                const cellStyle = cell.texture
-                                    ? { backgroundImage: `url(${cell.texture})` }
-                                    : undefined;
+                            const typeClass = cell.type ? `cell-${cell.type.toLowerCase().replace('_', '-')}` : '';
+                            const cellStyle = cell.texture
+                            ? {backgroundImage: `url(${cell.texture})` }
+                            : undefined;
 
-                                return (
-                                    <button
-                                        key={`cell-${cell.x}-${cell.y}`}
-                                        id={`cell-${cell.id}`}
-                                        data-cell-id={cell.id}
-                                        data-x={cell.x}
-                                        data-y={cell.y}
-                                        data-row={cell.row}
-                                        data-col={cell.col}
-                                        data-type={cell.type || 'EMPTY'}
-                                        data-group={cell.group || ''}
-                                        type="button"
-                                        className={`board-cell ${typeClass} ${isSelected ? 'selected' : ''} ${isGroupHovered ? 'group-hovered' : ''} ${cell.texture ? 'has-texture' : ''}`}
-                                        style={cellStyle}
-                                        onClick={() => handleCellClick(cell)}
-                                        onMouseEnter={() => {
-                                            if (cell.group) setHoveredGroup(cell.group);
-                                        }}
-                                        onMouseLeave={() => setHoveredGroup(null)}
-                                        title={`Casilla #${cell.id} (x: ${cell.x}, y: ${cell.y})${cell.group ? ` [Sala: ${cell.group}]` : ''}`}
-                                        aria-label={`Casilla ${cell.id}, columna ${cell.x}, fila ${cell.y}`}
-                                    >
-                                        {showIds && <span className="cell-id-label">{cell.displayId}</span>}
-                                        {(playersOnCell.length > 0 || weaponsOnCell.length > 0) && (
-                                            <span className="cell-pieces" aria-label="Fichas en esta casilla">
-                                                {playersOnCell.map((player) => {
-                                                    const character = String(player.character ?? '').toUpperCase();
-                                                    const hasActiveTurn = Boolean(activeTurn?.player?.id);
-                                                    const isTurnPlayer = activeTurn?.player?.id === player.id;
-                                                    const isPieceDimmed = hasActiveTurn && !isTurnPlayer;
-                                                    return (
-                                                        <span
-                                                            key={`player-${player.id}`}
-                                                            className={`cell-piece cell-piece-player ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isPieceDimmed ? 'is-dimmed' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''}`}
-                                                            title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
-                                                            aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
-                                                            role="img"
-                                                        />
-                                                    );
-                                                })}
-                                                {weaponsOnCell.map((weapon) => {
-                                                    const weaponName = WEAPON_NAMES[weapon.weapon] ?? weapon.weapon;
-                                                    const weaponImage = WEAPON_IMAGES[weapon.weapon];
-                                                    return (
-                                                        <span
-                                                            key={`weapon-${weapon.id}`}
-                                                            className="cell-piece cell-piece-weapon"
-                                                            title={`Arma: ${weaponName}`}
-                                                            aria-label={`Arma: ${weaponName}`}
-                                                            role="img"
-                                                        >
-                                                            {weaponImage
-                                                                ? <img src={weaponImage} alt="" />
-                                                                : weaponName?.charAt(0) ?? '?'}
-                                                        </span>
-                                                    );
-                                                })}
-                                            </span>
-                                        )}
-                                    </button>
-                                );
+                            return (
+                            <button
+                                key={`cell-${cell.x}-${cell.y}`}
+                                id={`cell-${cell.id}`}
+                                data-cell-id={cell.id}
+                                data-x={cell.x}
+                                data-y={cell.y}
+                                data-row={cell.row}
+                                data-col={cell.col}
+                                data-type={cell.type || 'EMPTY'}
+                                data-group={cell.group || ''}
+                                type="button"
+                                className={`board-cell ${typeClass} ${isSelected ? 'selected' : ''} ${isGroupHovered ? 'group-hovered' : ''} ${cell.texture ? 'has-texture' : ''} ${playersOnCell.length > 0 ? 'has-players' : ''} ${playersOnCell.some((p) => p.id === activeTurn?.player?.id) ? 'has-active-player' : ''}`}
+                                style={cellStyle}
+                                onClick={() => handleCellClick(cell)}
+                                onMouseEnter={() => {
+                                    if (cell.group) setHoveredGroup(cell.group);
+                                }}
+                                onMouseLeave={() => setHoveredGroup(null)}
+                                title={`Casilla #${cell.id} (x: ${cell.x}, y: ${cell.y})${cell.group ? ` [Sala: ${cell.group}]` : ''}`}
+                                aria-label={`Casilla ${cell.id}, columna ${cell.x}, fila ${cell.y}`}
+                            >
+                                {showIds && <span className="cell-id-label">{cell.displayId}</span>}
+                                {(playersOnCell.length > 0 || weaponsOnCell.length > 0) && (
+                                    <span className="cell-pieces" aria-label="Fichas en esta casilla">
+                                        {playersOnCell.map((player) => {
+                                            const character = String(player.character ?? '').toUpperCase();
+
+                                            const isTurnPlayer = activeTurn?.player?.id === player.id;
+
+                                            return (
+                                                <span
+                                                    key={`player-${player.id}`}
+                                                    className={`cell-piece cell-piece-player ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''}`}
+                                                    title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                    aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                    role="img"
+                                                />
+                                            );
+                                        })}
+                                        {weaponsOnCell.map((weapon) => {
+                                            const weaponName = WEAPON_NAMES[weapon.weapon] ?? weapon.weapon;
+                                            const weaponImage = WEAPON_IMAGES[weapon.weapon];
+                                            return (
+                                                <span
+                                                    key={`weapon-${weapon.id}`}
+                                                    className="cell-piece cell-piece-weapon"
+                                                    title={`Arma: ${weaponName}`}
+                                                    aria-label={`Arma: ${weaponName}`}
+                                                    role="img"
+                                                >
+                                                    {weaponImage
+                                                        ? <img src={weaponImage} alt="" />
+                                                        : weaponName?.charAt(0) ?? '?'}
+                                                </span>
+                                            );
+                                        })}
+                                    </span>
+                                )}
+                            </button>
+                            );
                             })}
                         </div>
                     </div>
