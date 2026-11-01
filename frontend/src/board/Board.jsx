@@ -28,6 +28,7 @@ export default function Board({
     backgroundImage = '/images/background.jpeg',
     width = 600,
     currentUsername,
+    onNotebookOpen,
     onInitialRoll,
     isRollingInitial = false,
     secondsLeft = null,
@@ -258,6 +259,15 @@ export default function Board({
 
             <div className="board-main-layout">
                 <aside className="board-side-margin board-margin-left">
+                    <button
+                        type="button"
+                        className="notebook-open-button"
+                        onClick={onNotebookOpen}
+                        aria-label="Abrir libreta de investigación"
+                        title="Libreta de investigación"
+                    >
+                        <span aria-hidden="true">📖</span>
+                    </button>
                     {renderPlayerSlot(positionPlayerMap['one'], 'one')}
                     {renderPlayerSlot(positionPlayerMap['six'], 'six')}
                     {renderPlayerSlot(positionPlayerMap['five'], 'five')}

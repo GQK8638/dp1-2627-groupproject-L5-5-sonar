@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 import api from '../services/api';
 import Board from '../board/Board';
+import InvestigationNotebook from './InvestigationNotebook';
 import './gameplay.css';
 import './estilos.css';
 
@@ -31,6 +32,7 @@ export default function GamePlay() {
     const [rolling, setRolling] = useState(false);
     const [finishingTurn, setFinishingTurn] = useState(false);
     const [secondsLeft, setSecondsLeft] = useState(null);
+    const [notebookOpen, setNotebookOpen] = useState(false);
 
     const fetchGameState = useCallback(async () => {
         try {
@@ -195,11 +197,20 @@ export default function GamePlay() {
                         cols={gameState.board?.width || 21}
                         rows={gameState.board?.height || 19}
                         currentUsername={username}
+                        onNotebookOpen={() => setNotebookOpen(true)}
                         onInitialRoll={rollInitialDice}
                         isRollingInitial={rolling}
                         secondsLeft={secondsLeft}
                     />
                 </section>
+
+                <InvestigationNotebook
+                    gameCode={gameCode}
+                    username={username}
+                    myHand={myHand}
+                    isOpen={notebookOpen}
+                    onClose={() => setNotebookOpen(false)}
+                />
 
                 <section className="gameplay-roll-panel" aria-live="polite">
                     {isInitialRoll ? (
