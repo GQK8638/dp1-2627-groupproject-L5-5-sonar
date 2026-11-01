@@ -7,6 +7,111 @@
     padding-bottom: 2rem;
 }
 
+.solution-notice-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
+    background: rgba(5, 8, 12, 0.78);
+    backdrop-filter: blur(5px);
+}
+
+.solution-notice {
+    width: min(100%, 520px);
+    padding: 2rem;
+    border: 1px solid rgba(212, 175, 55, 0.75);
+    border-radius: 16px;
+    background: linear-gradient(145deg, #202b3a, #111821 72%);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65), 0 0 28px rgba(212, 175, 55, 0.14);
+    text-align: center;
+}
+
+.solution-envelope {
+    position: relative;
+    width: 142px;
+    height: 96px;
+    margin: 0 auto 1.5rem;
+    overflow: hidden;
+    border: 2px solid #f2cc68;
+    border-radius: 7px;
+    background: linear-gradient(145deg, #e5b844, #a87920);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.solution-envelope::before,
+.solution-envelope::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+}
+
+.solution-envelope::before {
+    background: linear-gradient(35deg, transparent 49%, rgba(91, 58, 12, 0.52) 50%, transparent 52%),
+        linear-gradient(-35deg, transparent 49%, rgba(91, 58, 12, 0.42) 50%, transparent 52%);
+}
+
+.solution-envelope-flap {
+    position: absolute;
+    top: -33px;
+    left: 20px;
+    width: 98px;
+    height: 98px;
+    transform: rotate(45deg);
+    border: 2px solid #f2cc68;
+    background: linear-gradient(135deg, #f1ce70, #bd8b2c);
+}
+
+.solution-envelope-seal {
+    position: absolute;
+    z-index: 1;
+    top: 43px;
+    left: 59px;
+    color: #692c1d;
+    font-size: 1.5rem;
+    text-shadow: 0 1px 0 rgba(255, 235, 170, 0.6);
+}
+
+.solution-envelope-stamp {
+    position: absolute;
+    z-index: 2;
+    right: 6px;
+    bottom: 6px;
+    color: #563a12;
+    font-size: 0.48rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+}
+
+.solution-notice-eyebrow {
+    margin: 0 0 0.4rem;
+    color: #e3bf5e;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.solution-notice h2 {
+    margin: 0 0 0.75rem;
+    color: #fff;
+    font-size: 1.45rem;
+}
+
+.solution-notice p:not(.solution-notice-eyebrow) {
+    color: #d6dbe3;
+    line-height: 1.55;
+}
+
+.solution-notice-deal {
+    margin: 0 0 1.4rem;
+    font-size: 0.9rem;
+}
+
+.solution-notice .gameplay-roll-button {
+    min-width: 160px;
+}
+
 .gameplay-loading-container,
 .gameplay-error-container {
     min-height: 80vh;

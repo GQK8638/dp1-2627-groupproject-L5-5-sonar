@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 import api from '../services/api';
@@ -33,11 +33,17 @@ export default function GamePlay() {
     const [finishingTurn, setFinishingTurn] = useState(false);
     const [secondsLeft, setSecondsLeft] = useState(null);
     const [notebookOpen, setNotebookOpen] = useState(false);
+    const [solutionNoticeOpen, setSolutionNoticeOpen] = useState(false);
+    const hasShownSolutionNotice = useRef(false);
 
     const fetchGameState = useCallback(async () => {
         try {
             const response = await api.get(`/games/${encodeURIComponent(gameCode)}`);
             setGameState(response.data);
+            if (response.data.solutionSaved && !hasShownSolutionNotice.current) {
+                hasShownSolutionNotice.current = true;
+                setSolutionNoticeOpen(true);
+            }
             setError('');
         } catch (fetchError) {
             setError(getErrorMessage(fetchError, 'No se ha podido cargar el estado de la partida.'));
@@ -157,6 +163,24 @@ export default function GamePlay() {
 
     return (
         <div className="gameplay-page">
+            {solutionNoticeOpen && gameState.solutionSaved && (
+                <div className="solution-notice-backdrop" role="presentation">
+                    <section className="solution-notice" role="dialog" aria-modal="true" aria-labelledby="solution-notice-title">
+                        <div className="solution-envelope" aria-hidden="true">
+                            <div className="solution-envelope-flap" />
+                            <span className="solution-envelope-seal">◆</span>
+                            <span className="solution-envelope-stamp">CONFIDENCIAL</span>
+                        </div>
+                        <p className="solution-notice-eyebrow">SOBRE CONFIDENCIAL</p>
+                        <h2 id="solution-notice-title">La solución ya está guardada</h2>
+                        <p>Se ha elegido una carta de sospechoso, una de arma y una de habitación. El sobre permanecerá cerrado hasta la acusación.</p>
+                        <p className="solution-notice-deal">El resto de cartas ya se ha repartido entre los jugadores.</p>
+                        <button className="gameplay-roll-button" onClick={() => setSolutionNoticeOpen(false)}>
+                            Ver tablero
+                        </button>
+                    </section>
+                </div>
+            )}
             <header className="gameplay-topbar">
                 <div className="gameplay-topbar-info">
                     <h1>{gameState.name}</h1>
