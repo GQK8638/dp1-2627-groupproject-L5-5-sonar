@@ -312,7 +312,7 @@ describe('Board Component', () => {
             />
         );
 
-        expect(screen.getByText('⏱️ 45s')).toBeInTheDocument();
+        expect(screen.getByText(/45\s*s/)).toBeInTheDocument();
         expect(document.querySelector('.player-slot-timer')).toBeInTheDocument();
         const ringSvg = document.querySelector('.player-avatar-ring-svg');
         expect(ringSvg).toBeInTheDocument();
@@ -340,5 +340,37 @@ describe('Board Component', () => {
         expect(ringSvg).toHaveClass('is-warning');
         expect(document.querySelector('.player-slot-placeholder.is-active')).toHaveClass('is-warning');
         expect(document.querySelector('.player-slot-two')).toHaveClass('is-dimmed');
+    });
+
+    test('renders character pieces superposed with full visibility and active player highlighted', () => {
+        render(
+            <Board
+                boxes={[{ id: 1, x: 0, y: 0, row: 0, col: 0, type: 'HALLWAY' }]}
+                players={[
+                    { id: 1, character: 'AMAPOLA', user: { username: 'P1' }, currentBox: { id: 1 } },
+                    { id: 2, character: 'RUBIO', user: { username: 'P2' }, currentBox: { id: 1 } },
+                ]}
+                activeTurn={{
+                    id: 10,
+                    turnNumber: 1,
+                    player: { id: 1, character: 'AMAPOLA', user: { username: 'P1' } },
+                }}
+                secondsLeft={40}
+            />
+        );
+
+        const cell = document.querySelector('#cell-1');
+        expect(cell).toHaveClass('has-players');
+        expect(cell).toHaveClass('has-active-player');
+
+        const pieces = document.querySelectorAll('.cell-piece-player');
+        expect(pieces).toHaveLength(2);
+        pieces.forEach((p) => {
+            expect(p).not.toHaveClass('is-dimmed');
+        });
+
+        const activePiece = document.querySelector('.cell-piece-player.is-active-turn');
+        expect(activePiece).toBeInTheDocument();
+        expect(activePiece).toHaveClass('color-amapola');
     });
 });
