@@ -1,8 +1,17 @@
-﻿import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import './board.css';
 import { CELL_TEXTURES } from './boardTextures';
 import { getGroupNameByCellId } from './boardRooms';
 import { CHARACTER_CLASSES, CHARACTER_NAMES, WEAPON_IMAGES, WEAPON_NAMES } from '../game/gameConstants';
+
+const SLOT_POSITIONS = {
+    1: ['one'],
+    2: ['one', 'two'],
+    3: ['one', 'two', 'four'],
+    4: ['one', 'two', 'four', 'five'],
+    5: ['one', 'two', 'three', 'four', 'five'],
+    6: ['one', 'two', 'three', 'four', 'five', 'six'],
+};
 
 export default function Board({
     cols = 21,
@@ -18,6 +27,9 @@ export default function Board({
     initialShowIds = false,
     backgroundImage = '/images/background.jpeg',
     width = 600,
+    currentUsername,
+    onInitialRoll,
+    isRollingInitial = false,
 }) {
     const [selectedCell, setSelectedCell] = useState(null);
     const [hoveredGroup, setHoveredGroup] = useState(null);
@@ -77,7 +89,20 @@ export default function Board({
     }, [cols, rows, boxes, cellTypes, cellTextures]);
 
     const activeSelectedId = selectedCellId ?? selectedCell?.id;
-    const boardPlayers = players.slice(0, 6);
+
+    const positionPlayerMap = useMemo(() => {
+        const map = {};
+        if (!players || players.length === 0) return map;
+        const count = Math.min(Math.max(players.length, 1), 6);
+        const positions = SLOT_POSITIONS[count] || SLOT_POSITIONS[6];
+        players.slice(0, count).forEach((player, idx) => {
+            const pos = positions[idx];
+            if (pos) {
+                map[pos] = player;
+            }
+        });
+        return map;
+    }, [players]);
 
     const renderDice = (player) => {
         const isActive = activeTurn?.player?.id === player.id;
@@ -91,19 +116,70 @@ export default function Board({
         );
     };
 
-    const renderPlayerSlot = (player, position) => player ? (
-        <div className={`player-slot-placeholder player-slot-${position} ${activeTurn?.player?.id === player?.id ? 'is-active' : ''}`} title={player ? player.user?.username : 'Esperando jugador'}>
-            <div className="player-slot-content">
-                <div
-                    className={`player-avatar-circle ${CHARACTER_CLASSES[String(player.character ?? '').toUpperCase()] ?? ''}`}
-                    title={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
-                    aria-label={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
-                />
-                <span className="player-slot-name">{player?.user?.username || 'Esperando jugador'}</span>
+    const renderPlayerSlot = (player, position) => {
+        if (!player) return null;
+
+        const isMe = Boolean(currentUsername && player.user?.username === currentUsername);
+        const isInitialRollPhase = !activeTurn && players.some((p) => p.initialDiceResult == null);
+        const hasRolledInitial = player.initialDiceResult != null;
+        const isActiveTurn = activeTurn?.player?.id === player.id;
+
+        return (
+            <div
+                key={`slot-${position}-${player.id}`}
+                className={`player-slot-placeholder player-slot-${position} ${isActiveTurn ? 'is-active' : ''} ${isMe ? 'is-current-user' : ''}`}
+                title={player.user?.username || 'Jugador'}
+            >
+                <div className="player-slot-content">
+                    <div
+                        className={`player-avatar-circle ${CHARACTER_CLASSES[String(player.character ?? '').toUpperCase()] ?? ''}`}
+                        title={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
+                        aria-label={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
+                    />
+                    <div className="player-slot-info">
+                        <span className="player-slot-name">
+                            {player.user?.username || 'Jugador'}
+                            {isMe && ' (Tú)'}
+                        </span>
+                        {player.turnOrder && !isInitialRollPhase && (
+                            <span className="player-turn-order">Turno #{player.turnOrder}</span>
+                        )}
+                    </div>
+                </div>
+
+                {isInitialRollPhase ? (
+                    <div className="player-slot-dice-area">
+                        {isMe && !hasRolledInitial ? (
+                            <button
+                                type="button"
+                                className="player-dice-action-btn"
+                                onClick={onInitialRoll}
+                                disabled={isRollingInitial}
+                                title="Pulse para tirar los dados"
+                            >
+                                <img src="/images/dice.svg" alt="Dados" className="player-dice-img" />
+                                <span className="player-dice-action-text">
+                                    {isRollingInitial ? 'Lanzando...' : 'Pulse para tirar los dados'}
+                                </span>
+                            </button>
+                        ) : hasRolledInitial ? (
+                            <div className="player-dice-result-container">
+                                {renderDice(player)}
+                                <span className="player-dice-total">Total: {player.initialDiceResult}</span>
+                            </div>
+                        ) : (
+                            <div className="player-dice-waiting">
+                                <img src="/images/dice.svg" alt="Dados" className="player-dice-img-small" />
+                                <span className="player-dice-waiting-text">Esperando tirada...</span>
+                            </div>
+                        )}
+                    </div>
+                ) : (
+                    renderDice(player)
+                )}
             </div>
-            {player && renderDice(player)}
-        </div>
-    ) : null;
+        );
+    };
 
     const handleCellClick = (cell) => {
         setSelectedCell(cell);
@@ -138,9 +214,9 @@ export default function Board({
 
             <div className="board-main-layout">
                 <aside className="board-side-margin board-margin-left">
-                    {renderPlayerSlot(boardPlayers[0], 'one')}
-                    {renderPlayerSlot(boardPlayers[5], 'six')}
-                    {renderPlayerSlot(boardPlayers[4], 'five')}
+                    {renderPlayerSlot(positionPlayerMap['one'], 'one')}
+                    {renderPlayerSlot(positionPlayerMap['six'], 'six')}
+                    {renderPlayerSlot(positionPlayerMap['five'], 'five')}
                 </aside>
 
                 <main className="board-center-wrapper">
@@ -228,15 +304,14 @@ export default function Board({
                                     </button>
                                 );
                             })}
-
                         </div>
                     </div>
                 </main>
 
                 <aside className="board-side-margin board-margin-right">
-                    {renderPlayerSlot(boardPlayers[1], 'two')}
-                    {renderPlayerSlot(boardPlayers[2], 'three')}
-                    {renderPlayerSlot(boardPlayers[3], 'four')}
+                    {renderPlayerSlot(positionPlayerMap['two'], 'two')}
+                    {renderPlayerSlot(positionPlayerMap['three'], 'three')}
+                    {renderPlayerSlot(positionPlayerMap['four'], 'four')}
                 </aside>
             </div>
 

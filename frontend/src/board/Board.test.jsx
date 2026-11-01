@@ -212,4 +212,87 @@ describe('Board Component', () => {
             expect(cell).toHaveStyle({ backgroundImage: 'url(/images/textures/piedra.png)' });
         });
     });
+
+    test('renders dice action button with text and image for current user during initial roll', () => {
+        const handleInitialRoll = vi.fn();
+        render(
+            <Board
+                players={[
+                    {
+                        id: 1,
+                        character: 'AMAPOLA',
+                        user: { username: 'PlayerOne' },
+                        initialDiceResult: null,
+                    },
+                    {
+                        id: 2,
+                        character: 'RUBIO',
+                        user: { username: 'PlayerTwo' },
+                        initialDiceResult: null,
+                    },
+                ]}
+                currentUsername="PlayerOne"
+                onInitialRoll={handleInitialRoll}
+            />
+        );
+
+        const rollButton = screen.getByRole('button', { name: /pulse para tirar los dados/i });
+        expect(rollButton).toBeInTheDocument();
+        const diceImg = rollButton.querySelector('img');
+        expect(diceImg).toHaveAttribute('src', '/images/dice.svg');
+
+        fireEvent.click(rollButton);
+        expect(handleInitialRoll).toHaveBeenCalledTimes(1);
+
+        // PlayerTwo should be in waiting state
+        expect(screen.getByText(/esperando tirada\.\.\./i)).toBeInTheDocument();
+    });
+
+    test('renders dice faces and total score when a player has rolled', () => {
+        render(
+            <Board
+                players={[
+                    {
+                        id: 1,
+                        character: 'AMAPOLA',
+                        user: { username: 'PlayerOne' },
+                        initialDiceOne: 4,
+                        initialDiceTwo: 5,
+                        initialDiceResult: 9,
+                    },
+                    {
+                        id: 2,
+                        character: 'RUBIO',
+                        user: { username: 'PlayerTwo' },
+                        initialDiceResult: null,
+                    },
+                ]}
+                currentUsername="PlayerTwo"
+            />
+        );
+
+        expect(screen.getByText('Total: 9')).toBeInTheDocument();
+        expect(screen.getByText('4')).toBeInTheDocument();
+        expect(screen.getByText('5')).toBeInTheDocument();
+    });
+
+    test('positions 4 players in the 4 corner slots of the board', () => {
+        render(
+            <Board
+                players={[
+                    { id: 1, character: 'AMAPOLA', user: { username: 'P1' } },
+                    { id: 2, character: 'RUBIO', user: { username: 'P2' } },
+                    { id: 3, character: 'BLANCO', user: { username: 'P3' } },
+                    { id: 4, character: 'PRADO', user: { username: 'P4' } },
+                ]}
+            />
+        );
+
+        expect(document.querySelector('.player-slot-one')).toBeInTheDocument();
+        expect(document.querySelector('.player-slot-two')).toBeInTheDocument();
+        expect(document.querySelector('.player-slot-four')).toBeInTheDocument();
+        expect(document.querySelector('.player-slot-five')).toBeInTheDocument();
+        expect(document.querySelector('.player-slot-three')).toBeNull();
+        expect(document.querySelector('.player-slot-six')).toBeNull();
+    });
 });
