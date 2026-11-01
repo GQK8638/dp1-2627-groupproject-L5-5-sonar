@@ -29,7 +29,9 @@
 }
 
 @keyframes gameplay-spin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .gameplay-error-card {
@@ -214,7 +216,27 @@
 
 .gameplay-player-item.is-current-turn {
     border-color: #27ae60;
-    background: #1b2e1f;
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.25) 0%, rgba(27, 46, 31, 0.95) 100%);
+    border-color: #d4af37;
+    box-shadow: 0 0 14px rgba(212, 175, 55, 0.4);
+    transform: scale(1.02);
+}
+
+.gameplay-player-item.is-current-turn .gameplay-player-token {
+    box-shadow: 0 0 12px rgba(212, 175, 55, 0.85);
+    border: 2.5px solid #ffffff;
+    filter: brightness(1.25) contrast(1.1);
+}
+
+.gameplay-player-item.is-inactive-turn {
+    opacity: 0.48;
+    filter: grayscale(45%) brightness(0.7);
+    transition: all 0.3s ease;
+}
+
+.gameplay-player-item.is-inactive-turn:hover {
+    opacity: 0.85;
+    filter: grayscale(10%) brightness(0.9);
 }
 
 .gameplay-player-item.is-me {
@@ -318,4 +340,90 @@
     font-size: 0.9rem;
     font-style: italic;
     margin: 0.5rem 0;
+}
+
+
+/* Temporizador de turno HU-012 */
+.gameplay-timer-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.6rem;
+    background: #181c22;
+    border: 1px solid #d4af37;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    color: #fef08a;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.gameplay-timer-badge.is-warning {
+    background: rgba(231, 76, 60, 0.25);
+    border-color: #e74c3c;
+    color: #ff6b6b;
+    animation: gameplay-timer-pulse 1s ease-in-out infinite alternate;
+}
+
+.gameplay-turn-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    width: 100%;
+    flex-wrap: wrap;
+}
+
+.gameplay-countdown-display {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.85rem;
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    border-radius: 8px;
+    color: #fef08a;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.gameplay-countdown-display.is-warning {
+    background: rgba(231, 76, 60, 0.22);
+    border-color: #e74c3c;
+    color: #ff6b6b;
+    animation: gameplay-timer-pulse 1s ease-in-out infinite alternate;
+}
+
+.gameplay-finish-turn-button {
+    background: #2b3542;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #e2e8f0;
+    padding: 0.6rem 1.15rem;
+    font-weight: 700;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.gameplay-finish-turn-button:hover:not(:disabled) {
+    background: #3a4759;
+    border-color: #d4af37;
+    color: #ffffff;
+}
+
+.gameplay-finish-turn-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@keyframes gameplay-timer-pulse {
+    0% {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    100% {
+        transform: scale(1.05);
+        opacity: 0.85;
+    }
 }

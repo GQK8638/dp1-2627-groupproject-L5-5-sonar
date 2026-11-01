@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -27,7 +28,7 @@ import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
 
 @Epic("Turn Module")
-@Feature("Initial Roll & Turn Order")
+@Feature("Initial Roll, Turn Order & Turn Timer")
 @Owner("DP1-team")
 @SpringBootTest
 @AutoConfigureTestDatabase
@@ -132,6 +133,69 @@ class TurnServiceTests {
         assertNotNull(activeTurn);
         assertEquals(1, activeTurn.getTurnNumber());
         assertEquals(1, activeTurn.getPlayer().getTurnOrder());
+        assertNotNull(activeTurn.getExpiresAt());
+        assertTrue(activeTurn.getExpiresAt().isAfter(Instant.now()));
+        assertTrue(activeTurn.getRemainingSeconds() > 0);
+    }
+
+    @Test
+    @Transactional
+    void shouldTimeoutAndAdvanceTurnWhenExpired() {
+        Game game = createAndStartGame("SalaTestTimer1");
+        String code = game.getCode();
+
+        asUser("player1");
+        turnService.initialRoll(code);
+        asUser("player2");
+        turnService.initialRoll(code);
+        asUser("player3");
+        turnService.initialRoll(code);
+
+        Turn firstTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        assertEquals(TurnStatus.ACTIVE, firstTurn.getStatus());
+
+        // Simulamos que el tiempo del turno expira
+        firstTurn.setExpiresAt(Instant.now().minusSeconds(5));
+        turnRepository.save(firstTurn);
+
+        // El cronjob o servicio procesa turnos expirados
+        turnService.finishExpiredTurns();
+
+        Turn updatedFirstTurn = turnRepository.findById(firstTurn.getId()).orElseThrow();
+        assertEquals(TurnStatus.TIMEOUT, updatedFirstTurn.getStatus());
+
+        Turn nextTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        assertEquals(2, nextTurn.getTurnNumber());
+        assertEquals(TurnStatus.ACTIVE, nextTurn.getStatus());
+        assertNotNull(nextTurn.getExpiresAt());
+        assertTrue(nextTurn.getExpiresAt().isAfter(Instant.now()));
+    }
+
+    @Test
+    @Transactional
+    void shouldFailActionWhenTurnIsExpired() {
+        Game game = createAndStartGame("SalaTestTimer2");
+        String code = game.getCode();
+
+        asUser("player1");
+        turnService.initialRoll(code);
+        asUser("player2");
+        turnService.initialRoll(code);
+        asUser("player3");
+        turnService.initialRoll(code);
+
+        Turn activeTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+
+        // Expira el turno
+        activeTurn.setExpiresAt(Instant.now().minusSeconds(2));
+        turnRepository.save(activeTurn);
+
+        asUser(activeTurn.getPlayer().getUser().getUsername());
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> turnService.roll(activeTurn.getId()));
+        assertTrue(exception.getMessage().contains("terminado"));
     }
 }
-

@@ -30,6 +30,7 @@ export default function Board({
     currentUsername,
     onInitialRoll,
     isRollingInitial = false,
+    secondsLeft = null,
 }) {
     const [selectedCell, setSelectedCell] = useState(null);
     const [hoveredGroup, setHoveredGroup] = useState(null);
@@ -122,20 +123,55 @@ export default function Board({
         const isMe = Boolean(currentUsername && player.user?.username === currentUsername);
         const isInitialRollPhase = !activeTurn && players.some((p) => p.initialDiceResult == null);
         const hasRolledInitial = player.initialDiceResult != null;
+        const hasActiveTurn = Boolean(activeTurn?.player?.id);
         const isActiveTurn = activeTurn?.player?.id === player.id;
+        const isDimmed = hasActiveTurn && !isActiveTurn;
+        const isTurnWarning = isActiveTurn && secondsLeft !== null && secondsLeft <= 10;
+
+        const totalTurnDuration = 60;
+        const ringRadius = 24.5;
+        const ringCircumference = 2 * Math.PI * ringRadius;
+        const currentSeconds = secondsLeft !== null ? Math.max(0, Math.min(totalTurnDuration, secondsLeft)) : totalTurnDuration;
+        const elapsed = totalTurnDuration - currentSeconds;
+        const ringProgress = elapsed / totalTurnDuration;
+        const ringOffset = ringCircumference * (1 - ringProgress);
 
         return (
             <div
                 key={`slot-${position}-${player.id}`}
-                className={`player-slot-placeholder player-slot-${position} ${isActiveTurn ? 'is-active' : ''} ${isMe ? 'is-current-user' : ''}`}
+                className={`player-slot-placeholder player-slot-${position} ${isActiveTurn ? 'is-active' : ''} ${isDimmed ? 'is-dimmed' : ''} ${isTurnWarning ? 'is-warning' : ''} ${isMe ? 'is-current-user' : ''}`}
                 title={player.user?.username || 'Jugador'}
             >
                 <div className="player-slot-content">
-                    <div
-                        className={`player-avatar-circle ${CHARACTER_CLASSES[String(player.character ?? '').toUpperCase()] ?? ''}`}
-                        title={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
-                        aria-label={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
-                    />
+                    <div className={`player-avatar-wrapper ${isActiveTurn ? 'has-active-turn' : ''}`}>
+                        {isActiveTurn && secondsLeft !== null && (
+                            <svg
+                                className={`player-avatar-ring-svg ${isTurnWarning ? 'is-warning' : ''}`}
+                                viewBox="0 0 54 54"
+                                aria-label="Progreso del tiempo de turno"
+                            >
+                                <circle
+                                    className="player-avatar-ring-track"
+                                    cx="27"
+                                    cy="27"
+                                    r={ringRadius}
+                                />
+                                <circle
+                                    className="player-avatar-ring-progress"
+                                    cx="27"
+                                    cy="27"
+                                    r={ringRadius}
+                                    strokeDasharray={ringCircumference}
+                                    strokeDashoffset={ringOffset}
+                                />
+                            </svg>
+                        )}
+                        <div
+                            className={`player-avatar-circle ${CHARACTER_CLASSES[String(player.character ?? '').toUpperCase()] ?? ''}`}
+                            title={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
+                            aria-label={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
+                        />
+                    </div>
                     <div className="player-slot-info">
                         <span className="player-slot-name">
                             {player.user?.username || 'Jugador'}
@@ -175,9 +211,17 @@ export default function Board({
                         )}
                     </div>
                 ) : (
-                    renderDice(player)
-                )}
-            </div>
+                    < div className="player-slot-turn-area">
+                        {renderDice(player)}
+                        {isActiveTurn && secondsLeft !== null && (
+                            <span className={`player-slot-timer ${secondsLeft <= 10 ? 'is-warning' : ''}`} title="Tiempo restante del turno">
+                                {secondsLeft}s
+                            </span>
+                        )}
+                    </div>
+                )
+                }
+            </div >
         );
     };
 
@@ -272,10 +316,13 @@ export default function Board({
                                             <span className="cell-pieces" aria-label="Fichas en esta casilla">
                                                 {playersOnCell.map((player) => {
                                                     const character = String(player.character ?? '').toUpperCase();
+                                                    const hasActiveTurn = Boolean(activeTurn?.player?.id);
+                                                    const isTurnPlayer = activeTurn?.player?.id === player.id;
+                                                    const isPieceDimmed = hasActiveTurn && !isTurnPlayer;
                                                     return (
                                                         <span
                                                             key={`player-${player.id}`}
-                                                            className={`cell-piece cell-piece-player ${CHARACTER_CLASSES[character] ?? ''}`}
+                                                            className={`cell-piece cell-piece-player ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isPieceDimmed ? 'is-dimmed' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''}`}
                                                             title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
                                                             aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
                                                             role="img"

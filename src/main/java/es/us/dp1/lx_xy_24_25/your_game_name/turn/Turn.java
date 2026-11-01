@@ -1,5 +1,6 @@
 package es.us.dp1.lx_xy_24_25.your_game_name.turn;
 
+import java.time.Duration;
 import java.time.Instant;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -16,6 +17,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -56,6 +58,15 @@ public class Turn extends BaseEntity {
 
 	@Column(name = "expires_at")
 	private Instant expiresAt;
+
+	@Transient
+	public Long getRemainingSeconds() {
+		if (expiresAt == null) {
+			return null;
+		}
+		long seconds = Duration.between(Instant.now(), expiresAt).getSeconds();
+		return Math.max(0, seconds);
+	}
 
 	@JsonIgnore
 	@ManyToOne(optional = false)

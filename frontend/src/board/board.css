@@ -177,7 +177,40 @@
 
 .player-slot-placeholder.is-active {
     border-color: var(--cluedo-gold);
-    box-shadow: 0 0 14px var(--cluedo-gold-glow);
+    border-color: var(--cluedo-gold);
+    border-width: 2px;
+    border-style: solid;
+    background: linear-gradient(135deg, rgba(32, 42, 58, 0.95) 0%, rgba(18, 22, 28, 0.95) 100%);
+    box-shadow: 0 0 22px rgba(212, 175, 55, 0.6), inset 0 0 10px rgba(212, 175, 55, 0.2);
+    transform: scale(1.05);
+    z-index: 5;
+}
+
+.player-slot-placeholder.is-active .player-avatar-circle {
+    box-shadow: 0 0 16px rgba(212, 175, 55, 0.9), 0 4px 14px rgba(0, 0, 0, 0.8);
+    border-color: #ffffff;
+    filter: brightness(1.25) contrast(1.1);
+}
+
+.player-slot-placeholder.is-active .player-slot-name {
+    color: #ffffff;
+    font-weight: 800;
+    text-shadow: 0 0 8px rgba(212, 175, 55, 0.6);
+}
+
+/* Oscurecimiento de personajes inactivos durante el turno */
+.player-slot-placeholder.is-dimmed {
+    opacity: 0.45;
+    filter: grayscale(45%) brightness(0.65);
+    transform: scale(0.96);
+    background: rgba(10, 12, 16, 0.45);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.player-slot-placeholder.is-dimmed:hover {
+    opacity: 0.85;
+    filter: grayscale(10%) brightness(0.9);
+    transform: scale(1);
 }
 
 .board-margin-right .player-slot-placeholder {
@@ -586,4 +619,119 @@
     .board-grid {
         max-width: 92vw;
     }
+}
+
+
+/* Temporizador en slots de jugadores HU-012 */
+.player-slot-turn-area {
+    width: 100%;
+    margin-top: 0.35rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.player-slot-timer {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #fef08a;
+    background: rgba(18, 22, 28, 0.85);
+    padding: 0.2rem 0.5rem;
+    border-radius: 10px;
+    border: 1px solid var(--cluedo-gold);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.player-slot-timer.is-warning {
+    color: #ff6b6b;
+    border-color: #e74c3c;
+    background: rgba(231, 76, 60, 0.25);
+    animation: gameplay-timer-pulse 1s ease-in-out infinite alternate;
+}
+
+
+/* Rueda de progreso del turno alrededor del icono de personaje */
+.player-avatar-wrapper {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.player-avatar-ring-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+    pointer-events: none;
+    z-index: 2;
+}
+
+.player-avatar-ring-track {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.15);
+    stroke-width: 3.5;
+}
+
+.player-avatar-ring-progress {
+    fill: none;
+    stroke: #d4af37;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.95s linear, stroke 0.3s ease;
+    filter: drop-shadow(0 0 5px rgba(212, 175, 55, 0.75));
+}
+
+.player-avatar-ring-svg.is-warning .player-avatar-ring-progress {
+    stroke: #ef4444;
+    filter: drop-shadow(0 0 7px rgba(239, 68, 68, 0.95));
+    animation: ring-warning-pulse 0.8s ease-in-out infinite alternate;
+}
+
+.player-slot-placeholder.is-active.is-warning {
+    border-color: #ef4444;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.5);
+}
+
+.cell-piece-player.is-active-turn {
+    box-shadow: 0 0 8px #d4af37;
+    transform: scale(1.3);
+    border: 2px solid #ffffff;
+    filter: brightness(1.3) saturate(1.2);
+    animation: active-player-pulse 1.5s ease-in-out infinite alternate;
+    z-index: 3;
+    transition: all 0.3s ease;
+}
+
+.cell-piece-player.is-active-turn.is-warning {
+    box-shadow: 0 0 12px #ef4444, 0 0 4px #ef4444;
+    border-color: #ef4444;
+    animation: ring-warning-pulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes ring-warning-pulse {
+    0% { opacity: 1; filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.7)); }
+    100% { opacity: 0.82; filter: drop-shadow(0 0 9px rgba(239, 68, 68, 1)); }
+}
+
+
+.cell-piece-player.is-dimmed {
+    opacity: 0.45;
+    filter: grayscale(50%) brightness(0.6);
+    transform: scale(0.9);
+    transition: all 0.35s ease;
+}
+
+@keyframes active-player-pulse {
+    0% { transform: scale(1.2); box-shadow: 0 0 6px #d4af37, 0 0 2px #ffffff; }
+    100% { transform: scale(1.4); box-shadow: 0 0 14px #d4af37, 0 0 5px #ffffff; }
 }

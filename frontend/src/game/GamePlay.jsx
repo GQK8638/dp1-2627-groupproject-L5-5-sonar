@@ -29,6 +29,8 @@ export default function GamePlay() {
     const [gameState, setGameState] = useState(null);
     const [error, setError] = useState('');
     const [rolling, setRolling] = useState(false);
+    const [finishingTurn, setFinishingTurn] = useState(false);
+    const [secondsLeft, setSecondsLeft] = useState(null);
 
     const fetchGameState = useCallback(async () => {
         try {
@@ -66,6 +68,48 @@ export default function GamePlay() {
             setRolling(false);
         }
     };
+
+    const finishCurrentTurn = async () => {
+        if (!gameState?.activeTurn?.id) return;
+        try {
+            setFinishingTurn(true);
+            setError('');
+            await api.post(`/turns/${gameState.activeTurn.id}/finish`);
+            await fetchGameState();
+        } catch (finishError) {
+            setError(getErrorMessage(finishError, 'No se ha podido finalizar el turno.'));
+        } finally {
+            setFinishingTurn(false);
+        }
+    };
+
+    useEffect(() => {
+        const expiresAt = gameState?.activeTurn?.expiresAt;
+        if (!expiresAt || gameState?.activeTurn?.status !== 'ACTIVE') {
+            setSecondsLeft(null);
+            return;
+        }
+
+        const calculateRemaining = () => {
+            const expiryMs = new Date(expiresAt).getTime();
+            const diff = Math.max(0, Math.ceil((expiryMs - Date.now()) / 1000));
+            return diff;
+        };
+
+        setSecondsLeft(calculateRemaining());
+
+        const timerId = window.setInterval(() => {
+            const remaining = calculateRemaining();
+            setSecondsLeft(remaining);
+            if (remaining === 0) {
+                fetchGameState();
+            }
+        }, 1000);
+
+        return () => {
+            window.clearInterval(timerId);
+        };
+    }, [gameState?.activeTurn?.id, gameState?.activeTurn?.expiresAt, gameState?.activeTurn?.status, fetchGameState]);
 
     useEffect(() => {
         fetchGameState();
@@ -119,9 +163,18 @@ export default function GamePlay() {
                     </span>
                 </div>
 
-                <div className="gameplay-turn-badge">
+                <div className={`gameplay-turn-badge ${isMyTurn ? 'gameplay-turn-active' : ''}`}>
                     {activePlayer ? (
-                        null
+                        <>
+                            <span>
+                                Turno #{gameState.activeTurn?.turnNumber}: <strong>{activePlayer.user?.username}</strong> ({CHARACTER_NAMES[activePlayer.character] || activePlayer.character}){isMyTurn ? ' (Tú)' : ''}
+                            </span>
+                            {secondsLeft !== null && (
+                                <span className={`gameplay-timer-badge ${secondsLeft <= 10 ? 'is-warning' : ''}`} title="Tiempo restante del turno">
+                                    <strong>{secondsLeft}s</strong>
+                                </span>
+                            )}
+                        </>
                     ) : (
                         <span>Ronda inicial: tirada de dados</span>
                     )}
@@ -144,6 +197,7 @@ export default function GamePlay() {
                         currentUsername={username}
                         onInitialRoll={rollInitialDice}
                         isRollingInitial={rolling}
+                        secondsLeft={secondsLeft}
                     />
                 </section>
 
@@ -166,12 +220,27 @@ export default function GamePlay() {
                         </>
                     ) : (
                         <>
-                            <strong>{isMyTurn ? 'Es tu turno' : `Turno de ${activePlayer?.user?.username || '...'}`}</strong>
+                            <div className="gameplay-turn-header">
+                                <strong>{isMyTurn ? '¡Es tu turno!' : `Turno de ${activePlayer?.user?.username || '...'}`}</strong>
+                                {secondsLeft !== null && (
+                                    <div className={`gameplay-countdown-display ${secondsLeft <= 10 ? 'is-warning' : ''}`} role="timer" aria-live="polite">
+                                        <span className="gameplay-countdown-icon">⏱️</span>
+                                        <span className="gameplay-countdown-text">
+                                            Tiempo restante: <strong>{secondsLeft}s</strong>
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
                             <button className="gameplay-roll-button" onClick={rollTurnDice} disabled={!isMyTurn || rolling || gameState.activeTurn?.diceResult != null}>
-                                {rolling ? 'Lanzando...' : gameState.activeTurn?.diceResult != null ? `Resultado: ${gameState.activeTurn.diceResult}` : 'Lanzar dados'}
+                                {rolling ? 'Lanzando...' : gameState.activeTurn?.diceResult != null ? `Resultado: ${gameState.activeTurn.diceResult}` : '🎲 Lanzar dados'}
                             </button>
+                            {isMyTurn && gameState.activeTurn?.diceResult != null && (
+                                <button className="gameplay-finish-turn-button" onClick={finishCurrentTurn} disabled={finishingTurn}>
+                                    {finishingTurn ? 'Finalizando...' : 'Finalizar turno'}
+                                </button>
+                            )}
                             {isMyTurn && !rolling && gameState.activeTurn?.diceResult == null && (
-                                <span className="gameplay-roll-hint">Pulsa para tirar los dados</span>
+                                <span className="gameplay-roll-hint">Pulsa para tirar los dados antes de que se agote el tiempo.</span>
                             )}
                         </>
                     )}
@@ -188,12 +257,13 @@ export default function GamePlay() {
                             {players.map((player) => {
                                 const character = String(player.character ?? '').toUpperCase();
                                 const isCurrentTurn = activePlayer?.id === player.id;
+                                const isInactiveTurn = Boolean(activePlayer?.id) && !isCurrentTurn;
                                 const isMe = player.user?.username === username;
 
                                 return (
                                     <div
                                         key={player.id}
-                                        className={`gameplay-player-item ${isCurrentTurn ? 'is-current-turn' : ''} ${isMe ? 'is-me' : ''}`}
+                                        className={`gameplay-player-item ${isCurrentTurn ? 'is-current-turn' : ''} ${isInactiveTurn ? 'is-inactive-turn' : ''} ${isMe ? 'is-me' : ''}`}
                                     >
                                         <div
                                             className={`gameplay-player-token ${CHARACTER_CLASSES[character] ?? ''}`}

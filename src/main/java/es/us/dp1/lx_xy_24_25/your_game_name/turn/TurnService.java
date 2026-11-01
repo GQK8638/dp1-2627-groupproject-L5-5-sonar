@@ -193,7 +193,8 @@ public class TurnService {
 			return current;
 		}
 		int currentIndex = players.indexOf(current.getPlayer());
-		Player next = players.get((currentIndex + 1) % players.size());
+		int nextIndex = currentIndex >= 0 ? (currentIndex + 1) % players.size() : 0;
+		Player next = players.get(nextIndex);
 		return createTurn(current.getGame(), next, current.getTurnNumber() + 1);
 	}
 

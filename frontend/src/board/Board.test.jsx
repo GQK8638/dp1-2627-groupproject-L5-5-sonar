@@ -295,4 +295,50 @@ describe('Board Component', () => {
         expect(document.querySelector('.player-slot-three')).toBeNull();
         expect(document.querySelector('.player-slot-six')).toBeNull();
     });
+
+    test('renders turn countdown timer on active player slot', () => {
+        render(
+            <Board
+                players={[
+                    { id: 1, character: 'AMAPOLA', user: { username: 'P1' } },
+                    { id: 2, character: 'RUBIO', user: { username: 'P2' } },
+                ]}
+                activeTurn={{
+                    id: 10,
+                    turnNumber: 1,
+                    player: { id: 1, character: 'AMAPOLA', user: { username: 'P1' } },
+                }}
+                secondsLeft={45}
+            />
+        );
+
+        expect(screen.getByText('⏱️ 45s')).toBeInTheDocument();
+        expect(document.querySelector('.player-slot-timer')).toBeInTheDocument();
+        const ringSvg = document.querySelector('.player-avatar-ring-svg');
+        expect(ringSvg).toBeInTheDocument();
+        expect(ringSvg).not.toHaveClass('is-warning');
+    });
+
+    test('turns avatar timer ring red with warning class when less than 10 seconds remain', () => {
+        render(
+            <Board
+                players={[
+                    { id: 1, character: 'AMAPOLA', user: { username: 'P1' } },
+                    { id: 2, character: 'RUBIO', user: { username: 'P2' } },
+                ]}
+                activeTurn={{
+                    id: 10,
+                    turnNumber: 1,
+                    player: { id: 1, character: 'AMAPOLA', user: { username: 'P1' } },
+                }}
+                secondsLeft={8}
+            />
+        );
+
+        const ringSvg = document.querySelector('.player-avatar-ring-svg');
+        expect(ringSvg).toBeInTheDocument();
+        expect(ringSvg).toHaveClass('is-warning');
+        expect(document.querySelector('.player-slot-placeholder.is-active')).toHaveClass('is-warning');
+        expect(document.querySelector('.player-slot-two')).toHaveClass('is-dimmed');
+    });
 });
