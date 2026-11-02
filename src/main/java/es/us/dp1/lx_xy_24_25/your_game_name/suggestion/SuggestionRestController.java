@@ -1,0 +1,39 @@
+package es.us.dp1.lx_xy_24_25.your_game_name.suggestion;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/v1/games")
+@SecurityRequirement(name = "bearerAuth")
+public class SuggestionRestController {
+
+	private final SuggestionService suggestionService;
+
+	public SuggestionRestController(SuggestionService suggestionService) {
+		this.suggestionService = suggestionService;
+	}
+
+	@PostMapping("/{code}/suggestions")
+	public ResponseEntity<SuggestionResponse> suggest(
+			@PathVariable String code,
+			@RequestBody @Valid SuggestionRequest request) {
+		return ResponseEntity.ok(suggestionService.suggest(code, request));
+	}
+
+	@GetMapping("/{code}/suggestions/current")
+	public ResponseEntity<SuggestionResponse> getCurrentSuggestion(@PathVariable String code) {
+		return suggestionService.getCurrentSuggestion(code)
+				.map(ResponseEntity::ok)
+				.orElseGet(() -> ResponseEntity.noContent().build());
+	}
+}
+

@@ -14,6 +14,8 @@ public interface PlayerRepository extends CrudRepository<Player, Integer> {
 
 	boolean existsByGameAndCharacter(Game game, CharacterType character);
 
+	Optional<Player> findByGameAndCharacter(Game game, CharacterType character);
+
 	List<Player> findByGameOrderByIdAsc(Game game);
 
 }
