@@ -3,6 +3,7 @@ import {
     CHARACTER_IMAGES,
     getCardDisplayName,
     getCardImage,
+    getBonusCardInfo,
     ROOM_IMAGES,
     WEAPON_IMAGES,
 } from './gameConstants';
@@ -25,5 +26,13 @@ describe('getCardImage', () => {
         expect(getCardImage({ character: 'amapola' })).toBe('/images/personajes/Amapola.png');
         expect(getCardImage({ cardType: 'BONUS' })).toBeUndefined();
         expect(getCardImage(null)).toBeUndefined();
+    });
+
+    test('describes stored bonus cards for the player hand', () => {
+        expect(getBonusCardInfo({ effect: 'EXTRA_DICE_6' })).toMatchObject({
+            name: 'Suma 6',
+            image: '/images/cartasbonus/suma6.png',
+        });
+        expect(getBonusCardInfo({ effect: 'SKIP_REFUTATION' }).description).toContain('refutación');
     });
 });

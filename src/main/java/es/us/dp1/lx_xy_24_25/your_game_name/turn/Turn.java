@@ -52,6 +52,12 @@ public class Turn extends BaseEntity {
 	@Column(name = "has_moved", nullable = false)
 	private boolean hasMoved = false;
 
+	@Column(name = "movement_bonus", nullable = false)
+	private int movementBonus;
+
+	@Column(name = "extra_turn", nullable = false)
+	private boolean extraTurn;
+
 	@NotNull
 	@Column(name = "started_at", nullable = false)
 	private Instant startedAt;

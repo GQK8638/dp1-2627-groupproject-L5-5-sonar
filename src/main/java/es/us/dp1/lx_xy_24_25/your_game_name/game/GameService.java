@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.CardService;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.AccessDeniedException;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.ResourceNotFoundException;
@@ -180,11 +181,15 @@ public class GameService {
 				? cardService.getHandForPlayer(currentPlayer)
 				: List.of();
 
+		List<BonusCard> myBonusCards = game.getStatus() == GameStatus.STARTED
+				? cardService.getBonusHandForPlayer(currentPlayer)
+				: List.of();
+
 		List<GameCard> faceUpCards = game.getStatus() == GameStatus.STARTED
 				? cardService.getFaceUpCards(game)
 				: List.of();
 
-		return GameStateResponse.from(game, activeTurn, weaponTokens, myHand, faceUpCards);
+		return GameStateResponse.from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards);
 	}
 
 	@Transactional

@@ -435,6 +435,57 @@
     font-weight: 600;
 }
 
+.gameplay-bonus-card {
+    max-width: 220px;
+    border-color: rgba(212, 175, 55, 0.55);
+}
+
+.gameplay-bonus-card.is-usable {
+    box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.35);
+}
+
+.gameplay-bonus-card.is-unavailable {
+    opacity: 0.62;
+}
+
+.gameplay-bonus-card p,
+.gameplay-bonus-status {
+    margin: 0;
+    color: #b8bdc7;
+    font-size: 0.78rem;
+    line-height: 1.4;
+}
+
+.gameplay-bonus-card select {
+    width: 100%;
+    padding: 0.45rem;
+    border: 1px solid #555;
+    border-radius: 4px;
+    background: #171717;
+    color: #eee;
+}
+
+.gameplay-bonus-use-button {
+    padding: 0.5rem 0.65rem;
+    border: 1px solid #d4af37;
+    border-radius: 5px;
+    background: rgba(212, 175, 55, 0.15);
+    color: #f5d875;
+    cursor: pointer;
+}
+
+.gameplay-bonus-use-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.bonus-card-event-image {
+    width: min(100%, 220px);
+    max-height: 220px;
+    margin: 0 auto 1rem;
+    object-fit: contain;
+}
+
 .gameplay-face-up-section {
     border-top: 1px solid #2e2e2e;
     padding-top: 1rem;

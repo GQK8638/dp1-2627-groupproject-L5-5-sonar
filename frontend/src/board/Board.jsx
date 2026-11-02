@@ -22,6 +22,7 @@ export default function Board({
     cellTypes = {},
     cellTextures = CELL_TEXTURES,
     onCellClick,
+    reachableBoxIds = [],
     selectedCellId,
     activeTurn,
     initialShowIds = false,
@@ -61,10 +62,8 @@ export default function Board({
                 const sequentialId = y * cols + x + 1;
                 const id = existing?.id ?? sequentialId;
 
-                const type = existing?.type || cellTypes[id] || cellTypes[`${x},${y}`] || null;
-                const room = existing?.room || null;
-
-                const group = room || getGroupNameByCellId(sequentialId);
+                const type = cellTypes[id] || cellTypes[`${x},${y}`] || null;
+                const group = getGroupNameByCellId(sequentialId);
 
                 const texture =
                     existing?.texture ||
@@ -81,7 +80,7 @@ export default function Board({
                     row: y,
                     col: x,
                     type,
-                    room,
+                    boxType: existing?.type || null,
                     group,
                     texture,
                 });
@@ -91,6 +90,7 @@ export default function Board({
     }, [cols, rows, boxes, cellTypes, cellTextures]);
 
     const activeSelectedId = selectedCellId ?? selectedCell?.id;
+    const reachableBoxIdSet = useMemo(() => new Set(reachableBoxIds), [reachableBoxIds]);
 
     const positionPlayerMap = useMemo(() => {
         const map = {};
@@ -288,6 +288,7 @@ export default function Board({
                         >
                             {gridCells.map((cell) => {
                                 const isSelected = activeSelectedId === cell.id;
+                                const isReachable = reachableBoxIdSet.has(cell.id);
                                 const isGroupHovered = Boolean(hoveredGroup && cell.group && hoveredGroup === cell.group);
                                 const playersOnCell = players.filter((player) =>
                                 (player.currentBox?.x != null && player.currentBox?.y != null ? (player.currentBox.x === cell.x && player.currentBox.y === cell.y) : (player.currentBox?.id != null && player.currentBox.id === cell.id)));
@@ -311,15 +312,15 @@ export default function Board({
                                 data-type={cell.type || 'EMPTY'}
                                 data-group={cell.group || ''}
                                 type="button"
-                                className={`board-cell ${typeClass} ${isSelected ? 'selected' : ''} ${isGroupHovered ? 'group-hovered' : ''} ${cell.texture ? 'has-texture' : ''} ${playersOnCell.length > 0 ? 'has-players' : ''} ${playersOnCell.some((p) => p.id === activeTurn?.player?.id) ? 'has-active-player' : ''}`}
+                                className={`board-cell ${typeClass} ${isSelected ? 'selected' : ''} ${isReachable ? 'is-reachable' : ''} ${isGroupHovered ? 'group-hovered' : ''} ${cell.texture ? 'has-texture' : ''} ${playersOnCell.length > 0 ? 'has-players' : ''} ${playersOnCell.some((p) => p.id === activeTurn?.player?.id) ? 'has-active-player' : ''}`}
                                 style={cellStyle}
                                 onClick={() => handleCellClick(cell)}
                                 onMouseEnter={() => {
                                     if (cell.group) setHoveredGroup(cell.group);
                                 }}
                                 onMouseLeave={() => setHoveredGroup(null)}
-                                title={`Casilla #${cell.id} (x: ${cell.x}, y: ${cell.y})${cell.group ? ` [Sala: ${cell.group}]` : ''}`}
-                                aria-label={`Casilla ${cell.id}, columna ${cell.x}, fila ${cell.y}`}
+                                title={`Casilla #${cell.id} (x: ${cell.x}, y: ${cell.y})${cell.group ? ` [Sala: ${cell.group}]` : ''}${isReachable ? ' · Destino alcanzable' : ''}`}
+                                aria-label={`Casilla ${cell.id}, columna ${cell.x}, fila ${cell.y}${isReachable ? ', destino alcanzable' : ''}`}
                             >
                                 {showIds && <span className="cell-id-label">{cell.displayId}</span>}
                                 {(playersOnCell.length > 0 || weaponsOnCell.length > 0) && (

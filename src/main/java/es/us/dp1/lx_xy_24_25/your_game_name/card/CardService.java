@@ -3,6 +3,7 @@ package es.us.dp1.lx_xy_24_25.your_game_name.card;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -177,6 +178,50 @@ public class CardService {
 	@Transactional(readOnly = true)
 	public List<GameCard> getHandForPlayer(Player player) {
 		return gameCardRepository.findByOwner(player);
+	}
+
+	@Transactional(readOnly = true)
+	public List<BonusCard> getBonusHandForPlayer(Player player) {
+		return bonusCardRepository.findByHolderAndUsedFalse(player);
+	}
+
+	@Transactional
+	public BonusCard drawBonusCard(Game game, Player player) {
+		BonusDeck deck = bonusDeckRepository.findByGame(game).orElse(null);
+		if (deck == null) {
+			return null;
+		}
+
+		Optional<BonusCard> nextCard = bonusCardRepository
+				.findByDeckAndHolderIsNullAndUsedFalseOrderByDeckOrderAsc(deck).stream().findFirst();
+		if (nextCard.isEmpty()) {
+			return null;
+		}
+
+		BonusCard card = nextCard.get();
+		if (card.isImmediate()) {
+			card.setUsed(true);
+		} else {
+			card.setHolder(player);
+		}
+		return bonusCardRepository.save(card);
+	}
+
+	@Transactional(readOnly = true)
+	public BonusCard findBonusCardForPlayer(Integer cardId, Player player) {
+		BonusCard card = bonusCardRepository.findById(cardId)
+				.orElseThrow(() -> new IllegalArgumentException("La carta bonus no existe"));
+		if (card.isUsed() || card.getHolder() == null || !card.getHolder().getId().equals(player.getId())) {
+			throw new IllegalArgumentException("La carta bonus no pertenece a tu mano");
+		}
+		return card;
+	}
+
+	@Transactional
+	public void discardBonusCard(BonusCard card) {
+		card.setHolder(null);
+		card.setUsed(true);
+		bonusCardRepository.save(card);
 	}
 
 	@Transactional(readOnly = true)

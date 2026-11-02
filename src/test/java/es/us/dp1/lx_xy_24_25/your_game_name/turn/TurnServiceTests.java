@@ -20,6 +20,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.GameService;
+import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardService;
+import es.us.dp1.lx_xy_24_25.your_game_name.board.BoxType;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardEffect;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardRepository;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusDeckRepository;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.PlayerRepository;
@@ -45,6 +51,15 @@ class TurnServiceTests {
 
     @Autowired
     private TurnRepository turnRepository;
+
+    @Autowired
+    private BonusCardRepository bonusCardRepository;
+
+    @Autowired
+    private BonusDeckRepository bonusDeckRepository;
+
+    @Autowired
+    private BoardService boardService;
 
     private void asUser(String username) {
         var auth = new UsernamePasswordAuthenticationToken(
@@ -197,5 +212,72 @@ class TurnServiceTests {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> turnService.roll(activeTurn.getId()));
         assertTrue(exception.getMessage().contains("terminado"));
+    }
+
+    @Test
+    @Transactional
+    void shouldApplyAndConsumeExtraDiceBonusCard() {
+        Game game = createAndStartGame("BonusDadoExtra");
+        asUser("player1");
+        turnService.initialRoll(game.getCode());
+        asUser("player2");
+        turnService.initialRoll(game.getCode());
+        asUser("player3");
+        turnService.initialRoll(game.getCode());
+
+        Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        asUser(turn.getPlayer().getUser().getUsername());
+        var deck = bonusDeckRepository.findByGame(game).orElseThrow();
+        BonusCard card = new BonusCard(BonusCardEffect.EXTRA_DICE_6, false, 99);
+        card.setDeck(deck);
+        card.setHolder(turn.getPlayer());
+        card = bonusCardRepository.save(card);
+
+        turnService.useBonusCard(turn.getId(), card.getId(), null);
+        Turn rolled = turnService.roll(turn.getId());
+
+        assertTrue(rolled.getDiceResult() >= 8 && rolled.getDiceResult() <= 18);
+        BonusCard consumed = bonusCardRepository.findById(card.getId()).orElseThrow();
+        assertTrue(consumed.isUsed());
+        assertTrue(consumed.getHolder() == null);
+    }
+
+    @Test
+    @Transactional
+    void shouldDrawBonusCardWhenMovingToBonusBox() {
+        Game game = createAndStartGame("MovimientoCasillaBonus");
+        asUser("player1");
+        turnService.initialRoll(game.getCode());
+        asUser("player2");
+        turnService.initialRoll(game.getCode());
+        asUser("player3");
+        turnService.initialRoll(game.getCode());
+
+        Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        asUser(turn.getPlayer().getUser().getUsername());
+        var deck = bonusDeckRepository.findByGame(game).orElseThrow();
+        BonusCard nextCard = bonusCardRepository
+                .findByDeckAndHolderIsNullAndUsedFalseOrderByDeckOrderAsc(deck).get(0);
+        nextCard.setEffect(BonusCardEffect.EXTRA_TURN);
+        nextCard.setImmediate(true);
+        bonusCardRepository.save(nextCard);
+        var bonusBox = boardService.getReachableBoxes(turn.getPlayer(), 12).stream()
+                .filter(box -> box.getType() == BoxType.BONUS)
+                .findFirst()
+                .orElseThrow();
+        turn.setDiceResult(12);
+        turnRepository.save(turn);
+
+        TurnActionResponse result = turnService.move(turn.getId(), bonusBox.getId());
+
+        assertNotNull(result.drawnBonusCard());
+        assertNotNull(result.drawnBonusCard().effect());
+        assertEquals(BonusCardEffect.EXTRA_TURN, result.drawnBonusCard().effect());
+        assertTrue(turnRepository.findById(turn.getId()).orElseThrow().isExtraTurn());
+
+        Turn nextTurn = turnService.finishTurn(turn.getId());
+        assertEquals(turn.getPlayer().getId(), nextTurn.getPlayer().getId());
     }
 }

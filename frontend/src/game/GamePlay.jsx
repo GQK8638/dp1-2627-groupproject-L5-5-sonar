@@ -14,6 +14,9 @@ import {
     getCardDisplayName,
     getCardTypeName,
     getCardClass,
+    ROOM_NAMES,
+    BONUS_CARD_INFO,
+    getBonusCardInfo,
 } from './gameConstants';
 
 const getErrorMessage = (error, fallback) =>
@@ -34,6 +37,10 @@ export default function GamePlay() {
     const [secondsLeft, setSecondsLeft] = useState(null);
     const [notebookOpen, setNotebookOpen] = useState(false);
     const [solutionNoticeOpen, setSolutionNoticeOpen] = useState(false);
+    const [reachableBoxes, setReachableBoxes] = useState([]);
+    const [bonusCardEvent, setBonusCardEvent] = useState(null);
+    const [usingBonusCardId, setUsingBonusCardId] = useState(null);
+    const [selectedTeleportRoom, setSelectedTeleportRoom] = useState('');
     const hasShownSolutionNotice = useRef(false);
 
     const fetchGameState = useCallback(async () => {
@@ -128,6 +135,78 @@ export default function GamePlay() {
         };
     }, [fetchGameState]);
 
+    useEffect(() => {
+        const turn = gameState?.activeTurn;
+        const isCurrentPlayersTurn = turn?.player?.user?.username === username;
+        if (!isCurrentPlayersTurn || turn?.diceResult == null || turn?.hasMoved) {
+            setReachableBoxes([]);
+            return undefined;
+        }
+
+        let cancelled = false;
+        api.get(`/turns/${turn.id}/reachable-boxes`)
+            .then((response) => {
+                if (!cancelled) setReachableBoxes(response.data || []);
+            })
+            .catch((fetchError) => {
+                if (!cancelled) {
+                    setError(getErrorMessage(fetchError, 'No se pudieron cargar las casillas alcanzables.'));
+                }
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [
+        gameState?.activeTurn?.id,
+        gameState?.activeTurn?.diceResult,
+        gameState?.activeTurn?.hasMoved,
+        gameState?.activeTurn?.player?.user?.username,
+        username,
+    ]);
+
+    const moveToCell = async (cell) => {
+        if (!gameState?.activeTurn?.id || !reachableBoxes.some((box) => box.id === cell.id)) return;
+        try {
+            setError('');
+            const response = await api.post(`/turns/${gameState.activeTurn.id}/move`, null, {
+                params: { boxId: cell.id },
+            });
+            if (response.data?.drawnBonusCard) {
+                setBonusCardEvent(response.data.drawnBonusCard);
+            }
+            setReachableBoxes([]);
+            await fetchGameState();
+        } catch (moveError) {
+            setError(getErrorMessage(moveError, 'No se ha podido confirmar el movimiento.'));
+        }
+    };
+
+    const useBonusCard = async (card) => {
+        if (!gameState?.activeTurn?.id) return;
+        if (card.effect === 'TELEPORT_ANY_ROOM' && !selectedTeleportRoom) {
+            setError('Elige una habitación para usar esta carta.');
+            return;
+        }
+
+        try {
+            setUsingBonusCardId(card.id);
+            setError('');
+            const response = await api.post(
+                `/turns/${gameState.activeTurn.id}/bonus-cards/${card.id}/use`,
+                null,
+                card.effect === 'TELEPORT_ANY_ROOM' ? { params: { room: selectedTeleportRoom } } : undefined,
+            );
+            setBonusCardEvent(response.data);
+            setSelectedTeleportRoom('');
+            await fetchGameState();
+        } catch (useError) {
+            setError(getErrorMessage(useError, 'No se ha podido usar la carta bonus.'));
+        } finally {
+            setUsingBonusCardId(null);
+        }
+    };
+
     if (error && !gameState) {
         return (
             <main className="gameplay-page gameplay-error-container">
@@ -159,10 +238,36 @@ export default function GamePlay() {
     const canRollInitial = isInitialRoll && myPlayer && myPlayer.initialDiceResult == null;
     const isMyTurn = activePlayer?.user?.username === username;
     const myHand = gameState.myHand || [];
+    const myBonusCards = gameState.myBonusCards || [];
     const faceUpCards = gameState.faceUpCards || [];
+    const allCardCount = myHand.length + myBonusCards.length;
 
     return (
         <div className="gameplay-page">
+            {bonusCardEvent && (
+                <div className="solution-notice-backdrop" role="presentation">
+                    <section className="solution-notice bonus-card-notice" role="dialog" aria-modal="true" aria-labelledby="bonus-card-title">
+                        <p className="solution-notice-eyebrow">CARTA DE PISTA</p>
+                        <h2 id="bonus-card-title">{getBonusCardInfo(bonusCardEvent).name}</h2>
+                        {BONUS_CARD_INFO[bonusCardEvent.effect]?.image && (
+                            <img
+                                className="bonus-card-event-image"
+                                src={BONUS_CARD_INFO[bonusCardEvent.effect].image}
+                                alt=""
+                            />
+                        )}
+                        <p>{getBonusCardInfo(bonusCardEvent).description}</p>
+                        <p className="solution-notice-deal">
+                            {bonusCardEvent.immediate
+                                ? 'El efecto se ha aplicado inmediatamente y la carta se ha descartado.'
+                                : 'La carta se ha añadido a tu mano.'}
+                        </p>
+                        <button className="gameplay-roll-button" onClick={() => setBonusCardEvent(null)}>
+                            Continuar
+                        </button>
+                    </section>
+                </div>
+            )}
             {solutionNoticeOpen && gameState.solutionSaved && (
                 <div className="solution-notice-backdrop" role="presentation">
                     <section className="solution-notice" role="dialog" aria-modal="true" aria-labelledby="solution-notice-title">
@@ -218,9 +323,11 @@ export default function GamePlay() {
                         players={gameState.players || []}
                         weapons={gameState.weaponTokens || []}
                         activeTurn={gameState.activeTurn}
-                        cols={gameState.board?.width || 21}
-                        rows={gameState.board?.height || 19}
+                        cols={21}
+                        rows={19}
                         currentUsername={username}
+                        onCellClick={moveToCell}
+                        reachableBoxIds={reachableBoxes.map((box) => box.id)}
                         onNotebookOpen={() => setNotebookOpen(true)}
                         onInitialRoll={rollInitialDice}
                         isRollingInitial={rolling}
@@ -266,10 +373,15 @@ export default function GamePlay() {
                                     </div>
                                 )}
                             </div>
-                            <button className="gameplay-roll-button" onClick={rollTurnDice} disabled={!isMyTurn || rolling || gameState.activeTurn?.diceResult != null}>
+                            <button className="gameplay-roll-button" onClick={rollTurnDice} disabled={!isMyTurn || rolling || gameState.activeTurn?.diceResult != null || gameState.activeTurn?.hasMoved}>
                                 {rolling ? 'Lanzando...' : gameState.activeTurn?.diceResult != null ? `Resultado: ${gameState.activeTurn.diceResult}` : '🎲 Lanzar dados'}
                             </button>
                             {isMyTurn && gameState.activeTurn?.diceResult != null && (
+                                !gameState.activeTurn?.hasMoved && reachableBoxes.length > 0 && (
+                                    <span className="gameplay-roll-hint">Selecciona una casilla iluminada para confirmar tu movimiento.</span>
+                                )
+                            )}
+                            {isMyTurn && (gameState.activeTurn?.diceResult != null || gameState.activeTurn?.hasMoved) && (
                                 <button className="gameplay-finish-turn-button" onClick={finishCurrentTurn} disabled={finishingTurn}>
                                     {finishingTurn ? 'Finalizando...' : 'Finalizar turno'}
                                 </button>
@@ -323,11 +435,11 @@ export default function GamePlay() {
                     <article className="gameplay-panel-card">
                         <h2>
                             <span>Mi Mano</span>
-                            <span className="gameplay-panel-badge">{myHand.length} cartas</span>
+                            <span className="gameplay-panel-badge">{allCardCount} cartas</span>
                         </h2>
                         <div className="gameplay-cards-container">
                             {myHand.length === 0 ? (
-                                <p className="gameplay-empty-cards">No tienes cartas asignadas.</p>
+                                myBonusCards.length === 0 && <p className="gameplay-empty-cards">No tienes cartas asignadas.</p>
                             ) : (
                                 <div className="gameplay-cards-grid">
                                     {myHand.map((card) => (
@@ -345,6 +457,58 @@ export default function GamePlay() {
                                             )}
                                         </div>
                                     ))}
+                                </div>
+                            )}
+
+                            {myBonusCards.length > 0 && (
+                                <div className="gameplay-cards-grid">
+                                    {myBonusCards.map((card) => {
+                                        const info = getBonusCardInfo(card);
+                                        const canUseNow = isMyTurn
+                                            && gameState.activeTurn?.diceResult == null
+                                            && !gameState.activeTurn?.hasMoved
+                                            && ['EXTRA_DICE_6', 'TELEPORT_ANY_ROOM'].includes(card.effect);
+
+                                        return (
+                                            <article
+                                                key={`bonus-${card.id}`}
+                                                className={`gameplay-card-item gameplay-bonus-card ${canUseNow ? 'is-usable' : 'is-unavailable'}`}
+                                            >
+                                                <span className="gameplay-card-type-tag">Carta bonus</span>
+                                                {info.image && <img className="gameplay-card-image" src={info.image} alt="" />}
+                                                <strong className="gameplay-card-name">{info.name}</strong>
+                                                <p>{info.description}</p>
+                                                {card.effect === 'TELEPORT_ANY_ROOM' && (
+                                                    <select
+                                                        aria-label="Habitación de destino"
+                                                        value={selectedTeleportRoom}
+                                                        onChange={(event) => setSelectedTeleportRoom(event.target.value)}
+                                                        disabled={!canUseNow}
+                                                    >
+                                                        <option value="">Elige habitación</option>
+                                                        {Object.entries(ROOM_NAMES)
+                                                            .filter(([room]) => room !== 'CENTER')
+                                                            .map(([room, name]) => <option key={room} value={room}>{name}</option>)}
+                                                    </select>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    className="gameplay-bonus-use-button"
+                                                    disabled={!canUseNow || usingBonusCardId === card.id}
+                                                    onClick={() => useBonusCard(card)}
+                                                >
+                                                    {usingBonusCardId === card.id ? 'Usando...' : 'Usar carta'}
+                                                </button>
+                                                {!canUseNow && (
+                                                    <span className="gameplay-bonus-status">
+                                                        {card.effect === 'SKIP_REFUTATION'
+                                                            ? 'Disponible durante una refutación.'
+                                                            : 'Disponible al inicio de tu turno, antes de tirar.'}
+                                                    </span>
+                                                )}
+                                            </article>
+                                        );
+                                    })}
                                 </div>
                             )}
 
