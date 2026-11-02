@@ -226,6 +226,24 @@ public class BoardService {
 		return destBox;
 	}
 
+	@Transactional
+	public Box teleportPlayerToRoom(Player player, RoomType room) {
+		if (room == null || !room.isCardRoom()) {
+			throw new IllegalArgumentException("Debes elegir una habitación válida");
+		}
+		Board board = player.getGame().getBoard();
+		if (board == null) {
+			throw new IllegalArgumentException("La partida no tiene tablero");
+		}
+
+		Coord center = BoardLayout.roomCenter(room);
+		Box destination = findBox(board, center.x(), center.y());
+		player.setCurrentBox(destination);
+		player.setLastSuggestionRoom(room);
+		playerRepository.save(player);
+		return destination;
+	}
+
 	private Box[][] buildGrid(Board board) {
 		Set<String> doorKeys = toKeySet(BoardLayout.DOORS);
 		Set<String> bonusKeys = toKeySet(BoardLayout.BONUS_CELLS);

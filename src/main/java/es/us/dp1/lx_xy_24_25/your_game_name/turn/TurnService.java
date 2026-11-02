@@ -13,6 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.Box;
+import es.us.dp1.lx_xy_24_25.your_game_name.board.RoomType;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardEffect;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardResponse;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.CardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.AccessDeniedException;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.ResourceNotFoundException;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
@@ -33,6 +38,7 @@ public class TurnService {
 	private final GameRepository gameRepository;
 	private final UserService userService;
 	private final BoardService boardService;
+	private final CardService cardService;
 	private final Random random = new Random();
 
 	public TurnService(
@@ -40,12 +46,14 @@ public class TurnService {
 			PlayerRepository playerRepository,
 			GameRepository gameRepository,
 			UserService userService,
-			BoardService boardService) {
+			BoardService boardService,
+			CardService cardService) {
 		this.turnRepository = turnRepository;
 		this.playerRepository = playerRepository;
 		this.gameRepository = gameRepository;
 		this.userService = userService;
 		this.boardService = boardService;
+		this.cardService = cardService;
 	}
 
 	@Transactional
@@ -94,10 +102,13 @@ public class TurnService {
 		if (turn.getDiceResult() != null) {
 			throw new IllegalArgumentException("Ya has tirado los dados en este turno");
 		}
+		if (turn.isHasMoved()) {
+			throw new IllegalArgumentException("Ya te has movido en este turno");
+		}
 		int[] dice = rollDice();
 		turn.setDiceOne(dice[0]);
 		turn.setDiceTwo(dice[1]);
-		turn.setDiceResult(dice[0] + dice[1]);
+		turn.setDiceResult(dice[0] + dice[1] + turn.getMovementBonus());
 		return turnRepository.save(turn);
 	}
 
@@ -115,7 +126,7 @@ public class TurnService {
 	}
 
 	@Transactional
-	public Turn move(Integer turnId, Integer targetBoxId) {
+	public TurnActionResponse move(Integer turnId, Integer targetBoxId) {
 		Turn turn = findTurn(turnId);
 		validateAction(turn);
 		if (turn.getDiceResult() == null) {
@@ -124,9 +135,46 @@ public class TurnService {
 		if (turn.isHasMoved()) {
 			throw new IllegalArgumentException("Ya te has movido en este turno");
 		}
-		boardService.movePlayer(turn.getPlayer(), targetBoxId, turn.getDiceResult());
+		Box destination = boardService.movePlayer(turn.getPlayer(), targetBoxId, turn.getDiceResult());
 		turn.setHasMoved(true);
-		return turnRepository.save(turn);
+		BonusCard drawnCard = destination.getType() == es.us.dp1.lx_xy_24_25.your_game_name.board.BoxType.BONUS
+				? cardService.drawBonusCard(turn.getGame(), turn.getPlayer())
+				: null;
+		if (drawnCard != null && drawnCard.getEffect() == BonusCardEffect.EXTRA_TURN) {
+			turn.setExtraTurn(true);
+		}
+		Turn savedTurn = turnRepository.save(turn);
+		return new TurnActionResponse(savedTurn, BonusCardResponse.from(drawnCard));
+	}
+
+	@Transactional
+	public BonusCardResponse useBonusCard(Integer turnId, Integer cardId, RoomType room) {
+		Turn turn = findTurn(turnId);
+		validateAction(turn);
+		BonusCard card = cardService.findBonusCardForPlayer(cardId, turn.getPlayer());
+
+		switch (card.getEffect()) {
+			case EXTRA_DICE_6 -> {
+				if (turn.isHasMoved() || turn.getDiceResult() != null) {
+					throw new IllegalArgumentException("La carta +6 debe usarse antes de tirar los dados");
+				}
+				turn.setMovementBonus(6);
+			}
+			case TELEPORT_ANY_ROOM -> {
+				if (turn.isHasMoved() || turn.getDiceResult() != null) {
+					throw new IllegalArgumentException("La carta de teletransporte debe usarse antes de tirar los dados");
+				}
+				boardService.teleportPlayerToRoom(turn.getPlayer(), room);
+				turn.setHasMoved(true);
+			}
+			case EXTRA_TURN -> throw new IllegalArgumentException("La carta de turno extra se aplica al robarla");
+			case SKIP_REFUTATION -> throw new IllegalArgumentException(
+					"La carta solo se puede usar durante una fase de refutación");
+		}
+
+		cardService.discardBonusCard(card);
+		turnRepository.save(turn);
+		return BonusCardResponse.from(card);
 	}
 
 	@Transactional
@@ -193,8 +241,13 @@ public class TurnService {
 			return current;
 		}
 		int currentIndex = players.indexOf(current.getPlayer());
-		int nextIndex = currentIndex >= 0 ? (currentIndex + 1) % players.size() : 0;
-		Player next = players.get(nextIndex);
+		Player next;
+		if (current.isExtraTurn() && !current.getPlayer().isEliminated()) {
+			next = current.getPlayer();
+		} else {
+			int nextIndex = currentIndex >= 0 ? (currentIndex + 1) % players.size() : 0;
+			next = players.get(nextIndex);
+		}
 		return createTurn(current.getGame(), next, current.getTurnNumber() + 1);
 	}
 

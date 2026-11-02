@@ -109,3 +109,28 @@ export const getCardClass = (card) => {
     if (type === 'ROOM') return 'card-room';
     return '';
 };
+
+export const BONUS_CARD_INFO = {
+    EXTRA_DICE_6: {
+        name: 'Suma 6',
+        description: 'Suma 6 al movimiento de tu próxima tirada.',
+        image: '/images/cartasbonus/suma6.png',
+    },
+    EXTRA_TURN: {
+        name: 'Turno extra',
+        description: 'Al finalizar este turno, jugarás otro consecutivo.',
+        image: '/images/cartasbonus/turnoextra.png',
+    },
+    TELEPORT_ANY_ROOM: {
+        name: 'Mover a una habitación',
+        description: 'Teletranspórtate a una habitación antes de tirar los dados.',
+        image: '/images/cartasbonus/mover.png',
+    },
+    SKIP_REFUTATION: {
+        name: 'Evitar refutación',
+        description: 'Solo se puede usar durante una fase de refutación.',
+    },
+};
+
+export const getBonusCardInfo = (card) =>
+    BONUS_CARD_INFO[card?.effect] || { name: 'Carta bonus', description: 'Efecto desconocido.' };

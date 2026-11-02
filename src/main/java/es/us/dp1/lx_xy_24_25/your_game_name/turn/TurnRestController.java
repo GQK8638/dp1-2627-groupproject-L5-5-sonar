@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.board.Box;
+import es.us.dp1.lx_xy_24_25.your_game_name.board.RoomType;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
@@ -41,8 +43,16 @@ public class TurnRestController {
 	}
 
 	@PostMapping("/turns/{id}/move")
-	public ResponseEntity<Turn> move(@PathVariable Integer id, @RequestParam Integer boxId) {
+	public ResponseEntity<TurnActionResponse> move(@PathVariable Integer id, @RequestParam Integer boxId) {
 		return new ResponseEntity<>(turnService.move(id, boxId), HttpStatus.OK);
+	}
+
+	@PostMapping("/turns/{id}/bonus-cards/{cardId}/use")
+	public ResponseEntity<BonusCardResponse> useBonusCard(
+			@PathVariable Integer id,
+			@PathVariable Integer cardId,
+			@RequestParam(required = false) RoomType room) {
+		return new ResponseEntity<>(turnService.useBonusCard(id, cardId, room), HttpStatus.OK);
 	}
 
 	@PostMapping("/turns/{id}/secret-passage")

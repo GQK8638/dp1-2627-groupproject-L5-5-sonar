@@ -532,6 +532,13 @@
     border-color: rgba(192, 132, 252, 0.5);
 }
 
+.board-cell.is-reachable {
+    outline: 2px solid #facc15;
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.45), 0 0 8px rgba(250, 204, 21, 0.7);
+    cursor: pointer;
+}
+
 /* -------------------------------------------------------------
    Iluminación suave de salas en Hover
 ------------------------------------------------------------- */

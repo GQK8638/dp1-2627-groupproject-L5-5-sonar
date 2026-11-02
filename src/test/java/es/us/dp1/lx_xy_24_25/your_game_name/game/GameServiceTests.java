@@ -18,9 +18,14 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardEffect;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardRepository;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusDeckRepository;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.AccessDeniedException;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.ResourceNotFoundException;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType;
+import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
 import es.us.dp1.lx_xy_24_25.your_game_name.weapon.WeaponToken;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
@@ -35,6 +40,12 @@ class GameServiceTests {
 
     @Autowired
     private GameService gameService;
+
+    @Autowired
+    private BonusCardRepository bonusCardRepository;
+
+    @Autowired
+    private BonusDeckRepository bonusDeckRepository;
 
     private void asUser(String username) {
         var auth = new UsernamePasswordAuthenticationToken(
@@ -150,6 +161,7 @@ class GameServiceTests {
         assertEquals(GameStatus.WAITING, state.status());
         assertTrue(state.weaponTokens().isEmpty());
         assertTrue(state.myHand().isEmpty());
+        assertTrue(state.myBonusCards().isEmpty());
         assertTrue(state.faceUpCards().isEmpty());
     }
 
@@ -223,6 +235,39 @@ class GameServiceTests {
 
         assertTrue(state.faceUpCards().isEmpty());
         assertEquals(6, state.myHand().size());
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void getGameState_returnsOnlyCurrentPlayersBonusCards() {
+        Game game = gameService.createGame("CartasBonusPrivadas", 3, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
+        asUser("player3");
+        gameService.joinGame(code, CharacterType.PRADO);
+
+        asUser("player1");
+        Game started = gameService.startGame(code);
+        Player player1 = started.getPlayers().stream()
+                .filter(player -> player.getUser().getUsername().equals("player1"))
+                .findFirst()
+                .orElseThrow();
+        var deck = bonusDeckRepository.findByGame(started).orElseThrow();
+        BonusCard bonusCard = new BonusCard(BonusCardEffect.EXTRA_DICE_6, false, 99);
+        bonusCard.setDeck(deck);
+        bonusCard.setHolder(player1);
+        bonusCard = bonusCardRepository.save(bonusCard);
+
+        GameStateResponse player1State = gameService.getGameState(code);
+        assertEquals(1, player1State.myBonusCards().size());
+        assertEquals(bonusCard.getId(), player1State.myBonusCards().get(0).id());
+
+        asUser("player2");
+        GameStateResponse player2State = gameService.getGameState(code);
+        assertTrue(player2State.myBonusCards().isEmpty());
     }
 
     @Test

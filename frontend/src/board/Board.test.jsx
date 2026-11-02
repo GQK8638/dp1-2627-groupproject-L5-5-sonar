@@ -118,6 +118,40 @@ describe('Board Component', () => {
         expect(secondCell).toHaveStyle({ backgroundImage: 'url(/images/textures/FINAL_22_55x59.png)' });
     });
 
+    test('keeps the static board room mapping instead of backend box labels', () => {
+        render(
+            <Board
+                boxes={[
+                    { id: 901, x: 2, y: 0, type: 'ROOM', room: 'KITCHEN' },
+                    { id: 902, x: 20, y: 19, type: 'PATH' },
+                ]}
+                cols={21}
+                rows={19}
+            />
+        );
+
+        const bedroomCell = document.getElementById('cell-901');
+        expect(bedroomCell).toHaveAttribute('data-group', 'BEDROOM');
+        expect(bedroomCell).not.toHaveClass('cell-room');
+        expect(document.querySelectorAll('[id^="cell-"]')).toHaveLength(399);
+    });
+
+    test('highlights backend-reachable cells without changing the visual room map', () => {
+        render(
+            <Board
+                boxes={[
+                    { id: 901, x: 2, y: 0, type: 'PATH', room: null },
+                    { id: 902, x: 3, y: 0, type: 'BONUS', room: null },
+                ]}
+                reachableBoxIds={[902]}
+            />
+        );
+
+        expect(document.getElementById('cell-902')).toHaveClass('is-reachable');
+        expect(document.getElementById('cell-901')).not.toHaveClass('is-reachable');
+        expect(document.getElementById('cell-902')).toHaveAttribute('data-group', 'BEDROOM');
+    });
+
     test('highlights every cell in a room while hovering one of its cells', () => {
         render(<Board />);
 
