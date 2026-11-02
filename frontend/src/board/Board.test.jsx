@@ -35,19 +35,19 @@ describe('Board Component', () => {
         const handleClick = vi.fn();
         render(<Board onCellClick={handleClick} />);
 
-        const targetCell = document.getElementById('cell-42');
+        const targetCell = document.getElementById('cell-200');
         fireEvent.click(targetCell);
 
         expect(handleClick).toHaveBeenCalledTimes(1);
         expect(handleClick).toHaveBeenCalledWith(
             expect.objectContaining({
-                id: 42,
+                id: 200,
             })
         );
 
         // Verification of status display update
         const statusElement = screen.getByRole('status');
-        expect(statusElement).toHaveTextContent('ID #42');
+        expect(statusElement).toHaveTextContent('ID #200');
     });
 
     test('renders all players and weapons sharing a cell', () => {
@@ -194,13 +194,13 @@ describe('Board Component', () => {
     test('assigns individual textures to cells by ID', () => {
         const textures = {
             1: '/images/textures/puerta1.png',
-            42: '/images/textures/baldosa.png',
+            200: '/images/textures/baldosa.png',
         };
 
         render(<Board cellTextures={textures} />);
 
         const cell1 = document.getElementById('cell-1');
-        const cell42 = document.getElementById('cell-42');
+        const cell42 = document.getElementById('cell-200');
         const cell2 = document.getElementById('cell-2');
 
         expect(cell1).toHaveClass('has-texture');

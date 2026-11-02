@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import './board.css';
 import { CELL_TEXTURES } from './boardTextures';
-import { getGroupNameByCellId } from './boardRooms';
+import { getGroupNameByCellId, UNCLICKABLE_CELL_IDS } from './boardRooms';
 import { CHARACTER_CLASSES, CHARACTER_NAMES, WEAPON_IMAGES, WEAPON_NAMES } from '../game/gameConstants';
 
 const SLOT_POSITIONS = {
@@ -33,6 +33,7 @@ export default function Board({
     onInitialRoll,
     isRollingInitial = false,
     secondsLeft = null,
+    animatingPlayer = null,
 }) {
     const [selectedCell, setSelectedCell] = useState(null);
     const [hoveredGroup, setHoveredGroup] = useState(null);
@@ -81,6 +82,7 @@ export default function Board({
                     col: x,
                     type,
                     boxType: existing?.type || null,
+                    room: existing?.room || null,
                     group,
                     texture,
                 });
@@ -91,6 +93,43 @@ export default function Board({
 
     const activeSelectedId = selectedCellId ?? selectedCell?.id;
     const reachableBoxIdSet = useMemo(() => new Set(reachableBoxIds), [reachableBoxIds]);
+
+    const cellCoordMap = useMemo(() => {
+        const map = new Map();
+        gridCells.forEach((c) => {
+            map.set(`${c.x},${c.y}`, c);
+        });
+        return map;
+    }, [gridCells]);
+
+    const reachableGroups = useMemo(() => {
+        const groups = new Set();
+        gridCells.forEach((c) => {
+            if (reachableBoxIdSet.has(c.id)) {
+                if (c.group) groups.add(c.group);
+                if (c.room) groups.add(c.room);
+            }
+        });
+        return groups;
+    }, [gridCells, reachableBoxIdSet]);
+
+    const effectivePlayers = useMemo(() => {
+        if (!animatingPlayer) return players;
+        return players.map((p) => {
+            if (p.id === animatingPlayer.id) {
+                return {
+                    ...p,
+                    currentBox: {
+                        ...p.currentBox,
+                        x: animatingPlayer.x,
+                        y: animatingPlayer.y,
+                        id: animatingPlayer.boxId ?? p.currentBox?.id,
+                    },
+                };
+            }
+            return p;
+        });
+    }, [players, animatingPlayer]);
 
     const positionPlayerMap = useMemo(() => {
         const map = {};
@@ -227,6 +266,22 @@ export default function Board({
     };
 
     const handleCellClick = (cell) => {
+        const activePlayerBox = activeTurn?.player?.currentBox;
+        const activePlayerRoom = activePlayerBox?.room;
+        const activePlayerGroup = activePlayerBox ? getGroupNameByCellId(activePlayerBox.y * cols + activePlayerBox.x + 1) : null;
+        const seqId = cell.y * cols + cell.x + 1;
+        if (UNCLICKABLE_CELL_IDS.has(seqId) || UNCLICKABLE_CELL_IDS.has(cell.id)) {
+            return;
+        }
+
+        const isCurrentRoom = Boolean(
+            (activePlayerRoom && (cell.room === activePlayerRoom || cell.group === activePlayerRoom)) ||
+            (activePlayerGroup && (cell.group === activePlayerGroup || cell.room === activePlayerGroup))
+        );
+        if (isCurrentRoom) {
+            return;
+        }
+
         setSelectedCell(cell);
         if (onCellClick) {
             onCellClick(cell);
@@ -287,10 +342,45 @@ export default function Board({
                             aria-label={`Tablero de juego de ${cols} por ${rows} casillas`}
                         >
                             {gridCells.map((cell) => {
+                                const activePlayerBox = activeTurn?.player?.currentBox;
+                                const activePlayerRoom = activePlayerBox?.room;
+                                const activePlayerGroup = activePlayerBox ? getGroupNameByCellId(activePlayerBox.y * cols + activePlayerBox.x + 1) : null;
+                                const isCurrentRoom = Boolean(
+                                    (activePlayerRoom && cell.room === activePlayerRoom) ||
+                                    (activePlayerGroup && cell.group && cell.group === activePlayerGroup)
+                                );
+
                                 const isSelected = activeSelectedId === cell.id;
-                                const isReachable = reachableBoxIdSet.has(cell.id);
-                                const isGroupHovered = Boolean(hoveredGroup && cell.group && hoveredGroup === cell.group);
-                                const playersOnCell = players.filter((player) =>
+                                const isUnclickable = UNCLICKABLE_CELL_IDS.has(cell.displayId) || UNCLICKABLE_CELL_IDS.has(cell.id);
+                                const isInRoom = !isUnclickable && Boolean(cell.group || cell.room);
+                                const isReachable = !isUnclickable && !isCurrentRoom && reachableBoxIdSet.has(cell.id);
+                                const isCellInReachableRoom = !isUnclickable && !isCurrentRoom && Boolean(isInRoom && (reachableGroups.has(cell.group) || (cell.room && reachableGroups.has(cell.room))));
+                                const isHallwayReachable = !isUnclickable && isReachable && !isInRoom;
+                                const isGroupHovered = !isUnclickable && Boolean(hoveredGroup && cell.group && hoveredGroup === cell.group);
+
+                                let edgeClasses = '';
+                                if (isCellInReachableRoom) {
+                                    const groupName = cell.group;
+                                    const topNeighbor = cellCoordMap.get(`${cell.x},${cell.y - 1}`);
+                                    const bottomNeighbor = cellCoordMap.get(`${cell.x},${cell.y + 1}`);
+                                    const leftNeighbor = cellCoordMap.get(`${cell.x - 1},${cell.y}`);
+                                    const rightNeighbor = cellCoordMap.get(`${cell.x + 1},${cell.y}`);
+
+                                    if (!topNeighbor || topNeighbor.group !== groupName) {
+                                        edgeClasses += ' edge-top';
+                                    }
+                                    if (!bottomNeighbor || bottomNeighbor.group !== groupName) {
+                                        edgeClasses += ' edge-bottom';
+                                    }
+                                    if (!leftNeighbor || leftNeighbor.group !== groupName) {
+                                        edgeClasses += ' edge-left';
+                                    }
+                                    if (!rightNeighbor || rightNeighbor.group !== groupName) {
+                                        edgeClasses += ' edge-right';
+                                    }
+                                }
+
+                                const playersOnCell = effectivePlayers.filter((player) =>
                                 (player.currentBox?.x != null && player.currentBox?.y != null ? (player.currentBox.x === cell.x && player.currentBox.y === cell.y) : (player.currentBox?.id != null && player.currentBox.id === cell.id)));
                                 const weaponsOnCell = weapons.filter((weapon) =>
                             (weapon.currentBox?.x != null && weapon.currentBox?.y != null ? (weapon.currentBox.x === cell.x && weapon.currentBox.y === cell.y) : (weapon.currentBox?.id != null && weapon.currentBox.id === cell.id)));
@@ -312,17 +402,18 @@ export default function Board({
                                 data-type={cell.type || 'EMPTY'}
                                 data-group={cell.group || ''}
                                 type="button"
-                                className={`board-cell ${typeClass} ${isSelected ? 'selected' : ''} ${isReachable ? 'is-reachable' : ''} ${isGroupHovered ? 'group-hovered' : ''} ${cell.texture ? 'has-texture' : ''} ${playersOnCell.length > 0 ? 'has-players' : ''} ${playersOnCell.some((p) => p.id === activeTurn?.player?.id) ? 'has-active-player' : ''}`}
+                                className={`board-cell ${typeClass} ${isInRoom ? 'is-in-room' : ''} ${isSelected ? 'selected' : ''} ${isReachable ? 'is-reachable' : ''} ${isCellInReachableRoom ? `is-room-reachable${edgeClasses}` : ''} ${isGroupHovered ? 'group-hovered' : ''} ${cell.texture ? 'has-texture' : ''} ${playersOnCell.length > 0 ? 'has-players' : ''} ${playersOnCell.some((p) => p.id === activeTurn?.player?.id) ? 'has-active-player' : ''}`}
                                 style={cellStyle}
                                 onClick={() => handleCellClick(cell)}
                                 onMouseEnter={() => {
                                     if (cell.group) setHoveredGroup(cell.group);
                                 }}
                                 onMouseLeave={() => setHoveredGroup(null)}
-                                title={`Casilla #${cell.id} (x: ${cell.x}, y: ${cell.y})${cell.group ? ` [Sala: ${cell.group}]` : ''}${isReachable ? ' · Destino alcanzable' : ''}`}
-                                aria-label={`Casilla ${cell.id}, columna ${cell.x}, fila ${cell.y}${isReachable ? ', destino alcanzable' : ''}`}
+                                title={`Casilla #${cell.id} (x: ${cell.x}, y: ${cell.y})${cell.group ? ` [Sala: ${cell.group}]` : ''}${(isHallwayReachable || isCellInReachableRoom) ? ' · Destino alcanzable' : ''}`}
+                                aria-label={`Casilla ${cell.id}, columna ${cell.x}, fila ${cell.y}${(isHallwayReachable || isCellInReachableRoom) ? ', destino alcanzable' : ''}`}
                             >
                                 {showIds && <span className="cell-id-label">{cell.displayId}</span>}
+                                {!isInRoom && isReachable && <span className="reachable-step-indicator" aria-hidden="true" />}
                                 {(playersOnCell.length > 0 || weaponsOnCell.length > 0) && (
                                     <span className="cell-pieces" aria-label="Fichas en esta casilla">
                                         {playersOnCell.map((player) => {

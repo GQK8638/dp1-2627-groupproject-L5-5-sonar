@@ -18,6 +18,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardLayout;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardEffect;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardRepository;
@@ -107,7 +108,7 @@ class GameServiceTests {
 
         assertEquals(GameStatus.STARTED, started.getStatus());
         assertNotNull(started.getBoard());
-        assertEquals(420, started.getBoard().getBoxes().size());
+        assertEquals(BoardLayout.WIDTH * BoardLayout.HEIGHT, started.getBoard().getBoxes().size());
     }
 
     @Test

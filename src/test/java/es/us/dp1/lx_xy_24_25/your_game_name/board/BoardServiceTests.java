@@ -1,0 +1,195 @@
+package es.us.dp1.lx_xy_24_25.your_game_name.board;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
+import es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType;
+import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
+import es.us.dp1.lx_xy_24_25.your_game_name.player.PlayerRepository;
+
+@ExtendWith(MockitoExtension.class)
+class BoardServiceTests {
+
+	@Mock
+	private BoardRepository boardRepository;
+
+	@Mock
+	private PlayerRepository playerRepository;
+
+	@InjectMocks
+	private BoardService boardService;
+
+	private Game game;
+	private Board board;
+	private Box[][] grid;
+	private List<Box> allBoxes;
+
+	@BeforeEach
+	void setUp() {
+		game = new Game();
+		game.setId(1);
+		game.setCode("TEST01");
+
+		board = new Board();
+		board.setId(1);
+		board.setWidth(BoardLayout.WIDTH);
+		board.setHeight(BoardLayout.HEIGHT);
+		board.setGame(game);
+		game.setBoard(board);
+
+		grid = new Box[BoardLayout.HEIGHT][BoardLayout.WIDTH];
+		allBoxes = new ArrayList<>();
+
+		int idSequence = 1;
+		for (int y = 0; y < BoardLayout.HEIGHT; y++) {
+			for (int x = 0; x < BoardLayout.WIDTH; x++) {
+				Box box = new Box();
+				box.setId(idSequence++);
+				box.setBoard(board);
+				box.setX(x);
+				box.setY(y);
+				box.setType(BoxType.PATH);
+				box.setRoom(null);
+
+				grid[y][x] = box;
+				allBoxes.add(box);
+			}
+		}
+		board.setBoxes(allBoxes);
+	}
+
+	private Player createPlayer(int id, CharacterType character, Box box) {
+		Player player = new Player();
+		player.setId(id);
+		player.setCharacter(character);
+		player.setCurrentBox(box);
+		player.setGame(game);
+		return player;
+	}
+
+	@Test
+	@DisplayName("1. Llegar a una casilla de tipo ROOM desde un PATH pasando por una DOOR")
+	void shouldReachRoomFromPathPassingThroughDoor() {
+		// Configuramos una habitación con su puerta y casillas interiores
+		Box kitchenDoor = grid[5][14];
+		kitchenDoor.setType(BoxType.DOOR);
+		kitchenDoor.setRoom(RoomType.KITCHEN);
+
+		Box kitchenInterior = grid[3][17];
+		kitchenInterior.setType(BoxType.ROOM);
+		kitchenInterior.setRoom(RoomType.KITCHEN);
+
+		// El jugador empieza en el pasillo adyacente (13, 5)
+		Box startHallway = grid[5][13];
+		Player player = createPlayer(1, CharacterType.RUBIO, startHallway);
+		game.setPlayers(List.of(player));
+
+		// Con tirada de 1 dado, puede acceder a la puerta y por tanto a la cocina
+		List<Box> reachable = boardService.getReachableBoxes(player, 1);
+
+		assertTrue(reachable.contains(kitchenDoor), "La puerta de la cocina debe ser alcanzable");
+		assertTrue(reachable.contains(kitchenInterior), "Las casillas de la cocina deben ser alcanzables");
+	}
+
+	@Test
+	@DisplayName("2. Comprobar que un camino queda descartado si en medio hay otro jugador bloqueando la casilla de PATH (RN-11)")
+	void shouldBlockPathWhenAnotherPlayerOccupiesIntermediateCell() {
+		// Pasillo en línea recta: (10, 6) -> (10, 5) -> (10, 4)
+		Box startBox = grid[6][10];
+		Box blockedBox = grid[5][10];
+		Box targetBox = grid[4][10];
+
+		Player player1 = createPlayer(1, CharacterType.RUBIO, startBox);
+		Player player2 = createPlayer(2, CharacterType.CELESTE, blockedBox); // Bloquea la casilla intermedia
+
+		game.setPlayers(List.of(player1, player2));
+
+		// Tirada de 2 pasos
+		List<Box> reachable = boardService.getReachableBoxes(player1, 2);
+
+		assertFalse(reachable.contains(blockedBox), "La casilla ocupada por otro jugador no puede ser destino");
+		// Si (10, 5) está bloqueada, el camino hacia (10, 4) por esa ruta debe quedar descartado
+		// Verificamos que la casilla bloqueada no está en los alcanzables
+		assertFalse(reachable.stream().anyMatch(b -> b.getId().equals(blockedBox.getId())),
+				"La casilla ocupada debe estar descartada");
+	}
+
+	@Test
+	@DisplayName("3. Comprobar que un jugador que empieza en una ROOM no puede volver a entrar en esa misma habitación (RN-10)")
+	void shouldNotAllowReenteringSameRoomWherePlayerStarted() {
+		// Configuramos el Dormitorio con su puerta
+		Box bedroomDoor = grid[4][5];
+		bedroomDoor.setType(BoxType.DOOR);
+		bedroomDoor.setRoom(RoomType.BEDROOM);
+
+		Box bedroomCenter = grid[3][2];
+		bedroomCenter.setType(BoxType.ROOM);
+		bedroomCenter.setRoom(RoomType.BEDROOM);
+
+		Box bedroomOtherCell = grid[2][2];
+		bedroomOtherCell.setType(BoxType.ROOM);
+		bedroomOtherCell.setRoom(RoomType.BEDROOM);
+
+		// Jugador empieza dentro del dormitorio
+		Player player = createPlayer(1, CharacterType.AMAPOLA, bedroomCenter);
+		game.setPlayers(List.of(player));
+
+		// Tirada de 3 pasos
+		List<Box> reachable = boardService.getReachableBoxes(player, 3);
+
+		// RN-10: Ninguna casilla del dormitorio de inicio puede estar entre las alcanzables
+		boolean containsBedroomCells = reachable.stream()
+				.anyMatch(b -> b.getRoom() == RoomType.BEDROOM);
+
+		assertFalse(containsBedroomCells,
+				"El jugador no debe poder moverse dentro ni volver a entrar al dormitorio en la misma tirada");
+	}
+
+	@Test
+	@DisplayName("4. Salir del CENTRO con tirada 5 permite alcanzar el COMEDOR a través de la puerta este")
+	void shouldReachDiningRoomFromCenterWithDiceRollFive() {
+		// Puertas del centro
+		Box centerEastDoor = grid[10][11]; // (11, 10)
+		centerEastDoor.setType(BoxType.DOOR);
+		centerEastDoor.setRoom(RoomType.CENTER);
+
+		Box centerBox = grid[10][10]; // Centro (10, 10)
+		centerBox.setType(BoxType.ROOM);
+		centerBox.setRoom(RoomType.CENTER);
+
+		// Puerta del comedor en (13, 9)
+		Box diningDoor = grid[9][13];
+		diningDoor.setType(BoxType.DOOR);
+		diningDoor.setRoom(RoomType.DINING_ROOM);
+
+		Box diningInterior = grid[9][14];
+		diningInterior.setType(BoxType.ROOM);
+		diningInterior.setRoom(RoomType.DINING_ROOM);
+
+		Player player = createPlayer(1, CharacterType.CELESTE, centerBox);
+		game.setPlayers(List.of(player));
+
+		// Tirada de 5 dados desde el centro
+		List<Box> reachable = boardService.getReachableBoxes(player, 5);
+
+		// Paso 1: (12, 10), Paso 2: (12, 9), Paso 3: (13, 9) puerta comedor -> COMEDOR alcanzable
+		assertTrue(reachable.contains(diningInterior),
+				"El comedor debe ser alcanzable desde el centro con un 5");
+		assertTrue(reachable.contains(diningDoor),
+				"La puerta del comedor debe ser alcanzable desde el centro con un 5");
+	}
+}
+
