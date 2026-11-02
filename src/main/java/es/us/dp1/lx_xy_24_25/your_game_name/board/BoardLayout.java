@@ -48,12 +48,12 @@ public final class BoardLayout {
 			new Coord(15, 17), new Coord(17, 15));
 
 	static final List<Coord> BONUS_CELLS = List.of(
-			new Coord(7, 5),
-			new Coord(13, 5),
-			new Coord(6, 13),
-			new Coord(14, 13),
+			new Coord(8, 4),
 			new Coord(10, 5),
-			new Coord(10, 14));
+			new Coord(7, 7),
+			new Coord(12, 11),
+			new Coord(9, 12),
+			new Coord(11, 14));
 
 	static final List<SecretPassage> SECRET_PASSAGES = List.of(
 			new SecretPassage(new Coord(0, 0), new Coord(20, 19), RoomType.KITCHEN),
