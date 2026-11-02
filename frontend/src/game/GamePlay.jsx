@@ -26,6 +26,101 @@ const getErrorMessage = (error, fallback) =>
 
 const REFRESH_INTERVAL = 2000;
 
+const SECRET_PASSAGES = {
+    KITCHEN: { targetRoom: 'GARAGE', targetName: 'Garaje' },
+    GARAGE: { targetRoom: 'KITCHEN', targetName: 'Cocina' },
+    BEDROOM: { targetRoom: 'LOUNGE', targetName: 'Salón' },
+    LOUNGE: { targetRoom: 'BEDROOM', targetName: 'Dormitorio' },
+};
+
+function findPath(startBox, targetBox, allBoxes, blockedBoxIds = new Set()) {
+    if (!startBox || !targetBox) return [];
+    if (startBox.id === targetBox.id) return [startBox];
+
+    const boxByCoord = new Map();
+    allBoxes.forEach((b) => boxByCoord.set(`${b.x},${b.y}`, b));
+
+    const queue = [];
+    const parentMap = new Map();
+    const visited = new Set();
+
+    const startingRoom = startBox.room;
+    if (startingRoom) {
+        const doors = allBoxes.filter(
+            (b) => b.type === 'DOOR' && b.room === startingRoom && !blockedBoxIds.has(b.id)
+        );
+        for (const door of doors) {
+            const doorKey = `${door.x},${door.y}`;
+            visited.add(doorKey);
+            parentMap.set(doorKey, null);
+            queue.push(door);
+        }
+    } else {
+        const startKey = `${startBox.x},${startBox.y}`;
+        visited.add(startKey);
+        queue.push(startBox);
+    }
+
+    const deltas = [
+        [0, 1],
+        [0, -1],
+        [1, 0],
+        [-1, 0],
+    ];
+
+    while (queue.length > 0) {
+        const current = queue.shift();
+        const currentKey = `${current.x},${current.y}`;
+
+        if (current.id === targetBox.id || (targetBox.room && current.room === targetBox.room)) {
+            const path = [];
+            let currKey = currentKey;
+            while (currKey) {
+                const b = boxByCoord.get(currKey);
+                if (b) path.unshift(b);
+                currKey = parentMap.get(currKey);
+            }
+            if (!startingRoom && path[0]?.id !== startBox.id) {
+                path.unshift(startBox);
+            }
+            if (path[path.length - 1]?.id !== targetBox.id) {
+                path.push(targetBox);
+            }
+            return path;
+        }
+
+        for (const [dx, dy] of deltas) {
+            const nx = current.x + dx;
+            const ny = current.y + dy;
+            const neighbor = boxByCoord.get(`${nx},${ny}`);
+            if (!neighbor) continue;
+
+            const nKey = `${nx},${ny}`;
+            if (visited.has(nKey)) continue;
+            if (neighbor.type === 'OUT_OF_BOUNDS') continue;
+            if (blockedBoxIds.has(neighbor.id)) continue;
+
+            if (startingRoom && neighbor.room === startingRoom) continue;
+
+            if (neighbor.type === 'ROOM') {
+                if (current.type === 'DOOR' && current.room === neighbor.room) {
+                    visited.add(nKey);
+                    parentMap.set(nKey, currentKey);
+                    queue.push(neighbor);
+                }
+                continue;
+            }
+
+            visited.add(nKey);
+            parentMap.set(nKey, currentKey);
+            queue.push(neighbor);
+        }
+    }
+
+    return [startBox, targetBox];
+}
+
+
 export default function GamePlay() {
     const { gameCode } = useParams();
     const navigate = useNavigate();
@@ -41,6 +136,9 @@ export default function GamePlay() {
     const [bonusCardEvent, setBonusCardEvent] = useState(null);
     const [usingBonusCardId, setUsingBonusCardId] = useState(null);
     const [selectedTeleportRoom, setSelectedTeleportRoom] = useState('');
+    const [animatingPlayer, setAnimatingPlayer] = useState(null);
+    const [isMoving, setIsMoving] = useState(false);
+    const [isUsingPassage, setIsUsingPassage] = useState(false);
     const hasShownSolutionNotice = useRef(false);
 
     const fetchGameState = useCallback(async () => {
@@ -165,12 +263,63 @@ export default function GamePlay() {
         username,
     ]);
 
-    const moveToCell = async (cell) => {
-        if (!gameState?.activeTurn?.id || !reachableBoxes.some((box) => box.id === cell.id)) return;
+    const useSecretPassage = async () => {
+        if (!gameState?.activeTurn?.id) return;
         try {
+            setIsUsingPassage(true);
             setError('');
+            await api.post(`/turns/${gameState.activeTurn.id}/secret-passage`);
+            await fetchGameState();
+        } catch (passageError) {
+            setError(getErrorMessage(passageError, 'No se ha podido usar el pasadizo secreto.'));
+        } finally {
+            setIsUsingPassage(false);
+        }
+    };
+
+    const moveToCell = async (cell) => {
+        if (isMoving) return;
+        if (!gameState?.activeTurn?.id) return;
+
+        // Si la celda clickeada es de una sala (ROOM), buscar la DOOR reachable de esa sala
+        let targetBox = reachableBoxes.find((box) => box.id === cell.id);
+        if (!targetBox && (cell.room || cell.group)) {
+            const roomName = cell.room || cell.group;
+            targetBox = reachableBoxes.find((box) => box.room === roomName);
+        }
+        if (!targetBox) return;
+
+        const turnPlayer = gameState.activeTurn.player;
+        const startBox = turnPlayer?.currentBox;
+        const allBoxes = gameState.board?.boxes || [];
+
+        const blockedIds = new Set(
+            (gameState.players || [])
+                .filter((p) => p.id !== turnPlayer?.id && p.currentBox?.room == null && p.currentBox?.id != null)
+                .map((p) => p.currentBox.id)
+        );
+
+        const path = findPath(startBox, targetBox, allBoxes, blockedIds);
+
+        try {
+            setIsMoving(true);
+            setError('');
+
+            if (path.length > 1) {
+                for (let i = 1; i < path.length; i++) {
+                    const step = path[i];
+                    setAnimatingPlayer({
+                        id: turnPlayer.id,
+                        x: step.x,
+                        y: step.y,
+                        boxId: step.id,
+                    });
+                    await new Promise((resolve) => setTimeout(resolve, 110));
+                }
+            }
+
             const response = await api.post(`/turns/${gameState.activeTurn.id}/move`, null, {
-                params: { boxId: cell.id },
+                params: { boxId: targetBox.id },
             });
             if (response.data?.drawnBonusCard) {
                 setBonusCardEvent(response.data.drawnBonusCard);
@@ -179,6 +328,9 @@ export default function GamePlay() {
             await fetchGameState();
         } catch (moveError) {
             setError(getErrorMessage(moveError, 'No se ha podido confirmar el movimiento.'));
+        } finally {
+            setAnimatingPlayer(null);
+            setIsMoving(false);
         }
     };
 
@@ -332,6 +484,7 @@ export default function GamePlay() {
                         onInitialRoll={rollInitialDice}
                         isRollingInitial={rolling}
                         secondsLeft={secondsLeft}
+                        animatingPlayer={animatingPlayer}
                     />
                 </section>
 
@@ -373,9 +526,20 @@ export default function GamePlay() {
                                     </div>
                                 )}
                             </div>
-                            <button className="gameplay-roll-button" onClick={rollTurnDice} disabled={!isMyTurn || rolling || gameState.activeTurn?.diceResult != null || gameState.activeTurn?.hasMoved}>
+                            <button className="gameplay-roll-button" onClick={rollTurnDice} disabled={!isMyTurn || rolling || isMoving || gameState.activeTurn?.diceResult != null || gameState.activeTurn?.hasMoved}>
                                 {rolling ? 'Lanzando...' : gameState.activeTurn?.diceResult != null ? `Resultado: ${gameState.activeTurn.diceResult}` : '🎲 Lanzar dados'}
                             </button>
+                            {isMyTurn && activePlayer?.currentBox?.room && SECRET_PASSAGES[activePlayer.currentBox.room] && !gameState.activeTurn?.hasMoved && gameState.activeTurn?.diceResult == null && (
+                                <button
+                                    type="button"
+                                    className="gameplay-secret-passage-button"
+                                    onClick={useSecretPassage}
+                                    disabled={isUsingPassage || rolling || isMoving}
+                                    title={`Usar pasadizo secreto a ${SECRET_PASSAGES[activePlayer.currentBox.room].targetName}`}
+                                >
+                                    {isUsingPassage ? 'Entrando al pasadizo...' : `🚪 Pasadizo secreto a ${SECRET_PASSAGES[activePlayer.currentBox.room].targetName}`}
+                                </button>
+                            )}
                             {isMyTurn && gameState.activeTurn?.diceResult != null && (
                                 !gameState.activeTurn?.hasMoved && reachableBoxes.length > 0 && (
                                     <span className="gameplay-roll-hint">Selecciona una casilla iluminada para confirmar tu movimiento.</span>

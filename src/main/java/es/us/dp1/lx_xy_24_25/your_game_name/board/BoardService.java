@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardLayout.Coord;
-import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardLayout.RoomArea;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardLayout.SecretPassage;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
@@ -93,35 +92,67 @@ public class BoardService {
 			}
 		}
 
-		RoomType startingRoom = (startBox.getType() == BoxType.ROOM || startBox.getType() == BoxType.SECRET_PASSAGE)
-				? startBox.getRoom()
-				: null;
+		RoomType startingRoom = startBox.getRoom();
 
 		Set<Box> reachable = new HashSet<>();
-		record Step(Box box, int remaining) {}
+		record Step(Box box, int remaining, Set<Integer> visitedPath) {
+		}
 		Queue<Step> queue = new ArrayDeque<>();
-		Set<String> visited = new HashSet<>();
 
-		// Si el jugador empieza dentro de una habitación, puede salir por cualquiera de las puertas de esa habitación
+		// Si el jugador empieza dentro de una habitación:
+		// Para salir, la casilla inmediatamente exterior a cada puerta cuenta como el
+		// paso 1
+		int[][] deltas = { { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } };
 		if (startingRoom != null) {
 			for (Box b : board.getBoxes()) {
 				if (b.getType() == BoxType.DOOR && b.getRoom() == startingRoom) {
-					if (!blockedBoxIds.contains(b.getId())) {
-						if (diceRoll == 1) {
-							reachable.add(b);
-						} else {
-							queue.add(new Step(b, diceRoll - 1));
-							visited.add(b.getX() + "," + b.getY() + ":" + (diceRoll - 1));
+					for (int[] d : deltas) {
+						int ox = b.getX() + d[0];
+						int oy = b.getY() + d[1];
+						if (ox < 0 || ox >= BoardLayout.WIDTH || oy < 0 || oy >= BoardLayout.HEIGHT) {
+							continue;
+						}
+						Box outside = grid[oy][ox];
+						if (outside == null || blockedBoxIds.contains(outside.getId())) {
+							continue;
+						}
+						if (outside.getRoom() == startingRoom) {
+							continue;
+						}
+
+						// Si el exterior conecta directamente con la puerta de otra habitación
+						if (outside.getType() == BoxType.DOOR && outside.getRoom() != null) {
+							for (Box rBox : board.getBoxes()) {
+								if (rBox.getRoom() == outside.getRoom()) {
+									reachable.add(rBox);
+								}
+							}
+							if (diceRoll == 1) {
+								reachable.add(outside);
+							} else {
+								Set<Integer> initialPath = new HashSet<>();
+								initialPath.add(b.getId());
+								initialPath.add(outside.getId());
+								queue.add(new Step(outside, diceRoll - 1, initialPath));
+							}
+						} else if (outside.getType() == BoxType.PATH || outside.getType() == BoxType.BONUS) {
+							if (diceRoll == 1) {
+								reachable.add(outside);
+							} else {
+								Set<Integer> initialPath = new HashSet<>();
+								initialPath.add(b.getId());
+								initialPath.add(outside.getId());
+								queue.add(new Step(outside, diceRoll - 1, initialPath));
+							}
 						}
 					}
 				}
 			}
 		} else {
-			queue.add(new Step(startBox, diceRoll));
-			visited.add(startBox.getX() + "," + startBox.getY() + ":" + diceRoll);
+			Set<Integer> initialPath = new HashSet<>();
+			initialPath.add(startBox.getId());
+			queue.add(new Step(startBox, diceRoll, initialPath));
 		}
-
-		int[][] deltas = { { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } };
 
 		while (!queue.isEmpty()) {
 			Step current = queue.poll();
@@ -140,43 +171,64 @@ public class BoardService {
 					continue;
 				}
 
+				if (BoardLayout.isUnclickable(nx, ny)) {
+					continue;
+				}
+
 				Box neighbor = grid[ny][nx];
 				if (neighbor == null || blockedBoxIds.contains(neighbor.getId())) {
 					continue;
 				}
 
-				// Caso 1: Vecino es ROOM
-				if (neighbor.getType() == BoxType.ROOM) {
-					// Solo se puede entrar a una habitación si venimos desde una puerta de esa habitación
-					if (currBox.getType() == BoxType.DOOR && currBox.getRoom() == neighbor.getRoom()) {
-						// RN-10: No reentrar a la misma habitación de inicio si no ha salido a un pasillo
-						if (startingRoom == null || neighbor.getRoom() != startingRoom) {
-							// Entrar en una habitación agota el movimiento y permite seleccionar la sala
-							for (Box rBox : board.getBoxes()) {
-								if (rBox.getRoom() == neighbor.getRoom()) {
-									reachable.add(rBox);
-								}
-							}
+				// Prohibido retroceder en la misma tirada
+				if (current.visitedPath().contains(neighbor.getId())) {
+					continue;
+				}
+
+				// Caso 1: Vecino es DOOR de otra habitación
+				if (neighbor.getType() == BoxType.DOOR && neighbor.getRoom() != null
+						&& neighbor.getRoom() != startingRoom) {
+					// Llegar a la puerta de una habitación permite entrar en ella
+					for (Box rBox : board.getBoxes()) {
+						if (rBox.getRoom() == neighbor.getRoom()) {
+							reachable.add(rBox);
 						}
+					}
+					if (rem - 1 == 0) {
+						reachable.add(neighbor);
+					} else {
+						Set<Integer> nextPath = new HashSet<>(current.visitedPath());
+						nextPath.add(neighbor.getId());
+						queue.add(new Step(neighbor, rem - 1, nextPath));
 					}
 					continue;
 				}
 
-				// Caso 2: Vecino es PATH, BONUS o DOOR
-				if (neighbor.getType() == BoxType.PATH || neighbor.getType() == BoxType.BONUS || neighbor.getType() == BoxType.DOOR) {
-					String visitKey = nx + "," + ny + ":" + (rem - 1);
-					if (visited.add(visitKey)) {
-						if (rem - 1 == 0) {
-							reachable.add(neighbor);
-						} else {
-							queue.add(new Step(neighbor, rem - 1));
-						}
+				// Caso 2: Vecino es ROOM interior (las paredes no se atraviesan sin puerta)
+				if (neighbor.getType() == BoxType.ROOM) {
+					continue;
+				}
+
+				// Caso 3: Vecino es PATH o BONUS o DOOR de pasillo
+				if (neighbor.getType() == BoxType.PATH || neighbor.getType() == BoxType.BONUS
+						|| neighbor.getType() == BoxType.DOOR) {
+					if (rem - 1 == 0) {
+						reachable.add(neighbor);
+					} else {
+						Set<Integer> nextPath = new HashSet<>(current.visitedPath());
+						nextPath.add(neighbor.getId());
+						queue.add(new Step(neighbor, rem - 1, nextPath));
 					}
 				}
 			}
 		}
 
 		reachable.remove(startBox);
+		reachable.removeIf(b -> BoardLayout.isUnclickable(b.getX(), b.getY()));
+		if (startingRoom != null) {
+			// RN-10: No se permite moverse dentro de la misma habitación
+			reachable.removeIf(b -> b.getRoom() != null && b.getRoom() == startingRoom);
+		}
 		return new ArrayList<>(reachable);
 	}
 
@@ -188,12 +240,26 @@ public class BoardService {
 				.findFirst()
 				.orElseThrow(() -> new IllegalArgumentException("Casilla no alcanzable con la tirada actual"));
 
-		player.setCurrentBox(target);
-		if (target.getRoom() != null && target.getRoom().isCardRoom()) {
-			player.setLastSuggestionRoom(target.getRoom());
-		} else if (target.getType() == BoxType.PATH || target.getType() == BoxType.BONUS) {
-			player.setLastSuggestionRoom(null);
+		if (BoardLayout.isUnclickable(target.getX(), target.getY())) {
+			throw new IllegalArgumentException("La casilla seleccionada no es interactuable");
 		}
+
+		if (target.getRoom() != null) {
+			// Colocar al jugador directamente en el centro de la sala
+			Coord center = BoardLayout.roomCenter(target.getRoom());
+			Box centerBox = findBox(player.getGame().getBoard(), center.x(), center.y());
+			player.setCurrentBox(centerBox);
+			if (target.getRoom().isCardRoom()) {
+				player.setLastSuggestionRoom(target.getRoom());
+			} else {
+				player.setLastSuggestionRoom(null);
+			}
+			playerRepository.save(player);
+			return centerBox;
+		}
+
+		player.setCurrentBox(target);
+		player.setLastSuggestionRoom(null);
 		playerRepository.save(player);
 		return target;
 	}
@@ -262,19 +328,19 @@ public class BoardService {
 
 				String cellKey = key(x, y);
 				SecretPassage passage = passagesByOrigin.get(cellKey);
-				RoomArea roomArea = BoardLayout.findRoomAt(x, y);
+				RoomType room = BoardLayout.findRoomAt(x, y);
 
 				if (passage != null) {
 					box.setType(BoxType.SECRET_PASSAGE);
 					box.setRoom(passage.room());
 				} else if (bonusKeys.contains(cellKey)) {
 					box.setType(BoxType.BONUS);
-				} else if (roomArea != null && doorKeys.contains(cellKey)) {
+				} else if (room != null && doorKeys.contains(cellKey)) {
 					box.setType(BoxType.DOOR);
-					box.setRoom(roomArea.room());
-				} else if (roomArea != null) {
+					box.setRoom(room);
+				} else if (room != null) {
 					box.setType(BoxType.ROOM);
-					box.setRoom(roomArea.room());
+					box.setRoom(room);
 				} else {
 					box.setType(BoxType.PATH);
 				}
@@ -294,10 +360,13 @@ public class BoardService {
 	}
 
 	private void placePlayers(Game game, Box[][] grid) {
-		Coord center = BoardLayout.roomCenter(RoomType.CENTER);
-		Box centerBox = grid[center.y()][center.x()];
 		for (Player player : game.getPlayers()) {
-			player.setCurrentBox(centerBox);
+			Coord start = BoardLayout.CHARACTER_STARTS.get(player.getCharacter());
+			if (start == null) {
+				throw new IllegalArgumentException(
+						"No hay casilla de salida para el personaje " + player.getCharacter());
+			}
+			player.setCurrentBox(grid[start.y()][start.x()]);
 		}
 		playerRepository.saveAll(game.getPlayers());
 	}

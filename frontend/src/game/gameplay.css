@@ -583,3 +583,30 @@
         opacity: 0.85;
     }
 }
+
+.gameplay-secret-passage-button {
+    border: 1px solid #a855f7;
+    border-radius: 6px;
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.35) 0%, rgba(126, 34, 206, 0.45) 100%);
+    color: #f3e8ff;
+    padding: 0.6rem 1.15rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.gameplay-secret-passage-button:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.55) 0%, rgba(126, 34, 206, 0.65) 100%);
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(168, 85, 247, 0.55);
+    transform: translateY(-1px);
+}
+
+.gameplay-secret-passage-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

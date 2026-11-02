@@ -532,38 +532,97 @@
     border-color: rgba(192, 132, 252, 0.5);
 }
 
+/* Casillas exteriores al tablero (árboles, márgenes): totalmente no clickables ni interactuables */
+.board-cell.is-unclickable {
+    pointer-events: none !important;
+    cursor: default !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Líneas interiores 100% invisibles dentro de las salas para que parezca un espacio único continuo */
+.board-cell.is-in-room {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.board-cell.has-texture.is-in-room {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Pasillos alcanzables: sin cuadrícula verde que sature, solo cursor y hover suave */
 .board-cell.is-reachable {
-    outline: 2px solid #facc15;
-    outline-offset: -2px;
-    box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.45), 0 0 8px rgba(250, 204, 21, 0.7);
+    outline: none !important;
+    box-shadow: none !important;
     cursor: pointer;
 }
 
+.board-cell.is-reachable:hover {
+    outline: 2px solid rgba(128, 208, 167, 0.85) !important;
+    outline-offset: -2px;
+    background-color: rgba(128, 208, 167, 0.22) !important;
+    transform: scale(1.05);
+}
+
+/* Indicador de paso en el centro de las casillas de pasillo alcanzables: verde plateado sutil */
+.reachable-step-indicator {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: #80d0a7;
+    box-shadow: 0 0 5px #80d0a7, 0 0 9px rgba(128, 208, 167, 0.65);
+    pointer-events: none;
+    z-index: 6;
+}
+
 /* -------------------------------------------------------------
-   Iluminación suave de salas en Hover
+   Salas alcanzables: Borde perimetral exterior fino (2px) en verde plateado suave (#80d0a7)
+------------------------------------------------------------- */
+.board-cell.is-room-reachable {
+    outline: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+
+.board-cell.is-room-reachable.edge-top {
+    border-top: 2px solid #80d0a7 !important;
+}
+
+.board-cell.is-room-reachable.edge-bottom {
+    border-bottom: 2px solid #80d0a7 !important;
+}
+
+.board-cell.is-room-reachable.edge-left {
+    border-left: 2px solid #80d0a7 !important;
+}
+
+.board-cell.is-room-reachable.edge-right {
+    border-right: 2px solid #80d0a7 !important;
+}
+
+.board-cell.is-room-reachable.group-hovered {
+    background-color: rgba(128, 208, 167, 0.08) !important;
+    filter: brightness(1.08) !important;
+}
+
+/* -------------------------------------------------------------
+   Iluminación suave y discreta de salas en Hover
 ------------------------------------------------------------- */
 .board-cell.group-hovered {
-    border-color: transparent !important;
-    background-color: rgba(255, 215, 0, 0.28) !important;
-    box-shadow: 0 3px 8px rgba(255, 215, 0, 0.42) !important;
-    transform: scale(1.025) !important;
-    filter: brightness(1.08) !important;
+    filter: brightness(1.12) contrast(1.04) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22) !important;
     z-index: 5 !important;
 }
 
-.board-cell.group-hovered::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: rgba(255, 215, 0, 0.28);
-    pointer-events: none;
-    z-index: 1;
-}
-
 .board-cell.has-texture.group-hovered {
-    border-color: transparent !important;
-    background-color: transparent !important;
-    box-shadow: 0 3px 8px rgba(255, 215, 0, 0.42) !important;
+    filter: brightness(1.12) contrast(1.04) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22) !important;
 }
 
 .board-cell.group-hovered .cell-id-label {
