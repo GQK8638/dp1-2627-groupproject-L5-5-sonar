@@ -7,6 +7,7 @@ import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardResponse;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
+import es.us.dp1.lx_xy_24_25.your_game_name.suggestion.SuggestionResponse;
 import es.us.dp1.lx_xy_24_25.your_game_name.turn.Turn;
 import es.us.dp1.lx_xy_24_25.your_game_name.user.User;
 import es.us.dp1.lx_xy_24_25.your_game_name.weapon.WeaponToken;
@@ -26,7 +27,8 @@ public record GameStateResponse(
 		List<BonusCardResponse> myBonusCards,
 		List<GameCard> faceUpCards,
 		boolean solutionSaved,
-		Player winner) {
+		Player winner,
+		SuggestionResponse activeSuggestion) {
 
 	public static GameStateResponse from(
 			Game game,
@@ -35,6 +37,17 @@ public record GameStateResponse(
 			List<GameCard> myHand,
 			List<BonusCard> myBonusCards,
 			List<GameCard> faceUpCards) {
+		return from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards, null);
+	}
+
+	public static GameStateResponse from(
+			Game game,
+			Turn activeTurn,
+			List<WeaponToken> weaponTokens,
+			List<GameCard> myHand,
+			List<BonusCard> myBonusCards,
+			List<GameCard> faceUpCards,
+			SuggestionResponse activeSuggestion) {
 		return new GameStateResponse(
 				game.getId(),
 				game.getName(),
@@ -50,6 +63,7 @@ public record GameStateResponse(
 				myBonusCards.stream().map(BonusCardResponse::from).toList(),
 				faceUpCards,
 				game.getSolution() != null,
-				game.getWinner());
+				game.getWinner(),
+				activeSuggestion);
 	}
 }

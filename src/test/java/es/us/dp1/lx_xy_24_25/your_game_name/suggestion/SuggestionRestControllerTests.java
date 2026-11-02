@@ -62,7 +62,10 @@ class SuggestionRestControllerTests {
 				2,
 				"player2",
 				1,
-				"player1");
+				"player1",
+				null,
+				null,
+				null);
 
 		when(suggestionService.suggest(eq(code), any(SuggestionRequest.class))).thenReturn(response);
 
@@ -80,6 +83,65 @@ class SuggestionRestControllerTests {
 	}
 
 	@Test
+	@WithMockUser(username = "player2", authorities = { "PLAYER" })
+	void shouldRefuteSuccessfully() throws Exception {
+		String code = "TEST01";
+		RefuteRequest request = new RefuteRequest(5);
+		SuggestionResponse response = new SuggestionResponse(
+				1,
+				10,
+				RoomType.KITCHEN,
+				CharacterType.AMAPOLA,
+				WeaponType.PISTOLA,
+				SuggestionStatus.REFUTED,
+				2,
+				"player2",
+				1,
+				"player1",
+				null,
+				2,
+				"player2");
+
+		when(suggestionService.refute(eq(code), any(RefuteRequest.class))).thenReturn(response);
+
+		mockMvc.perform(post("/api/v1/games/{code}/suggestions/refute", code)
+				.with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("REFUTED"))
+				.andExpect(jsonPath("$.refutedByPlayerName").value("player2"));
+	}
+
+	@Test
+	@WithMockUser(username = "player2", authorities = { "PLAYER" })
+	void shouldPassSuccessfully() throws Exception {
+		String code = "TEST01";
+		SuggestionResponse response = new SuggestionResponse(
+				1,
+				10,
+				RoomType.KITCHEN,
+				CharacterType.AMAPOLA,
+				WeaponType.PISTOLA,
+				SuggestionStatus.PENDING,
+				3,
+				"player3",
+				1,
+				"player1",
+				null,
+				null,
+				null);
+
+		when(suggestionService.pass(eq(code), eq(null))).thenReturn(response);
+
+		mockMvc.perform(post("/api/v1/games/{code}/suggestions/pass", code)
+				.with(csrf()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("PENDING"))
+				.andExpect(jsonPath("$.currentResponderId").value(3));
+	}
+
+	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
 	void shouldGetCurrentSuggestion() throws Exception {
 		String code = "TEST01";
@@ -93,7 +155,10 @@ class SuggestionRestControllerTests {
 				2,
 				"player2",
 				1,
-				"player1");
+				"player1",
+				null,
+				null,
+				null);
 
 		when(suggestionService.getCurrentSuggestion(eq(code))).thenReturn(Optional.of(response));
 
@@ -116,4 +181,3 @@ class SuggestionRestControllerTests {
 				.andExpect(status().isNoContent());
 	}
 }
-

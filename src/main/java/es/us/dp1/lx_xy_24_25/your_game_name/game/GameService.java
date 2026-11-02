@@ -19,6 +19,8 @@ import es.us.dp1.lx_xy_24_25.your_game_name.notebook.NotebookService;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.PlayerRepository;
+import es.us.dp1.lx_xy_24_25.your_game_name.suggestion.Suggestion;
+import es.us.dp1.lx_xy_24_25.your_game_name.suggestion.SuggestionResponse;
 import es.us.dp1.lx_xy_24_25.your_game_name.turn.Turn;
 import es.us.dp1.lx_xy_24_25.your_game_name.turn.TurnRepository;
 import es.us.dp1.lx_xy_24_25.your_game_name.turn.TurnStatus;
@@ -132,7 +134,8 @@ public class GameService {
 		if (game.getPlayers().size() >= game.getMaxPlayers()) {
 			throw new IllegalArgumentException("La partida está completa");
 		}
-		// Última comprobación: otro jugador puede haber cogido el personaje mientras se elegía.
+		// Última comprobación: otro jugador puede haber cogido el personaje mientras se
+		// elegía.
 		if (playerRepository.existsByGameAndCharacter(game, character)) {
 			throw new IllegalArgumentException("Ese personaje ya ha sido elegido");
 		}
@@ -189,7 +192,13 @@ public class GameService {
 				? cardService.getFaceUpCards(game)
 				: List.of();
 
-		return GameStateResponse.from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards);
+		Suggestion activeSuggestion = activeTurn != null ? activeTurn.getSuggestion() : null;
+		SuggestionResponse activeSuggestionResponse = activeSuggestion != null
+				? SuggestionResponse.from(activeSuggestion, current.getId())
+				: null;
+
+		return GameStateResponse.from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards, activeSuggestionResponse);
+
 	}
 
 	@Transactional

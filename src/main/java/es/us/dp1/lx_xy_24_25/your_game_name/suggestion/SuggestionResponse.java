@@ -1,6 +1,7 @@
 package es.us.dp1.lx_xy_24_25.your_game_name.suggestion;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.board.RoomType;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType;
 import es.us.dp1.lx_xy_24_25.your_game_name.weapon.WeaponType;
 
@@ -14,9 +15,16 @@ public record SuggestionResponse(
 		Integer currentResponderId,
 		String currentResponderName,
 		Integer suggestedByPlayerId,
-		String suggestedByPlayerName) {
+		String suggestedByPlayerName,
+		GameCard shownCard,
+		Integer refutedByPlayerId,
+		String refutedByPlayerName) {
 
 	public static SuggestionResponse from(Suggestion suggestion) {
+		return from(suggestion, null);
+	}
+
+	public static SuggestionResponse from(Suggestion suggestion, Integer currentUserId) {
 		if (suggestion == null) {
 			return null;
 		}
@@ -37,6 +45,26 @@ public record SuggestionResponse(
 						? suggestion.getTurn().getPlayer().getUser().getUsername()
 						: null;
 
+		boolean isSuggester = currentUserId != null
+				&& suggestion.getTurn() != null
+				&& suggestion.getTurn().getPlayer() != null
+				&& suggestion.getTurn().getPlayer().getUser() != null
+				&& suggestion.getTurn().getPlayer().getUser().getId().equals(currentUserId);
+
+		boolean isRevealer = currentUserId != null
+				&& suggestion.getCurrentResponder() != null
+				&& suggestion.getCurrentResponder().getUser() != null
+				&& suggestion.getCurrentResponder().getUser().getId().equals(currentUserId);
+
+		GameCard revealedCard = (isSuggester || isRevealer) ? suggestion.getShownCard() : null;
+
+		Integer refutedByPlayerId = null;
+		String refutedByPlayerName = null;
+		if (suggestion.getStatus() == SuggestionStatus.REFUTED) {
+			refutedByPlayerId = currentResponderId;
+			refutedByPlayerName = currentResponderName;
+		}
+
 		return new SuggestionResponse(
 				suggestion.getId(),
 				suggestion.getTurn() != null ? suggestion.getTurn().getId() : null,
@@ -47,7 +75,9 @@ public record SuggestionResponse(
 				currentResponderId,
 				currentResponderName,
 				suggestedByPlayerId,
-				suggestedByPlayerName);
+				suggestedByPlayerName,
+				revealedCard,
+				refutedByPlayerId,
+				refutedByPlayerName);
 	}
 }
-

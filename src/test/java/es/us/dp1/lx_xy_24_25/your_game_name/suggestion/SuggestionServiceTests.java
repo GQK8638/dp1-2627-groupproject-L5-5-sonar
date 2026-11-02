@@ -2,7 +2,10 @@ package es.us.dp1.lx_xy_24_25.your_game_name.suggestion;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -17,6 +20,11 @@ import org.springframework.transaction.annotation.Transactional;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardLayout;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.RoomType;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.CharacterCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCardRepository;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.RoomCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.WeaponCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.GameService;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType;
@@ -34,7 +42,7 @@ import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
 
 @Epic("Suggestion Module")
-@Feature("Formulate Suggestion & Teleport Suspects and Weapons")
+@Feature("Formulate and Refute Suggestions")
 @Owner("DP1-team")
 @SpringBootTest
 @AutoConfigureTestDatabase
@@ -60,6 +68,9 @@ class SuggestionServiceTests {
 
 	@Autowired
 	private WeaponTokenRepository weaponTokenRepository;
+
+	@Autowired
+	private GameCardRepository gameCardRepository;
 
 	private void asUser(String username) {
 		var auth = new UsernamePasswordAuthenticationToken(
@@ -211,5 +222,170 @@ class SuggestionServiceTests {
 		assertNotNull(first);
 
 		assertThrows(IllegalArgumentException.class, () -> suggestionService.suggest(code, request));
+	}
+
+	@Test
+	@Transactional
+	void shouldRefuteSuccessfullyAndKeepCardSecretForOthers() {
+		Game game = createAndStartGameWithTurn("SalaRefutar1");
+		String code = game.getCode();
+
+		Turn activeTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+				.orElseThrow();
+		Player activePlayer = activeTurn.getPlayer();
+
+		boardService.teleportPlayerToRoom(activePlayer, RoomType.KITCHEN);
+
+		asUser(activePlayer.getUser().getUsername());
+		SuggestionRequest request = new SuggestionRequest(CharacterType.RUBIO, WeaponType.PISTOLA, RoomType.KITCHEN);
+		SuggestionResponse suggestResp = suggestionService.suggest(code, request);
+
+		Player responder = playerRepository.findById(suggestResp.currentResponderId()).orElseThrow();
+
+		List<GameCard> responderCards = gameCardRepository.findByOwner(responder);
+		GameCard matchingCard = responderCards.stream()
+				.filter(c -> (c instanceof CharacterCard ch && ch.getCharacter() == CharacterType.RUBIO)
+						|| (c instanceof WeaponCard w && w.getWeapon() == WeaponType.PISTOLA)
+						|| (c instanceof RoomCard r && r.getRoom() == RoomType.KITCHEN))
+				.findFirst()
+				.orElseGet(() -> {
+					GameCard c = new WeaponCard(WeaponType.PISTOLA);
+					c.setOwner(responder);
+					return gameCardRepository.save(c);
+				});
+
+		asUser(responder.getUser().getUsername());
+		SuggestionResponse refuteResp = suggestionService.refute(code, new RefuteRequest(matchingCard.getId()));
+
+		assertNotNull(refuteResp);
+		assertEquals(SuggestionStatus.REFUTED, refuteResp.status());
+		assertEquals(responder.getId(), refuteResp.refutedByPlayerId());
+
+		asUser(activePlayer.getUser().getUsername());
+		SuggestionResponse visibleToSuggester = suggestionService.getCurrentSuggestion(code).orElseThrow();
+		assertNotNull(visibleToSuggester.shownCard());
+		assertEquals(matchingCard.getId(), visibleToSuggester.shownCard().getId());
+
+		Player thirdPlayer = playerRepository.findByGameOrderByIdAsc(game).stream()
+				.filter(p -> !p.getId().equals(activePlayer.getId()) && !p.getId().equals(responder.getId()))
+				.findFirst()
+				.orElseThrow();
+
+		asUser(thirdPlayer.getUser().getUsername());
+		SuggestionResponse hiddenToThirdParty = suggestionService.getCurrentSuggestion(code).orElseThrow();
+		assertEquals(SuggestionStatus.REFUTED, hiddenToThirdParty.status());
+		assertEquals(responder.getUser().getUsername(), hiddenToThirdParty.refutedByPlayerName());
+		assertNull(hiddenToThirdParty.shownCard());
+	}
+
+	@Test
+	@Transactional
+	void shouldFailWhenRefutingWithNonMatchingCard() {
+		Game game = createAndStartGameWithTurn("SalaRefutar2");
+		String code = game.getCode();
+
+		Turn activeTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+				.orElseThrow();
+		Player activePlayer = activeTurn.getPlayer();
+
+		boardService.teleportPlayerToRoom(activePlayer, RoomType.KITCHEN);
+
+		asUser(activePlayer.getUser().getUsername());
+		SuggestionRequest request = new SuggestionRequest(CharacterType.RUBIO, WeaponType.PISTOLA, RoomType.KITCHEN);
+		SuggestionResponse suggestResp = suggestionService.suggest(code, request);
+
+		Player responder = playerRepository.findById(suggestResp.currentResponderId()).orElseThrow();
+
+		GameCard nonMatchingCard = new WeaponCard(WeaponType.CUCHILLO);
+		nonMatchingCard.setOwner(responder);
+		gameCardRepository.save(nonMatchingCard);
+
+		asUser(responder.getUser().getUsername());
+		assertThrows(IllegalArgumentException.class,
+				() -> suggestionService.refute(code, new RefuteRequest(nonMatchingCard.getId())));
+	}
+
+	@Test
+	@Transactional
+	void shouldFailWhenRefutingWithCardNotOwned() {
+		Game game = createAndStartGameWithTurn("SalaRefutar3");
+		String code = game.getCode();
+
+		Turn activeTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+				.orElseThrow();
+		Player activePlayer = activeTurn.getPlayer();
+
+		boardService.teleportPlayerToRoom(activePlayer, RoomType.KITCHEN);
+
+		asUser(activePlayer.getUser().getUsername());
+		SuggestionRequest request = new SuggestionRequest(CharacterType.RUBIO, WeaponType.PISTOLA, RoomType.KITCHEN);
+		SuggestionResponse suggestResp = suggestionService.suggest(code, request);
+
+		Player responder = playerRepository.findById(suggestResp.currentResponderId()).orElseThrow();
+
+		GameCard notOwnedCard = new WeaponCard(WeaponType.PISTOLA);
+		notOwnedCard.setOwner(activePlayer);
+		gameCardRepository.save(notOwnedCard);
+
+		asUser(responder.getUser().getUsername());
+		assertThrows(IllegalArgumentException.class,
+				() -> suggestionService.refute(code, new RefuteRequest(notOwnedCard.getId())));
+	}
+
+	@Test
+	@Transactional
+	void shouldPassWhenHavingNoMatchingCardsAndAdvance() {
+		Game game = createAndStartGameWithTurn("SalaPasar1");
+		String code = game.getCode();
+
+		Turn activeTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+				.orElseThrow();
+		Player activePlayer = activeTurn.getPlayer();
+
+		boardService.teleportPlayerToRoom(activePlayer, RoomType.KITCHEN);
+
+		asUser(activePlayer.getUser().getUsername());
+		SuggestionRequest request = new SuggestionRequest(CharacterType.RUBIO, WeaponType.PISTOLA, RoomType.KITCHEN);
+		SuggestionResponse suggestResp = suggestionService.suggest(code, request);
+
+		Player responder = playerRepository.findById(suggestResp.currentResponderId()).orElseThrow();
+
+		for (GameCard c : gameCardRepository.findByOwner(responder)) {
+			c.setOwner(null);
+			gameCardRepository.save(c);
+		}
+
+		asUser(responder.getUser().getUsername());
+		SuggestionResponse passResp = suggestionService.pass(code, null);
+
+		assertNotNull(passResp);
+		assertEquals(SuggestionStatus.PENDING, passResp.status());
+		assertTrue(!passResp.currentResponderId().equals(responder.getId()));
+	}
+
+	@Test
+	@Transactional
+	void shouldFailWhenPassingWhileHavingMatchingCards() {
+		Game game = createAndStartGameWithTurn("SalaPasar2");
+		String code = game.getCode();
+
+		Turn activeTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+				.orElseThrow();
+		Player activePlayer = activeTurn.getPlayer();
+
+		boardService.teleportPlayerToRoom(activePlayer, RoomType.KITCHEN);
+
+		asUser(activePlayer.getUser().getUsername());
+		SuggestionRequest request = new SuggestionRequest(CharacterType.RUBIO, WeaponType.PISTOLA, RoomType.KITCHEN);
+		SuggestionResponse suggestResp = suggestionService.suggest(code, request);
+
+		Player responder = playerRepository.findById(suggestResp.currentResponderId()).orElseThrow();
+
+		GameCard matchingCard = new WeaponCard(WeaponType.PISTOLA);
+		matchingCard.setOwner(responder);
+		gameCardRepository.save(matchingCard);
+
+		asUser(responder.getUser().getUsername());
+		assertThrows(IllegalArgumentException.class, () -> suggestionService.pass(code, null));
 	}
 }
