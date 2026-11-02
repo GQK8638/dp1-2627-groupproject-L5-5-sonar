@@ -143,6 +143,8 @@ export default function GamePlay() {
     const [suggestSuspect, setSuggestSuspect] = useState('');
     const [suggestWeapon, setSuggestWeapon] = useState('');
     const [isSuggesting, setIsSuggesting] = useState(false);
+    const [selectedRefuteCardId, setSelectedRefuteCardId] = useState('');
+    const [isRefuting, setIsRefuting] = useState(false);
     const hasShownSolutionNotice = useRef(false);
 
     const fetchGameState = useCallback(async () => {
@@ -384,6 +386,39 @@ export default function GamePlay() {
         }
     };
 
+    const handleRefute = async () => {
+        const cardId = selectedRefuteCardId || (matchingCards.length === 1 ? matchingCards[0].id : null);
+        if (!cardId) return;
+        try {
+            setIsRefuting(true);
+            setError('');
+            await api.post(`/games/${encodeURIComponent(gameCode)}/suggestions/refute`, {
+                cardId: Number(cardId),
+            });
+            setSelectedRefuteCardId('');
+            await fetchGameState();
+        } catch (refuteError) {
+            setError(getErrorMessage(refuteError, 'No se ha podido refutar la hipótesis.'));
+        } finally {
+            setIsRefuting(false);
+        }
+    };
+
+    const handlePass = async (useSkipBonus = false) => {
+        try {
+            setIsRefuting(true);
+            setError('');
+            const params = useSkipBonus && skipRefutationBonusCard ? { bonusCardId: skipRefutationBonusCard.id } : undefined;
+            await api.post(`/games/${encodeURIComponent(gameCode)}/suggestions/pass`, null, { params });
+            setSelectedRefuteCardId('');
+            await fetchGameState();
+        } catch (passError) {
+            setError(getErrorMessage(passError, 'No se ha podido pasar la refutación.'));
+        } finally {
+            setIsRefuting(false);
+        }
+    };
+
     if (error && !gameState) {
         return (
             <main className="gameplay-page gameplay-error-container">
@@ -420,8 +455,25 @@ export default function GamePlay() {
     const allCardCount = myHand.length + myBonusCards.length;
     const currentRoom = activePlayer?.currentBox?.room;
     const isInCardRoom = currentRoom && currentRoom !== 'CENTER';
-    const activeSuggestion = gameState.activeTurn?.suggestion;
+    const activeSuggestion = gameState.activeSuggestion || gameState.activeTurn?.suggestion;
     const hasSuggested = Boolean(activeSuggestion);
+    const isHypothesisPending = activeSuggestion?.status === 'PENDING';
+    const isMyTurnToRefute = isHypothesisPending && (
+        activeSuggestion?.currentResponderId === myPlayer?.id ||
+        activeSuggestion?.currentResponder?.id === myPlayer?.id
+    );
+    const isMySuggestion = Boolean(
+        (activeSuggestion?.suggestedByPlayerId && activeSuggestion.suggestedByPlayerId === myPlayer?.id) ||
+        (activePlayer?.id && activePlayer.id === myPlayer?.id)
+    );
+    const skipRefutationBonusCard = myBonusCards.find((card) => card.effect === 'SKIP_REFUTATION');
+    const matchingCards = (isMyTurnToRefute && activeSuggestion)
+        ? myHand.filter((card) =>
+            (card.character && card.character === activeSuggestion.character) ||
+            (card.weapon && card.weapon === activeSuggestion.weapon) ||
+            (card.room && card.room === activeSuggestion.room)
+        )
+        : [];
     const canSuggest = isMyTurn && isInCardRoom && !hasSuggested && !isMoving && !rolling;
 
     return (
@@ -567,7 +619,7 @@ export default function GamePlay() {
                                     disabled={isUsingPassage || rolling || isMoving}
                                     title={`Usar pasadizo secreto a ${SECRET_PASSAGES[activePlayer.currentBox.room].targetName}`}
                                 >
-                                    {isUsingPassage ? 'Entrando al pasadizo...' : `🚪 Pasadizo secreto a ${SECRET_PASSAGES[activePlayer.currentBox.room].targetName}`}
+                                    {isUsingPassage ? 'Entrando al pasadizo...' : `Pasadizo secreto a ${SECRET_PASSAGES[activePlayer.currentBox.room].targetName}`}
                                 </button>
                             )}
                             {isMyTurn && gameState.activeTurn?.diceResult != null && (
@@ -576,9 +628,17 @@ export default function GamePlay() {
                                 )
                             )}
                             {isMyTurn && (gameState.activeTurn?.diceResult != null || gameState.activeTurn?.hasMoved) && (
-                                <button className="gameplay-finish-turn-button" onClick={finishCurrentTurn} disabled={finishingTurn}>
+                                <button
+                                    className="gameplay-finish-turn-button"
+                                    onClick={finishCurrentTurn}
+                                    disabled={finishingTurn || isHypothesisPending}
+                                    title={isHypothesisPending ? 'Debes esperar a que se resuelva la hipótesis para finalizar el turno' : 'Finalizar turno'}
+                                >
                                     {finishingTurn ? 'Finalizando...' : 'Finalizar turno'}
                                 </button>
+                            )}
+                            {isMyTurn && isHypothesisPending && (
+                                <span className="gameplay-roll-hint">Esperando a que se resuelva la hipótesis para poder finalizar el turno.</span>
                             )}
                             {isMyTurn && !rolling && gameState.activeTurn?.diceResult == null && (
                                 <span className="gameplay-roll-hint">Pulsa para tirar los dados antes de que se agote el tiempo.</span>
@@ -586,7 +646,7 @@ export default function GamePlay() {
                             {canSuggest && (
                                 <div className="gameplay-suggestion-panel">
                                     <div className="gameplay-suggestion-header">
-                                        <strong>🔍 Formular Hipótesis</strong>
+                                        <strong>Formular Hipótesis</strong>
                                         <span className="gameplay-suggestion-room">
                                             Habitación: <b>{ROOM_NAMES[currentRoom] || currentRoom}</b>
                                         </span>
@@ -626,9 +686,101 @@ export default function GamePlay() {
                                 </div>
                             )}
                             {hasSuggested && activeSuggestion && (
-                                <div className="gameplay-suggestion-summary">
-                                    <span>Hipótesis del turno: <strong>{CHARACTER_NAMES[activeSuggestion.character] || activeSuggestion.character}</strong> con <strong>{WEAPON_NAMES[activeSuggestion.weapon] || activeSuggestion.weapon}</strong> en <strong>{ROOM_NAMES[activeSuggestion.room] || activeSuggestion.room}</strong></span>
-                                </div>
+                                <>
+                                    <div className="gameplay-suggestion-summary">
+                                        <span>
+                                            Hipótesis del turno: <strong>{CHARACTER_NAMES[activeSuggestion.character] || activeSuggestion.character}</strong> con <strong>{WEAPON_NAMES[activeSuggestion.weapon] || activeSuggestion.weapon}</strong> en <strong>{ROOM_NAMES[activeSuggestion.room] || activeSuggestion.room}</strong>
+                                        </span>
+                                    </div>
+
+                                    {isHypothesisPending && isMyTurnToRefute && (
+                                        <div className="gameplay-suggestion-panel">
+                                            <div className="gameplay-suggestion-header">
+                                                <strong>Tu turno para refutar</strong>
+                                                <span className="gameplay-suggestion-room">
+                                                    Hipótesis de: <b>{activeSuggestion.suggestedByPlayerName || gameState.activeTurn?.player?.user?.username || 'Jugador activo'}</b>
+                                                </span>
+                                            </div>
+                                            {matchingCards.length > 0 ? (
+                                                <div className="gameplay-suggestion-controls">
+                                                    <select
+                                                        aria-label="Seleccionar carta para refutar"
+                                                        value={selectedRefuteCardId || (matchingCards.length === 1 ? matchingCards[0].id : '')}
+                                                        onChange={(e) => setSelectedRefuteCardId(e.target.value ? Number(e.target.value) : '')}
+                                                        disabled={isRefuting}
+                                                    >
+                                                        {matchingCards.length > 1 && <option value="">Elige carta para mostrar...</option>}
+                                                        {matchingCards.map((card) => (
+                                                            <option key={card.id} value={card.id}>
+                                                                {getCardTypeName(card)}: {getCardDisplayName(card)}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                    <button
+                                                        type="button"
+                                                        className="gameplay-roll-button"
+                                                        onClick={handleRefute}
+                                                        disabled={(!selectedRefuteCardId && matchingCards.length !== 1) || isRefuting}
+                                                    >
+                                                        {isRefuting ? 'Mostrando...' : 'Mostrar carta'}
+                                                    </button>
+                                                    {skipRefutationBonusCard && (
+                                                        <button
+                                                            type="button"
+                                                            className="gameplay-secret-passage-button"
+                                                            onClick={() => handlePass(true)}
+                                                            disabled={isRefuting}
+                                                            title="Usar carta bonus para pasar sin refutar"
+                                                        >
+                                                            {isRefuting ? 'Usando bonus...' : 'Usar carta bonus (Pasar)'}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <div className="gameplay-suggestion-controls">
+                                                    <span className="gameplay-roll-hint">No tienes cartas que coincidan con la hipótesis.</span>
+                                                    <button
+                                                        type="button"
+                                                        className="gameplay-roll-button"
+                                                        onClick={() => handlePass(false)}
+                                                        disabled={isRefuting}
+                                                    >
+                                                        {isRefuting ? 'Pasando...' : 'No puedo refutar (Pasar)'}
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {isHypothesisPending && !isMyTurnToRefute && (
+                                        <span className="gameplay-roll-hint">
+                                            {isMySuggestion
+                                                ? `Esperando a que ${activeSuggestion.currentResponderName || 'el siguiente jugador'} intente refutar tu hipótesis...`
+                                                : `Turno de ${activeSuggestion.currentResponderName || 'otro jugador'} para intentar refutar la hipótesis...`}
+                                        </span>
+                                    )}
+
+                                    {activeSuggestion.status === 'REFUTED' && (
+                                        <div className="gameplay-suggestion-summary">
+                                            {isMySuggestion ? (
+                                                <span>
+                                                    <strong>Tu hipótesis ha sido refutada:</strong> {activeSuggestion.refutedByPlayerName || 'Un jugador'} te ha mostrado la carta{' '}
+                                                    <strong>{activeSuggestion.shownCard ? `${getCardTypeName(activeSuggestion.shownCard)}: ${getCardDisplayName(activeSuggestion.shownCard)}` : 'una carta'}</strong> en secreto.
+                                                </span>
+                                            ) : (activeSuggestion.refutedByPlayerId === myPlayer?.id || activeSuggestion.currentResponder?.id === myPlayer?.id) ? (
+                                                <span>Has refutado la hipótesis mostrándole una carta en secreto a <strong>{activeSuggestion.suggestedByPlayerName || gameState.activeTurn?.player?.user?.username}</strong>.</span>
+                                            ) : (
+                                                <span>La hipótesis de <strong>{activeSuggestion.suggestedByPlayerName || gameState.activeTurn?.player?.user?.username}</strong> ha sido refutada por <strong>{activeSuggestion.refutedByPlayerName || 'otro jugador'}</strong>.</span>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {activeSuggestion.status === 'NOT_REFUTED' && (
+                                        <div className="gameplay-suggestion-summary">
+                                            <span><strong>Nadie ha podido refutar la hipótesis</strong> formulada por {activeSuggestion.suggestedByPlayerName || gameState.activeTurn?.player?.user?.username}.</span>
+                                        </div>
+                                    )}
+                                </>
                             )}
                         </>
                     )}
