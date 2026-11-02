@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -29,6 +30,20 @@ public class SuggestionRestController {
 		return ResponseEntity.ok(suggestionService.suggest(code, request));
 	}
 
+	@PostMapping("/{code}/suggestions/refute")
+	public ResponseEntity<SuggestionResponse> refute(
+			@PathVariable String code,
+			@RequestBody @Valid RefuteRequest request) {
+		return ResponseEntity.ok(suggestionService.refute(code, request));
+	}
+
+	@PostMapping("/{code}/suggestions/pass")
+	public ResponseEntity<SuggestionResponse> pass(
+			@PathVariable String code,
+			@RequestParam(required = false) Integer bonusCardId) {
+		return ResponseEntity.ok(suggestionService.pass(code, bonusCardId));
+	}
+
 	@GetMapping("/{code}/suggestions/current")
 	public ResponseEntity<SuggestionResponse> getCurrentSuggestion(@PathVariable String code) {
 		return suggestionService.getCurrentSuggestion(code)
@@ -36,4 +51,3 @@ public class SuggestionRestController {
 				.orElseGet(() -> ResponseEntity.noContent().build());
 	}
 }
-

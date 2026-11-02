@@ -248,4 +248,20 @@ public class CardService {
 						|| (card instanceof RoomCard roomCard && roomCard.getRoom() == room))
 				.toList();
 	}
+
+	@Transactional(readOnly = true)
+	public Optional<GameCard> findCard(Integer cardId) {
+		return gameCardRepository.findById(cardId);
+	}
+
+	@Transactional(readOnly = true)
+	public List<GameCard> getMatchingCardsForPlayer(Player player, CharacterType character,
+			WeaponType weapon,
+			RoomType room) {
+		return getHandForPlayer(player).stream()
+				.filter(card -> (card instanceof CharacterCard characterCard && characterCard.getCharacter() == character)
+						|| (card instanceof WeaponCard weaponCard && weaponCard.getWeapon() == weapon)
+						|| (card instanceof RoomCard roomCard && roomCard.getRoom() == room))
+				.toList();
+	}
 }
