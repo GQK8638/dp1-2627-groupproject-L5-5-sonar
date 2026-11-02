@@ -10,6 +10,7 @@ import './estilos.css';
 import {
     CHARACTER_NAMES,
     CHARACTER_CLASSES,
+    WEAPON_NAMES,
     getCardImage,
     getCardDisplayName,
     getCardTypeName,
@@ -139,6 +140,9 @@ export default function GamePlay() {
     const [animatingPlayer, setAnimatingPlayer] = useState(null);
     const [isMoving, setIsMoving] = useState(false);
     const [isUsingPassage, setIsUsingPassage] = useState(false);
+    const [suggestSuspect, setSuggestSuspect] = useState('');
+    const [suggestWeapon, setSuggestWeapon] = useState('');
+    const [isSuggesting, setIsSuggesting] = useState(false);
     const hasShownSolutionNotice = useRef(false);
 
     const fetchGameState = useCallback(async () => {
@@ -359,6 +363,27 @@ export default function GamePlay() {
         }
     };
 
+    const handleSuggest = async () => {
+        const room = activePlayer?.currentBox?.room;
+        if (!suggestSuspect || !suggestWeapon || !room) return;
+        try {
+            setIsSuggesting(true);
+            setError('');
+            await api.post(`/games/${encodeURIComponent(gameCode)}/suggestions`, {
+                character: suggestSuspect,
+                weapon: suggestWeapon,
+                room,
+            });
+            setSuggestSuspect('');
+            setSuggestWeapon('');
+            await fetchGameState();
+        } catch (suggestError) {
+            setError(getErrorMessage(suggestError, 'No se ha podido formular la hipótesis.'));
+        } finally {
+            setIsSuggesting(false);
+        }
+    };
+
     if (error && !gameState) {
         return (
             <main className="gameplay-page gameplay-error-container">
@@ -393,6 +418,11 @@ export default function GamePlay() {
     const myBonusCards = gameState.myBonusCards || [];
     const faceUpCards = gameState.faceUpCards || [];
     const allCardCount = myHand.length + myBonusCards.length;
+    const currentRoom = activePlayer?.currentBox?.room;
+    const isInCardRoom = currentRoom && currentRoom !== 'CENTER';
+    const activeSuggestion = gameState.activeTurn?.suggestion;
+    const hasSuggested = Boolean(activeSuggestion);
+    const canSuggest = isMyTurn && isInCardRoom && !hasSuggested && !isMoving && !rolling;
 
     return (
         <div className="gameplay-page">
@@ -552,6 +582,53 @@ export default function GamePlay() {
                             )}
                             {isMyTurn && !rolling && gameState.activeTurn?.diceResult == null && (
                                 <span className="gameplay-roll-hint">Pulsa para tirar los dados antes de que se agote el tiempo.</span>
+                            )}
+                            {canSuggest && (
+                                <div className="gameplay-suggestion-panel">
+                                    <div className="gameplay-suggestion-header">
+                                        <strong>🔍 Formular Hipótesis</strong>
+                                        <span className="gameplay-suggestion-room">
+                                            Habitación: <b>{ROOM_NAMES[currentRoom] || currentRoom}</b>
+                                        </span>
+                                    </div>
+                                    <div className="gameplay-suggestion-controls">
+                                        <select
+                                            aria-label="Seleccionar sospechoso"
+                                            value={suggestSuspect}
+                                            onChange={(e) => setSuggestSuspect(e.target.value)}
+                                            disabled={isSuggesting}
+                                        >
+                                            <option value="">Elige sospechoso...</option>
+                                            {Object.entries(CHARACTER_NAMES).map(([charKey, charName]) => (
+                                                <option key={charKey} value={charKey}>{charName}</option>
+                                            ))}
+                                        </select>
+                                        <select
+                                            aria-label="Seleccionar arma"
+                                            value={suggestWeapon}
+                                            onChange={(e) => setSuggestWeapon(e.target.value)}
+                                            disabled={isSuggesting}
+                                        >
+                                            <option value="">Elige arma...</option>
+                                            {Object.entries(WEAPON_NAMES).map(([weapKey, weapName]) => (
+                                                <option key={weapKey} value={weapKey}>{weapName}</option>
+                                            ))}
+                                        </select>
+                                        <button
+                                            type="button"
+                                            className="gameplay-roll-button"
+                                            onClick={handleSuggest}
+                                            disabled={!suggestSuspect || !suggestWeapon || isSuggesting}
+                                        >
+                                            {isSuggesting ? 'Formulando...' : 'Formular Hipótesis'}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                            {hasSuggested && activeSuggestion && (
+                                <div className="gameplay-suggestion-summary">
+                                    <span>Hipótesis del turno: <strong>{CHARACTER_NAMES[activeSuggestion.character] || activeSuggestion.character}</strong> con <strong>{WEAPON_NAMES[activeSuggestion.weapon] || activeSuggestion.weapon}</strong> en <strong>{ROOM_NAMES[activeSuggestion.room] || activeSuggestion.room}</strong></span>
+                                </div>
                             )}
                         </>
                     )}

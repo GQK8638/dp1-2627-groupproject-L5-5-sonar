@@ -83,7 +83,6 @@ public class Turn extends BaseEntity {
 	@JoinColumn(name = "player_id", nullable = false)
 	private Player player;
 
-	@JsonIgnore
 	@OneToOne(mappedBy = "turn")
 	private Suggestion suggestion;
 }
