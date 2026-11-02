@@ -63,9 +63,11 @@ public final class BoardLayout {
 			new Coord(5, 14),
 			// Salón: Casilla 288 (x=14, y=13)
 			new Coord(14, 13),
-			// Comedor: Casilla 203 (x=13, y=9) y conexión a cocina 164 (x=16, y=7), 165 (x=17, y=7)
+			// Comedor: Casilla 203 (x=13, y=9) y conexión a cocina 164 (x=16, y=7), 165
+			// (x=17, y=7)
 			new Coord(13, 9), new Coord(16, 7), new Coord(17, 7),
-			// Cocina: Casilla 120 (x=14, y=5) y conexión a comedor 143 (x=16, y=6), 144 (x=17, y=6)
+			// Cocina: Casilla 120 (x=14, y=5) y conexión a comedor 143 (x=16, y=6), 144
+			// (x=17, y=6)
 			new Coord(14, 5), new Coord(16, 6), new Coord(17, 6),
 			// Baño: Casilla 51 (x=8, y=2) y conexión a dormitorio 49 (x=6, y=2)
 			new Coord(8, 2), new Coord(6, 2),
@@ -93,12 +95,12 @@ public final class BoardLayout {
 	}
 
 	static final List<Coord> BONUS_CELLS = List.of(
-			new Coord(7, 5),
-			new Coord(13, 5),
-			new Coord(6, 13),
-			new Coord(7, 13),
+			new Coord(8, 4),
 			new Coord(10, 5),
-			new Coord(10, 13));
+			new Coord(7, 7),
+			new Coord(12, 11),
+			new Coord(9, 12),
+			new Coord(11, 14));
 
 	static final List<SecretPassage> SECRET_PASSAGES = List.of(
 			new SecretPassage(new Coord(17, 3), new Coord(2, 16), RoomType.KITCHEN),

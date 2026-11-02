@@ -44,6 +44,23 @@ public class WeaponTokenService {
 		game.getWeaponTokens().addAll(tokens);
 	}
 
+	@Transactional
+	public WeaponToken teleportWeaponToRoom(Game game, WeaponType weapon, RoomType room) {
+		if (room == null || !room.isCardRoom()) {
+			throw new IllegalArgumentException("Debes elegir una habitación válida para mover el arma");
+		}
+		Board board = game.getBoard();
+		if (board == null) {
+			throw new IllegalArgumentException("La partida no tiene tablero");
+		}
+		Coord center = BoardLayout.roomCenter(room);
+		Box destination = boardService.findBox(board, center.x(), center.y());
+		WeaponToken token = weaponTokenRepository.findByGameAndWeapon(game, weapon)
+				.orElseThrow(() -> new IllegalArgumentException("No se encontró el arma " + weapon + " en la partida"));
+		token.setCurrentBox(destination);
+		return weaponTokenRepository.save(token);
+	}
+
 	private Box startingBox(Board board, WeaponType weapon) {
 		RoomType room = BoardLayout.WEAPON_START_ROOMS.get(weapon);
 		Coord center = BoardLayout.roomCenter(room);
