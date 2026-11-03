@@ -213,4 +213,22 @@ class BoardServiceTests {
 		assertTrue(reachable.contains(diningDoor),
 				"La puerta del comedor debe ser alcanzable desde el centro con un 5");
 	}
+	@Test
+	@DisplayName("5. Con tirada 5, permite pararse en cualquier casilla intermedia del camino (ej. bonus a 3 pasos)")
+	void shouldReachIntermediateCellsIncludingBonusWithinDiceRoll() {
+		Box startBox = grid[6][10];
+		Box step1 = grid[7][10];
+		Box step2 = grid[8][10];
+		Box bonusStep3 = grid[9][10];
+		bonusStep3.setType(BoxType.BONUS);
+
+		Player player = createPlayer(1, CharacterType.RUBIO, startBox);
+		game.setPlayers(List.of(player));
+
+		List<Box> reachable = boardService.getReachableBoxes(player, 5);
+
+		assertTrue(reachable.contains(step1), "La casilla a 1 paso debe ser alcanzable");
+		assertTrue(reachable.contains(step2), "La casilla a 2 pasos debe ser alcanzable");
+		assertTrue(reachable.contains(bonusStep3), "La casilla bonus a 3 pasos debe ser alcanzable");
+	}
 }

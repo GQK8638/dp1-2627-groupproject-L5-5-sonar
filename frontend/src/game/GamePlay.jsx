@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 import api from '../services/api';
 import Board from '../board/Board';
+import { UNCLICKABLE_CELL_IDS } from '../board/boardRooms';
 import InvestigationNotebook from './InvestigationNotebook';
 import BonusCardEventModal from './BonusCardEventModal';
 import './gameplay.css';
@@ -100,6 +101,9 @@ function findPath(startBox, targetBox, allBoxes, blockedBoxIds = new Set()) {
             if (visited.has(nKey)) continue;
             if (neighbor.type === 'OUT_OF_BOUNDS') continue;
             if (blockedBoxIds.has(neighbor.id)) continue;
+
+            const seqId = ny * 21 + nx + 1;
+            if (UNCLICKABLE_CELL_IDS.has(seqId) || UNCLICKABLE_CELL_IDS.has(neighbor.id)) continue;
 
             if (startingRoom && neighbor.room === startingRoom) continue;
 

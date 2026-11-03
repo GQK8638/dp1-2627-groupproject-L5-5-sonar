@@ -127,18 +127,16 @@ public class BoardService {
 									reachable.add(rBox);
 								}
 							}
-							if (diceRoll == 1) {
-								reachable.add(outside);
-							} else {
+							reachable.add(outside);
+							if (diceRoll > 1) {
 								Set<Integer> initialPath = new HashSet<>();
 								initialPath.add(b.getId());
 								initialPath.add(outside.getId());
 								queue.add(new Step(outside, diceRoll - 1, initialPath));
 							}
 						} else if (outside.getType() == BoxType.PATH || outside.getType() == BoxType.BONUS) {
-							if (diceRoll == 1) {
-								reachable.add(outside);
-							} else {
+							reachable.add(outside);
+							if (diceRoll > 1) {
 								Set<Integer> initialPath = new HashSet<>();
 								initialPath.add(b.getId());
 								initialPath.add(outside.getId());
@@ -194,9 +192,8 @@ public class BoardService {
 							reachable.add(rBox);
 						}
 					}
-					if (rem - 1 == 0) {
-						reachable.add(neighbor);
-					} else {
+					reachable.add(neighbor);
+					if (rem - 1 > 0) {
 						Set<Integer> nextPath = new HashSet<>(current.visitedPath());
 						nextPath.add(neighbor.getId());
 						queue.add(new Step(neighbor, rem - 1, nextPath));
@@ -212,9 +209,8 @@ public class BoardService {
 				// Caso 3: Vecino es PATH o BONUS o DOOR de pasillo
 				if (neighbor.getType() == BoxType.PATH || neighbor.getType() == BoxType.BONUS
 						|| neighbor.getType() == BoxType.DOOR) {
-					if (rem - 1 == 0) {
-						reachable.add(neighbor);
-					} else {
+					reachable.add(neighbor);
+					if (rem - 1 > 0) {
 						Set<Integer> nextPath = new HashSet<>(current.visitedPath());
 						nextPath.add(neighbor.getId());
 						queue.add(new Step(neighbor, rem - 1, nextPath));
