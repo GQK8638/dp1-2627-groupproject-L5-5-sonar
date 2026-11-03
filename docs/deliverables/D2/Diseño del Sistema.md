@@ -244,24 +244,39 @@ Las peticiones pueden fallar por pérdida de conexión, partida inexistente, per
 Se adopta la segunda alternativa. El backend usa excepciones de dominio para rechazar partidas inexistentes, accesos no autorizados y acciones incompatibles con el turno. El frontend interpreta el mensaje de la respuesta, muestra el error al usuario y, si todavía no dispone del estado de la partida, ofrece volver a una pantalla segura en lugar de presentar una partida ficticia. Durante la actualización periódica conserva el estado cargado, pero informa del fallo para que el usuario conozca que la información puede no estar actualizada.
 ## Refactorizaciones aplicadas
 
-Si ha hecho refactorizaciones en su código, puede documentarlas usando el siguiente formato:
-
-### Refactorización X: 
-En esta refactorización añadimos un mapa de parámtros a la partida para ayudar a personalizar la información precalculada de la que partimos en cada fase del juego.
+### Refactorización 1: Centralizar la comprobación de cartas que refutan una sugerencia
 #### Estado inicial del código
-```Java 
-class Animal
-{
-}
-``` 
-_Puedes añadir información sobre el lenguaje concreto en el que está escrito el código para habilitar el coloreado de sintaxis tal y como se especifica en [este tutorial](https://docs.github.com/es/get-started/writing-on-github/working-with-advanced-formatting/creating-and-highlighting-code-blocks)_
+La misma comprobación del tipo y valor de una carta se repetía en `CardService` y `SuggestionService`:
+```java
+boolean matches = (card instanceof CharacterCard characterCard
+        && characterCard.getCharacter() == suggestion.getCharacter())
+        || (card instanceof WeaponCard weaponCard && weaponCard.getWeapon() == suggestion.getWeapon())
+        || (card instanceof RoomCard roomCard && roomCard.getRoom() == suggestion.getRoom());
+```
 
 #### Estado del código refactorizado
-
-```
-código fuente en java, jsx o javascript
+La regla se implementa una vez en `CardService.matchesSuggestion` y se reutiliza al filtrar las cartas del jugador, las cartas neutrales y al validar la carta elegida:
+```java
+public boolean matchesSuggestion(GameCard card, CharacterType character, WeaponType weapon, RoomType room) {
+    return (card instanceof CharacterCard characterCard && characterCard.getCharacter() == character)
+            || (card instanceof WeaponCard weaponCard && weaponCard.getWeapon() == weapon)
+            || (card instanceof RoomCard roomCard && roomCard.getRoom() == room);
+}
 ```
 #### Problema que nos hizo realizar la refactorización
-_Ej: Era difícil añadir información para implementar la lógica de negocio en cada una de las fases del juego (en nuestro caso varía bastante)_
+La regla estaba duplicada, por lo que un cambio podía hacer que la selección de cartas y la validación del servidor aplicaran criterios distintos.
 #### Ventajas que presenta la nueva versión del código respecto de la versión original
-_Ej: Ahora podemos añadir arbitrariamente los datos que nos hagan falta al contexto de la partida para que sea más sencillo llevar a cabo los turnos y jugadas_
+La regla tiene una única implementación y se reutiliza en los tres puntos. Se mantiene el comportamiento: una carta refuta si coincide con el sospechoso, el arma o la habitación. Las pruebas de servicio comprueban los tres tipos de coincidencia y el rechazo de una carta que no coincide.
+
+### Refactorización 2: Separar el modal de cartas bonus de la pantalla de partida
+#### Estado inicial del código
+Cuando un jugador caía en una casilla bonus, `GamePlay.jsx` mostraba una ventana con la carta y dos opciones: jugarla o esperar. Al principio, el código que dibujaba toda esa ventana estaba mezclado con el resto de la pantalla de partida, que también gestiona los turnos, el tablero y otras acciones.
+
+#### Estado del código refactorizado
+La ventana se trasladó a un componente propio, `BonusCardEventModal.jsx`. Cuando hay una carta bonus que mostrar, `GamePlay.jsx` le pasa los datos de esa carta y las acciones que se ejecutan al pulsar «Jugar carta» o «Esperar». El componente se ocupa de mostrar la ventana; la pantalla de partida sigue decidiendo qué debe ocurrir en respuesta a cada botón.
+
+#### Problema que nos hizo realizar la refactorización
+La ventana bonus tenía bastante contenido visual dentro de un componente que ya reunía muchas responsabilidades. Si queríamos retocar su apariencia, era necesario buscar ese bloque entre el código del resto de la partida.
+
+#### Ventajas que presenta la nueva versión del código respecto de la versión original
+Ahora la ventana tiene un lugar claro y separado, por lo que es más sencillo localizarla y modificar su presentación sin mezclar esos cambios con el tablero o la gestión de turnos. El comportamiento se mantiene: la carta se muestra igual y los botones siguen ejecutando las mismas acciones. No se modificaron las reglas para robar o usar cartas ni el movimiento de los jugadores.

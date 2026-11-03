@@ -236,9 +236,7 @@ public class CardService {
 		GameDeck deck = gameDeckRepository.findByGame(game)
 				.orElseThrow(() -> new IllegalArgumentException("La partida no tiene mazo"));
 		return gameCardRepository.findByDeckAndOwnerIsNullAndHiddenTrue(deck).stream()
-				.filter(card -> (card instanceof CharacterCard characterCard && characterCard.getCharacter() == character)
-						|| (card instanceof WeaponCard weaponCard && weaponCard.getWeapon() == weapon)
-						|| (card instanceof RoomCard roomCard && roomCard.getRoom() == room))
+				.filter(card -> matchesSuggestion(card, character, weapon, room))
 				.toList();
 	}
 
@@ -252,9 +250,13 @@ public class CardService {
 			WeaponType weapon,
 			RoomType room) {
 		return getHandForPlayer(player).stream()
-				.filter(card -> (card instanceof CharacterCard characterCard && characterCard.getCharacter() == character)
-						|| (card instanceof WeaponCard weaponCard && weaponCard.getWeapon() == weapon)
-						|| (card instanceof RoomCard roomCard && roomCard.getRoom() == room))
+				.filter(card -> matchesSuggestion(card, character, weapon, room))
 				.toList();
+	}
+
+	public boolean matchesSuggestion(GameCard card, CharacterType character, WeaponType weapon, RoomType room) {
+		return (card instanceof CharacterCard characterCard && characterCard.getCharacter() == character)
+				|| (card instanceof WeaponCard weaponCard && weaponCard.getWeapon() == weapon)
+				|| (card instanceof RoomCard roomCard && roomCard.getRoom() == room);
 	}
 }

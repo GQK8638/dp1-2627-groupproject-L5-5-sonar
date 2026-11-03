@@ -169,6 +169,20 @@ class CardServiceTests {
 
 		assertEquals(3, matches.size());
 		assertTrue(matches.containsAll(List.of(matchingCharacter, matchingWeapon, matchingRoom)));
-	assertFalse(matches.stream().anyMatch(card -> card == otherCharacter));
+		assertFalse(matches.stream().anyMatch(card -> card == otherCharacter));
+	}
+
+	@Test
+	@DisplayName("Detecta si una carta coincide con algún elemento de la sugerencia")
+	void shouldMatchCardsAgainstSuggestion() {
+		CharacterType character = CharacterType.values()[0];
+		WeaponType weapon = WeaponType.values()[0];
+		RoomType room = RoomType.values()[0];
+
+		assertTrue(cardService.matchesSuggestion(new CharacterCard(character), character, weapon, room));
+		assertTrue(cardService.matchesSuggestion(new WeaponCard(weapon), character, weapon, room));
+		assertTrue(cardService.matchesSuggestion(new RoomCard(room), character, weapon, room));
+		assertFalse(cardService.matchesSuggestion(
+				new CharacterCard(CharacterType.values()[1]), character, weapon, room));
 	}
 }
