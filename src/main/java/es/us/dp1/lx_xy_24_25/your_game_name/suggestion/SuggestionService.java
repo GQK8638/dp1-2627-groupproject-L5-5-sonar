@@ -14,10 +14,7 @@ import es.us.dp1.lx_xy_24_25.your_game_name.board.RoomType;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardEffect;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.CardService;
-import es.us.dp1.lx_xy_24_25.your_game_name.card.CharacterCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
-import es.us.dp1.lx_xy_24_25.your_game_name.card.RoomCard;
-import es.us.dp1.lx_xy_24_25.your_game_name.card.WeaponCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.GameRepository;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.GameStatus;
@@ -174,12 +171,8 @@ public class SuggestionService {
 			throw new IllegalArgumentException("La carta no te pertenece");
 		}
 
-		boolean matches = (card instanceof CharacterCard characterCard
-				&& characterCard.getCharacter() == suggestion.getCharacter())
-				|| (card instanceof WeaponCard weaponCard && weaponCard.getWeapon() == suggestion.getWeapon())
-				|| (card instanceof RoomCard roomCard && roomCard.getRoom() == suggestion.getRoom());
-
-		if (!matches) {
+		if (!cardService.matchesSuggestion(
+				card, suggestion.getCharacter(), suggestion.getWeapon(), suggestion.getRoom())) {
 			throw new IllegalArgumentException(
 					"La carta seleccionada no coincide con ningún elemento de la sugerencia");
 		}

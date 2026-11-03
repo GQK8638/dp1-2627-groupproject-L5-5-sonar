@@ -4,6 +4,7 @@ import useAuth from '../hooks/useAuth';
 import api from '../services/api';
 import Board from '../board/Board';
 import InvestigationNotebook from './InvestigationNotebook';
+import BonusCardEventModal from './BonusCardEventModal';
 import './gameplay.css';
 import './estilos.css';
 
@@ -16,7 +17,6 @@ import {
     getCardTypeName,
     getCardClass,
     ROOM_NAMES,
-    BONUS_CARD_INFO,
     getBonusCardInfo,
 } from './gameConstants';
 
@@ -120,7 +120,6 @@ function findPath(startBox, targetBox, allBoxes, blockedBoxIds = new Set()) {
 
     return [startBox, targetBox];
 }
-
 
 export default function GamePlay() {
     const { gameCode } = useParams();
@@ -506,48 +505,12 @@ export default function GamePlay() {
 
     return (
         <div className="gameplay-page">
-            {bonusCardEvent && (
-                <div className="solution-notice-backdrop" role="presentation">
-                    <section className="solution-notice bonus-card-notice" role="dialog" aria-modal="true" aria-labelledby="bonus-card-title">
-                        <p className="solution-notice-eyebrow">¡HAS CAÍDO EN UNA CASILLA BONUS!</p>
-                        <h2 id="bonus-card-title">{getBonusCardInfo(bonusCardEvent).name}</h2>
-                        {BONUS_CARD_INFO[bonusCardEvent.effect]?.image && (
-                            <img
-                                className="bonus-card-event-image"
-                                src={BONUS_CARD_INFO[bonusCardEvent.effect].image}
-                                alt=""
-                            />
-                        )}
-                        {!bonusCardEvent.unavailable && <p>{getBonusCardInfo(bonusCardEvent).description}</p>}
-                        <p className="solution-notice-deal">
-                            {bonusCardEvent.unavailable
-                                ? 'No quedan cartas en el mazo bonus.'
-                                : 'La carta se ha añadido a tu mano. Puedes jugarla ahora si su efecto está disponible o guardarla para más adelante.'}
-                        </p>
-                        <div className="bonus-card-event-actions">
-                            <button
-                                type="button"
-                                className="gameplay-roll-button"
-                                onClick={playDrawnBonusCard}
-                                disabled={bonusCardEvent.effect !== 'EXTRA_TURN' || usingBonusCardId === bonusCardEvent.id}
-                            >
-                                {usingBonusCardId === bonusCardEvent.id ? 'Jugando...' : 'Jugar carta'}
-                            </button>
-                            <button
-                                type="button"
-                                className="gameplay-bonus-use-button"
-                                onClick={() => setBonusCardEvent(null)}
-                                disabled={usingBonusCardId === bonusCardEvent.id}
-                            >
-                                Esperar
-                            </button>
-                        </div>
-                        {bonusCardEvent.effect !== 'EXTRA_TURN' && (
-                            <p className="gameplay-bonus-status">Esta carta se puede jugar en el momento indicado en tu mano.</p>
-                        )}
-                    </section>
-                </div>
-            )}
+            <BonusCardEventModal
+                card={bonusCardEvent}
+                onPlay={playDrawnBonusCard}
+                onWait={() => setBonusCardEvent(null)}
+                isPlaying={usingBonusCardId === bonusCardEvent?.id}
+            />
             {solutionNoticeOpen && gameState.solutionSaved && (
                 <div className="solution-notice-backdrop" role="presentation">
                     <section className="solution-notice" role="dialog" aria-modal="true" aria-labelledby="solution-notice-title">
