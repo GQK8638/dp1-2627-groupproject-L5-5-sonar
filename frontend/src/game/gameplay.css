@@ -112,6 +112,17 @@
     min-width: 160px;
 }
 
+.bonus-card-event-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.bonus-card-event-actions button {
+    min-width: 150px;
+}
+
 .gameplay-loading-container,
 .gameplay-error-container {
     min-height: 80vh;
@@ -667,4 +678,3 @@
     color: #f5d875;
     font-size: 0.9rem;
 }
-

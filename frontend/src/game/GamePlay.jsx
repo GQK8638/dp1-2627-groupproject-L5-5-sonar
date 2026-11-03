@@ -156,8 +156,10 @@ export default function GamePlay() {
                 setSolutionNoticeOpen(true);
             }
             setError('');
+            return response.data;
         } catch (fetchError) {
             setError(getErrorMessage(fetchError, 'No se ha podido cargar el estado de la partida.'));
+            return null;
         }
     }, [gameCode]);
 
@@ -324,14 +326,25 @@ export default function GamePlay() {
                 }
             }
 
+            const previousBonusCardIds = new Set(myBonusCards.map((card) => card.id));
             const response = await api.post(`/turns/${gameState.activeTurn.id}/move`, null, {
                 params: { boxId: targetBox.id },
             });
-            if (response.data?.drawnBonusCard) {
-                setBonusCardEvent(response.data.drawnBonusCard);
-            }
             setReachableBoxes([]);
-            await fetchGameState();
+            const updatedGameState = await fetchGameState();
+            const landedOnBonus = typeof response.data?.landedOnBonus === 'boolean'
+                ? response.data.landedOnBonus
+                : targetBox.type === 'BONUS';
+            if (landedOnBonus) {
+                const newlyAddedCard = updatedGameState?.myBonusCards?.find(
+                    (card) => !previousBonusCardIds.has(card.id),
+                );
+                setBonusCardEvent(
+                    response.data?.drawnBonusCard
+                        || newlyAddedCard
+                        || { unavailable: true },
+                );
+            }
         } catch (moveError) {
             setError(getErrorMessage(moveError, 'No se ha podido confirmar el movimiento.'));
         } finally {
@@ -350,16 +363,31 @@ export default function GamePlay() {
         try {
             setUsingBonusCardId(card.id);
             setError('');
-            const response = await api.post(
+            await api.post(
                 `/turns/${gameState.activeTurn.id}/bonus-cards/${card.id}/use`,
                 null,
                 card.effect === 'TELEPORT_ANY_ROOM' ? { params: { room: selectedTeleportRoom } } : undefined,
             );
-            setBonusCardEvent(response.data);
+            setBonusCardEvent(null);
             setSelectedTeleportRoom('');
             await fetchGameState();
         } catch (useError) {
             setError(getErrorMessage(useError, 'No se ha podido usar la carta bonus.'));
+        } finally {
+            setUsingBonusCardId(null);
+        }
+    };
+
+    const playDrawnBonusCard = async () => {
+        if (!bonusCardEvent?.id || bonusCardEvent.effect !== 'EXTRA_TURN' || !gameState?.activeTurn?.id) return;
+        try {
+            setUsingBonusCardId(bonusCardEvent.id);
+            setError('');
+            await api.post(`/turns/${gameState.activeTurn.id}/bonus-cards/${bonusCardEvent.id}/use`);
+            setBonusCardEvent(null);
+            await fetchGameState();
+        } catch (useError) {
+            setError(getErrorMessage(useError, 'No se ha podido jugar la carta bonus.'));
         } finally {
             setUsingBonusCardId(null);
         }
@@ -481,7 +509,7 @@ export default function GamePlay() {
             {bonusCardEvent && (
                 <div className="solution-notice-backdrop" role="presentation">
                     <section className="solution-notice bonus-card-notice" role="dialog" aria-modal="true" aria-labelledby="bonus-card-title">
-                        <p className="solution-notice-eyebrow">CARTA DE PISTA</p>
+                        <p className="solution-notice-eyebrow">¡HAS CAÍDO EN UNA CASILLA BONUS!</p>
                         <h2 id="bonus-card-title">{getBonusCardInfo(bonusCardEvent).name}</h2>
                         {BONUS_CARD_INFO[bonusCardEvent.effect]?.image && (
                             <img
@@ -490,15 +518,33 @@ export default function GamePlay() {
                                 alt=""
                             />
                         )}
-                        <p>{getBonusCardInfo(bonusCardEvent).description}</p>
+                        {!bonusCardEvent.unavailable && <p>{getBonusCardInfo(bonusCardEvent).description}</p>}
                         <p className="solution-notice-deal">
-                            {bonusCardEvent.immediate
-                                ? 'El efecto se ha aplicado inmediatamente y la carta se ha descartado.'
-                                : 'La carta se ha añadido a tu mano.'}
+                            {bonusCardEvent.unavailable
+                                ? 'No quedan cartas en el mazo bonus.'
+                                : 'La carta se ha añadido a tu mano. Puedes jugarla ahora si su efecto está disponible o guardarla para más adelante.'}
                         </p>
-                        <button className="gameplay-roll-button" onClick={() => setBonusCardEvent(null)}>
-                            Continuar
-                        </button>
+                        <div className="bonus-card-event-actions">
+                            <button
+                                type="button"
+                                className="gameplay-roll-button"
+                                onClick={playDrawnBonusCard}
+                                disabled={bonusCardEvent.effect !== 'EXTRA_TURN' || usingBonusCardId === bonusCardEvent.id}
+                            >
+                                {usingBonusCardId === bonusCardEvent.id ? 'Jugando...' : 'Jugar carta'}
+                            </button>
+                            <button
+                                type="button"
+                                className="gameplay-bonus-use-button"
+                                onClick={() => setBonusCardEvent(null)}
+                                disabled={usingBonusCardId === bonusCardEvent.id}
+                            >
+                                Esperar
+                            </button>
+                        </div>
+                        {bonusCardEvent.effect !== 'EXTRA_TURN' && (
+                            <p className="gameplay-bonus-status">Esta carta se puede jugar en el momento indicado en tu mano.</p>
+                        )}
                     </section>
                 </div>
             )}
@@ -857,10 +903,12 @@ export default function GamePlay() {
                                 <div className="gameplay-cards-grid">
                                     {myBonusCards.map((card) => {
                                         const info = getBonusCardInfo(card);
-                                        const canUseNow = isMyTurn
-                                            && gameState.activeTurn?.diceResult == null
-                                            && !gameState.activeTurn?.hasMoved
-                                            && ['EXTRA_DICE_6', 'TELEPORT_ANY_ROOM'].includes(card.effect);
+                                        const canUseNow = isMyTurn && (
+                                            card.effect === 'EXTRA_TURN'
+                                            || (gameState.activeTurn?.diceResult == null
+                                                && !gameState.activeTurn?.hasMoved
+                                                && ['EXTRA_DICE_6', 'TELEPORT_ANY_ROOM'].includes(card.effect))
+                                        );
 
                                         return (
                                             <article

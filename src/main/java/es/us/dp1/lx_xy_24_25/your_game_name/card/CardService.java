@@ -143,11 +143,6 @@ public class CardService {
 
 	@Transactional
 	public void createBonusDeck(Game game) {
-		// RN-4: En partidas de dos jugadores no se usan cartas especiales/bonus
-		if (game.getPlayers().size() <= 2) {
-			return;
-		}
-
 		BonusDeck bonusDeck = new BonusDeck();
 		bonusDeck.setGame(game);
 		bonusDeck = bonusDeckRepository.save(bonusDeck);
@@ -157,8 +152,8 @@ public class CardService {
 		cards.add(new BonusCard(BonusCardEffect.EXTRA_DICE_6, false, 0));
 		cards.add(new BonusCard(BonusCardEffect.EXTRA_DICE_6, false, 0));
 		cards.add(new BonusCard(BonusCardEffect.EXTRA_DICE_6, false, 0));
-		cards.add(new BonusCard(BonusCardEffect.EXTRA_TURN, true, 0));
-		cards.add(new BonusCard(BonusCardEffect.EXTRA_TURN, true, 0));
+		cards.add(new BonusCard(BonusCardEffect.EXTRA_TURN, false, 0));
+		cards.add(new BonusCard(BonusCardEffect.EXTRA_TURN, false, 0));
 		cards.add(new BonusCard(BonusCardEffect.TELEPORT_ANY_ROOM, false, 0));
 		cards.add(new BonusCard(BonusCardEffect.TELEPORT_ANY_ROOM, false, 0));
 		cards.add(new BonusCard(BonusCardEffect.SKIP_REFUTATION, false, 0));
@@ -189,7 +184,9 @@ public class CardService {
 	public BonusCard drawBonusCard(Game game, Player player) {
 		BonusDeck deck = bonusDeckRepository.findByGame(game).orElse(null);
 		if (deck == null) {
-			return null;
+			createBonusDeck(game);
+			deck = bonusDeckRepository.findByGame(game)
+					.orElseThrow(() -> new IllegalStateException("No se pudo crear el mazo bonus de la partida"));
 		}
 
 		Optional<BonusCard> nextCard = bonusCardRepository
@@ -199,11 +196,7 @@ public class CardService {
 		}
 
 		BonusCard card = nextCard.get();
-		if (card.isImmediate()) {
-			card.setUsed(true);
-		} else {
-			card.setHolder(player);
-		}
+		card.setHolder(player);
 		return bonusCardRepository.save(card);
 	}
 

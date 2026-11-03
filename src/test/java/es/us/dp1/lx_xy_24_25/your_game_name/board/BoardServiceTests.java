@@ -105,6 +105,28 @@ class BoardServiceTests {
 	}
 
 	@Test
+	@DisplayName("Solo las cinco coordenadas configuradas son casillas bonus")
+	void shouldMarkOnlyConfiguredCellsAsBonus() {
+		game.setPlayers(List.of());
+		Board createdBoard = boardService.createForGame(game);
+
+		List<BoardLayout.Coord> expectedBonusCells = List.of(
+				new BoardLayout.Coord(10, 5),
+				new BoardLayout.Coord(7, 7),
+				new BoardLayout.Coord(9, 12),
+				new BoardLayout.Coord(11, 14),
+				new BoardLayout.Coord(12, 8));
+
+		assertTrue(expectedBonusCells.stream()
+				.allMatch(coord -> boardService.findBox(createdBoard, coord.x(), coord.y()).getType() == BoxType.BONUS));
+		assertTrue(createdBoard.getBoxes().stream()
+				.filter(box -> box.getType() == BoxType.BONUS)
+				.allMatch(box -> expectedBonusCells.contains(new BoardLayout.Coord(box.getX(), box.getY()))));
+		assertFalse(boardService.findBox(createdBoard, 8, 4).getType() == BoxType.BONUS);
+		assertFalse(boardService.findBox(createdBoard, 12, 11).getType() == BoxType.BONUS);
+	}
+
+	@Test
 	@DisplayName("2. Comprobar que un camino queda descartado si en medio hay otro jugador bloqueando la casilla de PATH (RN-11)")
 	void shouldBlockPathWhenAnotherPlayerOccupiesIntermediateCell() {
 		// Pasillo en línea recta: (10, 6) -> (10, 5) -> (10, 4)
@@ -192,4 +214,3 @@ class BoardServiceTests {
 				"La puerta del comedor debe ser alcanzable desde el centro con un 5");
 	}
 }
-

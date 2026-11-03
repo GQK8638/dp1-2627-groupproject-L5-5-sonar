@@ -270,7 +270,7 @@ export default function Board({
         const activePlayerRoom = activePlayerBox?.room;
         const activePlayerGroup = activePlayerBox ? getGroupNameByCellId(activePlayerBox.y * cols + activePlayerBox.x + 1) : null;
         const seqId = cell.y * cols + cell.x + 1;
-        if (UNCLICKABLE_CELL_IDS.has(seqId) || UNCLICKABLE_CELL_IDS.has(cell.id)) {
+        if (UNCLICKABLE_CELL_IDS.has(seqId)) {
             return;
         }
 
@@ -351,7 +351,7 @@ export default function Board({
                                 );
 
                                 const isSelected = activeSelectedId === cell.id;
-                                const isUnclickable = UNCLICKABLE_CELL_IDS.has(cell.displayId) || UNCLICKABLE_CELL_IDS.has(cell.id);
+                                const isUnclickable = UNCLICKABLE_CELL_IDS.has(cell.displayId);
                                 const isInRoom = !isUnclickable && Boolean(cell.group || cell.room);
                                 const isReachable = !isUnclickable && !isCurrentRoom && reachableBoxIdSet.has(cell.id);
                                 const isCellInReachableRoom = !isUnclickable && !isCurrentRoom && Boolean(isInRoom && (reachableGroups.has(cell.group) || (cell.room && reachableGroups.has(cell.room))));
