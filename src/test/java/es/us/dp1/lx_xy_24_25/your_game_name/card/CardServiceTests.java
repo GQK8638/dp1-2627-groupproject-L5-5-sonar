@@ -1,0 +1,174 @@
+package es.us.dp1.lx_xy_24_25.your_game_name.card;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import es.us.dp1.lx_xy_24_25.your_game_name.board.RoomType;
+import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
+import es.us.dp1.lx_xy_24_25.your_game_name.player.CharacterType;
+import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
+import es.us.dp1.lx_xy_24_25.your_game_name.player.PlayerRepository;
+import es.us.dp1.lx_xy_24_25.your_game_name.weapon.WeaponType;
+
+@ExtendWith(MockitoExtension.class)
+class CardServiceTests {
+
+	@Mock
+	private GameCardRepository gameCardRepository;
+
+	@Mock
+	private GameDeckRepository gameDeckRepository;
+
+	@Mock
+	private BonusCardRepository bonusCardRepository;
+
+	@Mock
+	private BonusDeckRepository bonusDeckRepository;
+
+	@Mock
+	private SolutionRepository solutionRepository;
+
+	@Mock
+	private PlayerRepository playerRepository;
+
+	@InjectMocks
+	private CardService cardService;
+
+	private Game game;
+
+	@BeforeEach
+	void setUp() {
+		game = new Game();
+		game.setId(1);
+		lenient().when(gameDeckRepository.save(any(GameDeck.class)))
+				.thenAnswer(invocation -> invocation.getArgument(0));
+	}
+
+	private List<Player> players(int count) {
+		List<Player> players = new ArrayList<>();
+		for (int i = 0; i < count; i++) {
+			Player player = new Player();
+			player.setId(i + 1);
+			player.setGame(game);
+			players.add(player);
+		}
+		game.setPlayers(players);
+		return players;
+	}
+
+	private List<GameCard> dealtCards() {
+		ArgumentCaptor<List<GameCard>> captor = ArgumentCaptor.forClass(List.class);
+		verify(gameCardRepository).saveAll(captor.capture());
+		return captor.getValue();
+	}
+
+	private List<List<GameCard>> allDealtCards() {
+		ArgumentCaptor<List<GameCard>> captor = ArgumentCaptor.forClass(List.class);
+		verify(gameCardRepository, org.mockito.Mockito.times(4)).saveAll(captor.capture());
+		return captor.getAllValues();
+	}
+
+	@Test
+	@DisplayName("La solución contiene exactamente un personaje, un arma y una habitación")
+	void shouldCreateSolutionWithOneCardOfEachType() {
+		players(3);
+
+		cardService.createAndDealCards(game);
+
+		ArgumentCaptor<Solution> solutionCaptor = ArgumentCaptor.forClass(Solution.class);
+		verify(solutionRepository).save(solutionCaptor.capture());
+		Solution solution = solutionCaptor.getValue();
+		assertNotNull(solution.getCharacterSolution());
+		assertNotNull(solution.getWeaponSolution());
+		assertNotNull(solution.getRoomSolution());
+		assertEquals(game, solution.getGame());
+		assertEquals(1, CharacterType.values().length - countCharacterCards(dealtCards()));
+	}
+
+	private long countCharacterCards(List<GameCard> cards) {
+		return cards.stream().filter(CharacterCard.class::isInstance).count();
+	}
+
+	@Test
+	@DisplayName("Con dos jugadores aparta cuatro cartas neutrales boca abajo y reparte siete a cada uno")
+	void shouldDealTwoPlayerGameWithFourHiddenNeutralCards() {
+		List<Player> players = players(2);
+
+		cardService.createAndDealCards(game);
+
+		List<GameCard> cards = dealtCards();
+		assertEquals(18, cards.size());
+		assertEquals(4, cards.stream().filter(GameCard::isHidden).count());
+		assertTrue(cards.stream().filter(GameCard::isHidden).allMatch(card -> card.getOwner() == null));
+		assertEquals(14, cards.stream().filter(card -> card.getOwner() != null).count());
+		assertEquals(7, players.get(0).getHand().size());
+		assertEquals(7, players.get(1).getHand().size());
+		assertTrue(cards.stream().filter(card -> card.getOwner() != null).noneMatch(GameCard::isHidden));
+	}
+
+	@Test
+	@DisplayName("Entre tres y seis jugadores reparte equitativamente y deja visibles las sobrantes")
+	void shouldDealThreeToSixPlayerGamesEquallyAndLeaveRemaindersFaceUp() {
+		List<List<Player>> playerGroups = new ArrayList<>();
+		for (int playerCount = 3; playerCount <= 6; playerCount++) {
+			game = new Game();
+			game.setId(playerCount);
+			List<Player> players = players(playerCount);
+			playerGroups.add(players);
+
+			cardService.createAndDealCards(game);
+		}
+		List<List<GameCard>> cardGroups = allDealtCards();
+		for (int playerCount = 3; playerCount <= 6; playerCount++) {
+			List<Player> players = playerGroups.get(playerCount - 3);
+			List<GameCard> cards = cardGroups.get(playerCount - 3);
+			int cardsPerPlayer = 18 / playerCount;
+			int remainder = 18 % playerCount;
+			assertEquals(18, cards.size());
+			assertTrue(players.stream().allMatch(player -> player.getHand().size() == cardsPerPlayer));
+			assertEquals(remainder, cards.stream().filter(card -> card.getOwner() == null).count());
+			assertTrue(cards.stream().filter(card -> card.getOwner() == null).noneMatch(GameCard::isHidden));
+			assertTrue(cards.stream().noneMatch(GameCard::isHidden));
+		}
+	}
+
+	@Test
+	@DisplayName("Encuentra solo las cartas que coinciden con la sugerencia en la mano del jugador")
+	void shouldReturnMatchingCardsForPlayer() {
+		Player player = new Player();
+		CharacterType character = CharacterType.values()[0];
+		WeaponType weapon = WeaponType.values()[0];
+		RoomType room = RoomType.values()[0];
+		CharacterCard matchingCharacter = new CharacterCard(character);
+		WeaponCard matchingWeapon = new WeaponCard(weapon);
+		RoomCard matchingRoom = new RoomCard(room);
+		CharacterCard otherCharacter = new CharacterCard(CharacterType.values()[1]);
+		player.setHand(List.of(matchingCharacter, matchingWeapon, matchingRoom, otherCharacter));
+		when(gameCardRepository.findByOwner(player)).thenReturn(player.getHand());
+
+		List<GameCard> matches = cardService.getMatchingCardsForPlayer(player, character, weapon, room);
+
+		assertEquals(3, matches.size());
+		assertTrue(matches.containsAll(List.of(matchingCharacter, matchingWeapon, matchingRoom)));
+	assertFalse(matches.stream().anyMatch(card -> card == otherCharacter));
+	}
+}
