@@ -5,78 +5,65 @@ skinparam linetype ortho
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 
-package "Capa de presentación\nControladores REST" as Controllers {
+package "Capa de presentacion\nControladores" as Controllers {
   class AuthController <<controller>>
   class UserRestController <<controller>>
   class GameRestController <<controller>>
   class TurnRestController <<controller>>
   class AccusationRestController <<controller>>
+  class SuggestionRestController <<controller>>
+  class BoardController <<controller>>
   class DevelopersController <<controller>>
+  class ExceptionHandlerController <<controller advice>>
 }
 
-package "Capa de lógica de negocio\nServicios" as Services {
+package "Capa de logica de negocio\nServicios" as Services {
   class AuthService <<service>>
   class UserService <<service>>
   class AuthoritiesService <<service>>
+  class UserDetailsServiceImpl <<service>>
   class GameService <<service>>
   class TurnService <<service>>
   class AccusationService <<service>>
+  class SuggestionService <<service>>
   class BoardService <<service>>
   class CardService <<service>>
   class NotebookService <<service>>
   class WeaponTokenService <<service>>
-  class UserDetailsServiceImpl <<service>>
 }
 
-package "Capa de persistencia\nRepositorios JPA" as Repositories {
-  class UserRepository <<repository>> {
-    +findByUsername(username)
-    +findByEmail(email)
-  }
+package "Capa de persistencia\nRepositorios" as Repositories {
+  class UserRepository <<repository>>
   class AuthoritiesRepository <<repository>>
-  class GameRepository <<repository>> {
-    +findByCode(code)
-    +existsByCode(code)
-    +existsByNameIgnoreCaseAndStatus(name, status)
-  }
-  class PlayerRepository <<repository>> {
-    +findByGameAndUser(game, user)
-    +findByGameOrderByIdAsc(game)
-    +existsByGameAndCharacter(game, character)
-  }
-  class TurnRepository <<repository>> {
-    +findFirstByGameAndStatusOrderByTurnNumberDesc(game, status)
-    +findByStatusAndExpiresAtLessThanEqual(status, expiresAt)
-  }
+  class GameRepository <<repository>>
+  class PlayerRepository <<repository>>
+  class TurnRepository <<repository>>
   class BoardRepository <<repository>>
-  class GameCardRepository <<repository>> {
-    +findByOwner(player)
-    +findByDeckAndOwnerIsNull(deck)
-  }
+  class GameCardRepository <<repository>>
   class GameDeckRepository <<repository>>
   class BonusCardRepository <<repository>>
   class BonusDeckRepository <<repository>>
-  class SolutionRepository <<repository>> {
-    +findByGame(game)
-  }
+  class SolutionRepository <<repository>>
   class NotebookMarkRepository <<repository>>
-  class WeaponTokenRepository <<repository>> {
-    +findByGameOrderByWeaponAsc(game)
-  }
+  class WeaponTokenRepository <<repository>>
   class SuggestionRepository <<repository>>
 }
 
 AuthController --> AuthService
+AuthController --> UserService
 UserRestController --> UserService
 UserRestController --> AuthoritiesService
 GameRestController --> GameService
 TurnRestController --> TurnService
 AccusationRestController --> AccusationService
+SuggestionRestController --> SuggestionService
+BoardController --> BoardService
+BoardController --> GameRepository
+BoardController --> UserService
 
 AuthService --> UserService
 AuthService --> AuthoritiesService
 UserDetailsServiceImpl --> UserRepository
-
 UserService --> UserRepository
 UserService --> AuthoritiesRepository
 AuthoritiesService --> AuthoritiesRepository
@@ -96,6 +83,7 @@ TurnService --> PlayerRepository
 TurnService --> GameRepository
 TurnService --> UserService
 TurnService --> BoardService
+TurnService --> CardService
 
 AccusationService --> GameRepository
 AccusationService --> PlayerRepository
@@ -104,6 +92,16 @@ AccusationService --> SolutionRepository
 AccusationService --> CardService
 AccusationService --> UserService
 AccusationService --> TurnService
+
+SuggestionService --> GameRepository
+SuggestionService --> PlayerRepository
+SuggestionService --> TurnRepository
+SuggestionService --> SuggestionRepository
+SuggestionService --> BoardService
+SuggestionService --> WeaponTokenService
+SuggestionService --> CardService
+SuggestionService --> UserService
+SuggestionService --> TurnService
 
 BoardService --> BoardRepository
 BoardService --> PlayerRepository
