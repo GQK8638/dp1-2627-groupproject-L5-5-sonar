@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, test, expect, vi } from 'vitest';
 import Board from './Board';
-import { assignTexture, assignRange } from './boardTextures';
+import { CELL_TEXTURES, assignTexture, assignRange } from './boardTextures';
 import { render, screen, fireEvent } from '../test-utils';
 
 describe('Board Component', () => {
@@ -150,6 +150,38 @@ describe('Board Component', () => {
         expect(document.getElementById('cell-902')).toHaveClass('is-reachable');
         expect(document.getElementById('cell-901')).not.toHaveClass('is-reachable');
         expect(document.getElementById('cell-902')).toHaveAttribute('data-group', 'BEDROOM');
+    });
+
+    test.each([
+        { id: 381, x: 12, y: 8 },
+        { id: 506, x: 11, y: 14 },
+        { id: 462, x: 9, y: 12 },
+        { id: 355, x: 7, y: 7 },
+        { id: 316, x: 10, y: 5 },
+    ])('shows a reachable bonus cell with database ID $id at ($x, $y)', ({ id, x, y }) => {
+        render(
+            <Board
+                boxes={[{ id, x, y, type: 'BONUS', room: null }]}
+                reachableBoxIds={[id]}
+            />
+        );
+
+        const bonusCell = document.getElementById(`cell-${id}`);
+        expect(bonusCell).toHaveClass('is-reachable');
+        expect(bonusCell.querySelector('.reachable-step-indicator')).toBeInTheDocument();
+
+        fireEvent.click(bonusCell);
+        expect(bonusCell).toHaveClass('selected');
+    });
+
+    test('shows question marks only on the configured bonus cells', () => {
+        expect(CELL_TEXTURES[116]).toBe('/images/textures/FINAL_207_51x48.png');
+        expect(CELL_TEXTURES[155]).toBe('/images/textures/FINAL_149_47x48.png');
+        expect(CELL_TEXTURES[262]).toBe('/images/textures/FINAL_194_47x52.png');
+        expect(CELL_TEXTURES[306]).toBe('/images/textures/FINAL_236_55x50.png');
+        expect(CELL_TEXTURES[181]).toBe('/images/textures/FINAL_250_44x45_bonus.png');
+        expect(CELL_TEXTURES[93]).toBe('/images/textures/FINAL_166_51x48_no_bonus.png');
+        expect(CELL_TEXTURES[244]).toBe('/images/textures/FINAL_250_44x45.png');
     });
 
     test('highlights every cell in a room while hovering one of its cells', () => {

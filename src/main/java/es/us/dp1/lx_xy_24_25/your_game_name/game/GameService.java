@@ -249,9 +249,7 @@ public class GameService {
 		game.setStatus(GameStatus.STARTED);
 		boardService.createForGame(game);
 		cardService.createAndDealCards(game);
-		if (game.getPlayers().size() > 2) {
-			cardService.createBonusDeck(game);
-		}
+		cardService.createBonusDeck(game);
 		notebookService.initializeForGame(game);
 		weaponTokenService.createForGame(game);
 

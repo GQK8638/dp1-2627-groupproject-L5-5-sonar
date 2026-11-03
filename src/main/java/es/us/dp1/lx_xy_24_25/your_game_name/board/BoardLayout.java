@@ -95,12 +95,15 @@ public final class BoardLayout {
 	}
 
 	static final List<Coord> BONUS_CELLS = List.of(
-			new Coord(8, 4),
 			new Coord(10, 5),
 			new Coord(7, 7),
-			new Coord(12, 11),
 			new Coord(9, 12),
-			new Coord(11, 14));
+			new Coord(11, 14),
+			new Coord(12, 8));
+
+	public static boolean isBonusCell(int x, int y) {
+		return BONUS_CELLS.contains(new Coord(x, y));
+	}
 
 	static final List<SecretPassage> SECRET_PASSAGES = List.of(
 			new SecretPassage(new Coord(17, 3), new Coord(2, 16), RoomType.KITCHEN),

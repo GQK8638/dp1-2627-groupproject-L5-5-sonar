@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.Box;
+import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardLayout;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.RoomType;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardEffect;
@@ -137,14 +138,12 @@ public class TurnService {
 		}
 		Box destination = boardService.movePlayer(turn.getPlayer(), targetBoxId, turn.getDiceResult());
 		turn.setHasMoved(true);
-		BonusCard drawnCard = destination.getType() == es.us.dp1.lx_xy_24_25.your_game_name.board.BoxType.BONUS
+		boolean landedOnBonus = BoardLayout.isBonusCell(destination.getX(), destination.getY());
+		BonusCard drawnCard = landedOnBonus
 				? cardService.drawBonusCard(turn.getGame(), turn.getPlayer())
 				: null;
-		if (drawnCard != null && drawnCard.getEffect() == BonusCardEffect.EXTRA_TURN) {
-			turn.setExtraTurn(true);
-		}
 		Turn savedTurn = turnRepository.save(turn);
-		return new TurnActionResponse(savedTurn, BonusCardResponse.from(drawnCard));
+		return new TurnActionResponse(savedTurn, BonusCardResponse.from(drawnCard), landedOnBonus);
 	}
 
 	@Transactional
@@ -167,7 +166,7 @@ public class TurnService {
 				boardService.teleportPlayerToRoom(turn.getPlayer(), room);
 				turn.setHasMoved(true);
 			}
-			case EXTRA_TURN -> throw new IllegalArgumentException("La carta de turno extra se aplica al robarla");
+			case EXTRA_TURN -> turn.setExtraTurn(true);
 			case SKIP_REFUTATION -> throw new IllegalArgumentException(
 					"La carta solo se puede usar durante una fase de refutación");
 		}

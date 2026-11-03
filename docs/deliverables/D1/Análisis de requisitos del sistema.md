@@ -134,7 +134,7 @@ Como Jugador que finaliza su movimiento en una casilla con el símbolo de interr
 
 ![Mockup](images/imagen_H10.jpeg)
 
-Si tras confirmar su movimiento, la ficha del jugador puede acabar encima de una casilla bonus, se lanza un evento automático. El sistema extrae la primera carta del mazo de pistas (cartas bonus) y se la muestra por pantalla. En este instante, el backend aplica la regla R-14 (Tipos de cartas bonus): el servidor evalúa si la carta es de efecto inmediato (pausa el turno, aplica el beneficio y manda la carta a descartes) o si es almacenable (la añade automáticamente al panel de cartas en mano del jugador para usarla en el futuro). 
+Si tras confirmar su movimiento, la ficha del jugador acaba encima de una casilla bonus, se lanza un evento automático. El sistema extrae la primera carta del mazo de pistas (cartas bonus), muestra un aviso y enseña la carta al jugador. La carta pasa a su mano y el jugador puede elegir jugarla si su efecto está disponible en ese momento o esperar para utilizarla más adelante. Al jugarla, se aplica la regla R-15 y la carta se descarta.
 
 ### HU-011: Jugar carta Especial. ([ISSUE#78](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/78))
 
@@ -486,10 +486,10 @@ Al empezar el turno el jugador solo puede moverse con los dados, usar un pasadiz
 
 Si se agota el tiempo, el turno termina sin guardar un movimiento a medias. Si ocurre durante una refutación y el jugador tiene una carta válida, el sistema enseña una al azar para que la partida no se quede bloqueada.
 
-### RN-14: Carta bonus inmediata o almacenable
+### RN-14: Robar y decidir sobre una carta bonus
 **Aplica a:** HU-012, HU-013
 
-Si la carta es inmediata, se aplica al momento, se pausa el turno y después va al descarte. Si es almacenable, pasa a la mano y el turno sigue.
+Al robar una carta bonus, el sistema la muestra y la añade a la mano del jugador antes de resolver su efecto. El jugador puede jugarla cuando el efecto esté disponible o esperar; si espera, la carta permanece en su mano y el turno continúa. Al jugarla, se aplica el efecto según la situación del turno y se descarta conforme a RN-15.
 
 ### RN-15: La carta bonus se consume al usarla
 **Aplica a:** HU-013

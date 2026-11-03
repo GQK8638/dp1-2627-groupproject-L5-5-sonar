@@ -19,6 +19,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
+import es.us.dp1.lx_xy_24_25.your_game_name.game.GameStateResponse;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.GameService;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoxType;
@@ -80,6 +81,18 @@ class TurnServiceTests {
 
         asUser("player3");
         gameService.joinGame(code, CharacterType.BLANCO);
+
+        asUser("player1");
+        return gameService.startGame(code);
+    }
+
+    private Game createAndStartTwoPlayerGame(String roomName) {
+        asUser("player1");
+        Game game = gameService.createGame(roomName, 2, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
 
         asUser("player1");
         return gameService.startGame(code);
@@ -272,12 +285,84 @@ class TurnServiceTests {
 
         TurnActionResponse result = turnService.move(turn.getId(), bonusBox.getId());
 
+        assertTrue(result.landedOnBonus());
         assertNotNull(result.drawnBonusCard());
         assertNotNull(result.drawnBonusCard().effect());
         assertEquals(BonusCardEffect.EXTRA_TURN, result.drawnBonusCard().effect());
-        assertTrue(turnRepository.findById(turn.getId()).orElseThrow().isExtraTurn());
+        assertTrue(bonusCardRepository.findById(result.drawnBonusCard().id()).orElseThrow().getHolder()
+                .getId().equals(turn.getPlayer().getId()));
+        assertFalse(turnRepository.findById(turn.getId()).orElseThrow().isExtraTurn());
+
+        turnService.useBonusCard(turn.getId(), result.drawnBonusCard().id(), null);
 
         Turn nextTurn = turnService.finishTurn(turn.getId());
         assertEquals(turn.getPlayer().getId(), nextTurn.getPlayer().getId());
+    }
+
+    @Test
+    @Transactional
+    void shouldCreateBonusDeckAndDrawCardsInTwoPlayerGames() {
+        Game game = createAndStartTwoPlayerGame("BonusDosJugadores");
+        assertTrue(bonusDeckRepository.findByGame(game).isPresent());
+
+        asUser("player1");
+        turnService.initialRoll(game.getCode());
+        asUser("player2");
+        turnService.initialRoll(game.getCode());
+
+        Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        asUser(turn.getPlayer().getUser().getUsername());
+        var bonusBox = boardService.getReachableBoxes(turn.getPlayer(), 12).stream()
+                .filter(box -> box.getType() == BoxType.BONUS)
+                .findFirst()
+                .orElseThrow();
+        turn.setDiceResult(12);
+        turnRepository.save(turn);
+
+        TurnActionResponse result = turnService.move(turn.getId(), bonusBox.getId());
+        GameStateResponse gameState = gameService.getGameState(game.getCode());
+
+        assertTrue(result.landedOnBonus());
+        assertNotNull(result.drawnBonusCard());
+        assertTrue(gameState.myBonusCards().stream()
+                .anyMatch(card -> card.id().equals(result.drawnBonusCard().id())));
+    }
+
+    @Test
+    @Transactional
+    void shouldAddStoredBonusCardToPlayerHandWhenMovingToBonusBox() {
+        Game game = createAndStartGame("MovimientoBonusAlmacenable");
+        asUser("player1");
+        turnService.initialRoll(game.getCode());
+        asUser("player2");
+        turnService.initialRoll(game.getCode());
+        asUser("player3");
+        turnService.initialRoll(game.getCode());
+
+        Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        asUser(turn.getPlayer().getUser().getUsername());
+        var deck = bonusDeckRepository.findByGame(game).orElseThrow();
+        BonusCard nextCard = bonusCardRepository
+                .findByDeckAndHolderIsNullAndUsedFalseOrderByDeckOrderAsc(deck).get(0);
+        nextCard.setEffect(BonusCardEffect.EXTRA_DICE_6);
+        nextCard.setImmediate(false);
+        bonusCardRepository.save(nextCard);
+        var bonusBox = boardService.getReachableBoxes(turn.getPlayer(), 12).stream()
+                .filter(box -> box.getType() == BoxType.BONUS)
+                .findFirst()
+                .orElseThrow();
+        turn.setDiceResult(12);
+        turnRepository.save(turn);
+
+        TurnActionResponse result = turnService.move(turn.getId(), bonusBox.getId());
+        GameStateResponse gameState = gameService.getGameState(game.getCode());
+
+        assertNotNull(result.drawnBonusCard());
+        assertEquals(BonusCardEffect.EXTRA_DICE_6, result.drawnBonusCard().effect());
+        assertFalse(result.drawnBonusCard().immediate());
+        assertTrue(gameState.myBonusCards().stream()
+                .anyMatch(card -> card.id().equals(result.drawnBonusCard().id())));
     }
 }

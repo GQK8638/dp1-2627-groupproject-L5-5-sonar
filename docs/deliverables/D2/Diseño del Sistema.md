@@ -154,7 +154,7 @@ Se adopta la segunda alternativa. Solution mantiene los valores de la combinaci�
 ### Decisión 3: Reglas de reparto para dos jugadores
 #### Descripción del problema:
 
-La variante de dos jugadores reserva cuatro cartas neutrales y no utiliza cartas bonus.
+La variante de dos jugadores reserva cuatro cartas neutrales. Las cartas de pista neutrales no sustituyen al mazo de cartas bonus que se roba al caer en una casilla bonus.
 
 #### Alternativas de solución evaluadas:
 
@@ -164,7 +164,7 @@ La variante de dos jugadores reserva cuatro cartas neutrales y no utiliza cartas
 
 #### Justificación de la solución adoptada
 
-Se adopta la segunda alternativa en `CardService`. Para dos jugadores se apartan cuatro cartas sin propietario, marcadas como ocultas, y se reparten las catorce restantes; además no se crea el mazo bonus. Con más jugadores el reparto es equitativo y las cartas sobrantes quedan sin propietario y se muestran como cartas públicas. Las cartas neutrales no se incluyen en `faceUpCards`; si una acusación incorrecta contiene alguna de ellas, el backend devuelve esas cartas únicamente en la respuesta privada de la acusación para que el jugador pueda consultarlas.
+Se adopta la segunda alternativa en `CardService`. Para dos jugadores se apartan cuatro cartas sin propietario, marcadas como ocultas, y se reparten las catorce restantes. El mazo bonus se crea para cualquier tamaño de partida y se roba al finalizar el movimiento en una casilla bonus. Con más jugadores el reparto es equitativo y las cartas sobrantes quedan sin propietario y se muestran como cartas públicas. Las cartas neutrales no se incluyen en `faceUpCards`; si una acusación incorrecta contiene alguna de ellas, el backend devuelve esas cartas únicamente en la respuesta privada de la acusación para que el jugador pueda consultarlas.
 
 ### Decisión 4: Tablero representado por casillas persistentes
 #### Descripción del problema:
