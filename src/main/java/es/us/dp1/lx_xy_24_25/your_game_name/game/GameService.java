@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.CardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardRevealResponse;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.AccessDeniedException;
 import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.ResourceNotFoundException;
@@ -197,7 +198,15 @@ public class GameService {
 				? SuggestionResponse.from(activeSuggestion, current.getId())
 				: null;
 
-		return GameStateResponse.from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards, activeSuggestionResponse);
+		List<BonusCardRevealResponse> pendingBonusReveals =
+				game.getStatus() == GameStatus.STARTED
+						? cardService.getPendingPublicReveals(game, currentPlayer)
+						: List.of();
+		List<BonusCardRevealResponse> publicBonusReveals =
+				game.getStatus() == GameStatus.STARTED ? cardService.getPublicReveals(game) : List.of();
+
+		return GameStateResponse.from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards,
+				activeSuggestionResponse, pendingBonusReveals, publicBonusReveals);
 
 	}
 

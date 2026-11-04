@@ -37,6 +37,20 @@ public class SuggestionRestController {
 		return ResponseEntity.ok(suggestionService.refute(code, request));
 	}
 
+	@PostMapping("/{code}/suggestions/bonus-question")
+	public ResponseEntity<SuggestionResponse> askExtraQuestion(
+			@PathVariable String code,
+			@RequestBody @Valid ExtraQuestionRequest request) {
+		return ResponseEntity.ok(suggestionService.askExtraQuestion(code, request));
+	}
+
+	@PostMapping("/{code}/suggestions/peek")
+	public ResponseEntity<SuggestionResponse> peekAtShownCard(
+			@PathVariable String code,
+			@RequestParam Integer bonusCardId) {
+		return ResponseEntity.ok(suggestionService.peekAtShownCard(code, bonusCardId));
+	}
+
 	@PostMapping("/{code}/suggestions/pass")
 	public ResponseEntity<SuggestionResponse> pass(
 			@PathVariable String code,

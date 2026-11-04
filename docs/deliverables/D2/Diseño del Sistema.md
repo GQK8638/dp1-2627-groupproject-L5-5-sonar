@@ -166,6 +166,8 @@ La variante de dos jugadores reserva cuatro cartas neutrales. Las cartas de pist
 
 Se adopta la segunda alternativa en `CardService`. Para dos jugadores se apartan cuatro cartas sin propietario, marcadas como ocultas, y se reparten las catorce restantes. El mazo bonus se crea para cualquier tamaño de partida y se roba al finalizar el movimiento en una casilla bonus. Con más jugadores el reparto es equitativo y las cartas sobrantes quedan sin propietario y se muestran como cartas públicas. Las cartas neutrales no se incluyen en `faceUpCards`; si una acusación incorrecta contiene alguna de ellas, el backend devuelve esas cartas únicamente en la respuesta privada de la acusación para que el jugador pueda consultarlas.
 
+El mazo bonus contiene una carta de cada uno de los seis efectos y se baraja al iniciar la partida. «Muévete a cualquier habitación», «Pregunta extra» y «Haz que alguien revele una carta» se resuelven inmediatamente; la pregunta extra no mueve fichas y la carta revelada se muestra a todos. «Echa un vistazo», «Suma 6» y «Turno extra» se guardan en la mano hasta que se puedan usar. «Suma 6» aumenta en seis la tirada actual si el jugador todavía no se ha movido; si ya terminó su movimiento, habilita un movimiento adicional de hasta seis casillas en ese mismo turno. Al jugar «Turno extra», el sistema avanza automáticamente al nuevo turno del mismo jugador. El servidor valida y consume cada carta al aplicar su efecto.
+
 ### Decisión 4: Tablero representado por casillas persistentes
 #### Descripción del problema:
 

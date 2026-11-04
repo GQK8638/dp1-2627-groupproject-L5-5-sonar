@@ -1,6 +1,7 @@
 package es.us.dp1.lx_xy_24_25.your_game_name.suggestion;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -21,6 +22,10 @@ import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardLayout;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.RoomType;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.CharacterCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardEffect;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardRepository;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusDeckRepository;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCardRepository;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.RoomCard;
@@ -71,6 +76,12 @@ class SuggestionServiceTests {
 
 	@Autowired
 	private GameCardRepository gameCardRepository;
+
+	@Autowired
+	private BonusCardRepository bonusCardRepository;
+
+	@Autowired
+	private BonusDeckRepository bonusDeckRepository;
 
 	private void asUser(String username) {
 		var auth = new UsernamePasswordAuthenticationToken(
@@ -205,6 +216,43 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	void shouldAskExtraQuestionWithoutMovingPlayerOrTokens() {
+		Game game = createAndStartGameWithTurn("PreguntaBonusSinMovimiento");
+		Turn activeTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+				.orElseThrow();
+		Player activePlayer = activeTurn.getPlayer();
+		Player suspectPlayer = playerRepository.findByGameAndCharacter(game, CharacterType.RUBIO).orElseThrow();
+		WeaponToken weaponToken = weaponTokenRepository.findByGameAndWeapon(game, WeaponType.PISTOLA).orElseThrow();
+		Integer playerBoxId = activePlayer.getCurrentBox().getId();
+		Integer suspectBoxId = suspectPlayer.getCurrentBox().getId();
+		Integer weaponBoxId = weaponToken.getCurrentBox().getId();
+
+		BonusCard bonusCard = new BonusCard(BonusCardEffect.EXTRA_QUESTION, true, 0);
+		bonusCard.setDeck(bonusDeckRepository.findByGame(game).orElseThrow());
+		bonusCard.setHolder(activePlayer);
+		bonusCard = bonusCardRepository.save(bonusCard);
+
+		asUser(activePlayer.getUser().getUsername());
+		SuggestionResponse response = suggestionService.askExtraQuestion(
+				game.getCode(),
+				new ExtraQuestionRequest(
+						bonusCard.getId(),
+						CharacterType.RUBIO,
+						WeaponType.PISTOLA,
+						RoomType.LOUNGE));
+
+		assertEquals(RoomType.LOUNGE, response.room());
+		assertEquals(playerBoxId, playerRepository.findById(activePlayer.getId()).orElseThrow().getCurrentBox().getId());
+		assertEquals(suspectBoxId, playerRepository.findById(suspectPlayer.getId()).orElseThrow().getCurrentBox().getId());
+		assertEquals(weaponBoxId,
+				weaponTokenRepository.findByGameAndWeapon(game, WeaponType.PISTOLA).orElseThrow().getCurrentBox().getId());
+		BonusCard usedCard = bonusCardRepository.findById(bonusCard.getId()).orElseThrow();
+		assertTrue(usedCard.isUsed());
+		assertNull(usedCard.getHolder());
+	}
+
+	@Test
+	@Transactional
 	void shouldFailWhenSuggestingTwiceInSameTurn() {
 		Game game = createAndStartGameWithTurn("SalaSugerencia5");
 		String code = game.getCode();
@@ -276,6 +324,54 @@ class SuggestionServiceTests {
 		assertEquals(SuggestionStatus.REFUTED, hiddenToThirdParty.status());
 		assertEquals(responder.getUser().getUsername(), hiddenToThirdParty.refutedByPlayerName());
 		assertNull(hiddenToThirdParty.shownCard());
+	}
+
+	@Test
+	@Transactional
+	void shouldAllowThirdPlayerToPeekOnceAtTheShownCard() {
+		Game game = createAndStartGameWithTurn("EchaUnVistazoBonus");
+		String code = game.getCode();
+		Turn activeTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+				.orElseThrow();
+		Player activePlayer = activeTurn.getPlayer();
+		boardService.teleportPlayerToRoom(activePlayer, RoomType.KITCHEN);
+
+		asUser(activePlayer.getUser().getUsername());
+		SuggestionResponse suggested = suggestionService.suggest(
+				code,
+				new SuggestionRequest(CharacterType.RUBIO, WeaponType.PISTOLA, RoomType.KITCHEN));
+		Player responder = playerRepository.findById(suggested.currentResponderId()).orElseThrow();
+		GameCard matchingCard = gameCardRepository.findByOwner(responder).stream()
+				.filter(card -> (card instanceof CharacterCard character && character.getCharacter() == CharacterType.RUBIO)
+						|| (card instanceof WeaponCard weapon && weapon.getWeapon() == WeaponType.PISTOLA)
+						|| (card instanceof RoomCard room && room.getRoom() == RoomType.KITCHEN))
+				.findFirst()
+				.orElseGet(() -> {
+					GameCard card = new WeaponCard(WeaponType.PISTOLA);
+					card.setOwner(responder);
+					return gameCardRepository.save(card);
+				});
+		asUser(responder.getUser().getUsername());
+		suggestionService.refute(code, new RefuteRequest(matchingCard.getId()));
+
+		Player peekingPlayer = playerRepository.findByGameOrderByIdAsc(game).stream()
+				.filter(player -> !player.getId().equals(activePlayer.getId())
+						&& !player.getId().equals(responder.getId()))
+				.findFirst()
+				.orElseThrow();
+		BonusCard peekCard = new BonusCard(BonusCardEffect.PEEK_CARD, false, 0);
+		peekCard.setDeck(bonusDeckRepository.findByGame(game).orElseThrow());
+		peekCard.setHolder(peekingPlayer);
+		peekCard = bonusCardRepository.save(peekCard);
+
+		asUser(peekingPlayer.getUser().getUsername());
+		SuggestionResponse peeked = suggestionService.peekAtShownCard(code, peekCard.getId());
+
+		assertEquals(matchingCard.getId(), peeked.shownCard().getId());
+		assertFalse(peeked.peekAvailable());
+		BonusCard usedCard = bonusCardRepository.findById(peekCard.getId()).orElseThrow();
+		assertTrue(usedCard.isUsed());
+		assertNull(usedCard.getHolder());
 	}
 
 	@Test

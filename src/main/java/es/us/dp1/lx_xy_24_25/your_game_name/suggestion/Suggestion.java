@@ -62,6 +62,11 @@ public class Suggestion extends BaseEntity {
 
 	@JsonIgnore
 	@ManyToOne
+	@JoinColumn(name = "peeked_by_player_id")
+	private Player peekedBy;
+
+	@JsonIgnore
+	@ManyToOne
 	@JoinColumn(name = "shown_card_id")
 	private GameCard shownCard;
 

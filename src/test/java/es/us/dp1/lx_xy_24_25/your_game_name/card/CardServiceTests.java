@@ -45,6 +45,9 @@ class CardServiceTests {
 	private BonusDeckRepository bonusDeckRepository;
 
 	@Mock
+	private BonusCardRevealRepository bonusCardRevealRepository;
+
+	@Mock
 	private SolutionRepository solutionRepository;
 
 	@Mock
@@ -60,6 +63,8 @@ class CardServiceTests {
 		game = new Game();
 		game.setId(1);
 		lenient().when(gameDeckRepository.save(any(GameDeck.class)))
+				.thenAnswer(invocation -> invocation.getArgument(0));
+		lenient().when(bonusDeckRepository.save(any(BonusDeck.class)))
 				.thenAnswer(invocation -> invocation.getArgument(0));
 	}
 
@@ -184,5 +189,34 @@ class CardServiceTests {
 		assertTrue(cardService.matchesSuggestion(new RoomCard(room), character, weapon, room));
 		assertFalse(cardService.matchesSuggestion(
 				new CharacterCard(CharacterType.values()[1]), character, weapon, room));
+	}
+
+	@Test
+	@DisplayName("Crea un mazo aleatorio con exactamente las seis cartas bonus")
+	void shouldCreateShuffledDeckWithAllSixBonusCards() {
+		cardService.createBonusDeck(game);
+
+		ArgumentCaptor<List<BonusCard>> captor = ArgumentCaptor.forClass(List.class);
+		verify(bonusCardRepository).saveAll(captor.capture());
+		List<BonusCard> cards = captor.getValue();
+
+		assertEquals(6, cards.size());
+		assertEquals(
+				java.util.Set.of(
+						BonusCardEffect.PEEK_CARD,
+						BonusCardEffect.EXTRA_DICE_6,
+						BonusCardEffect.EXTRA_TURN,
+						BonusCardEffect.TELEPORT_ANY_ROOM,
+						BonusCardEffect.EXTRA_QUESTION,
+						BonusCardEffect.REVEAL_CARD),
+				cards.stream().map(BonusCard::getEffect).collect(java.util.stream.Collectors.toSet()));
+		assertEquals(
+				java.util.Set.of(
+						BonusCardEffect.TELEPORT_ANY_ROOM,
+						BonusCardEffect.EXTRA_QUESTION,
+						BonusCardEffect.REVEAL_CARD),
+				cards.stream().filter(BonusCard::isImmediate).map(BonusCard::getEffect)
+						.collect(java.util.stream.Collectors.toSet()));
+		assertEquals(6, cards.stream().map(BonusCard::getDeckOrder).distinct().count());
 	}
 }

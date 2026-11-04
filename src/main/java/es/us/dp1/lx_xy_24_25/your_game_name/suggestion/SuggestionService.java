@@ -15,6 +15,7 @@ import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardEffect;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.CardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardEffect;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.GameRepository;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.GameStatus;
@@ -77,7 +78,6 @@ public class SuggestionService {
 		if (player.isEliminated()) {
 			throw new IllegalArgumentException("El jugador eliminado no puede formular una sugerencia");
 		}
-
 		Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
 				.orElseThrow(() -> new IllegalArgumentException("No hay un turno activo"));
 		if (!turn.getPlayer().getId().equals(player.getId())) {
@@ -96,13 +96,72 @@ public class SuggestionService {
 					"Solo puedes formular una sugerencia en la habitación en la que te encuentras");
 		}
 
+		return createSuggestion(game, currentUser, player, turn, request, currentRoom, true);
+	}
+
+	@Transactional
+	public SuggestionResponse askExtraQuestion(String code, ExtraQuestionRequest request) {
+		String normalizedCode = normalizeCode(code);
+		Game game = gameRepository.findByCode(normalizedCode)
+				.orElseThrow(() -> new IllegalArgumentException("Partida no encontrada"));
+		if (game.getStatus() != GameStatus.STARTED) {
+			throw new IllegalArgumentException("La partida no está en curso");
+		}
+
+		User currentUser = userService.findCurrentUser();
+		Player player = playerRepository.findByGameAndUser(game, currentUser)
+				.orElseThrow(() -> new IllegalArgumentException("No perteneces a esta partida"));
+		if (player.isEliminated()) {
+			throw new IllegalArgumentException("El jugador eliminado no puede formular una sugerencia");
+		}
+		if (request.room() == RoomType.CENTER) {
+			throw new IllegalArgumentException("La pregunta extra debe referirse a una habitación");
+		}
+
+		Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+				.orElseThrow(() -> new IllegalArgumentException("No hay un turno activo"));
+		if (!turn.getPlayer().getId().equals(player.getId())) {
+			throw new IllegalArgumentException("No es tu turno");
+		}
+		turnService.validateAction(turn);
 		if (suggestionRepository.findByTurn(turn).isPresent() || turn.getSuggestion() != null) {
 			throw new IllegalArgumentException("Ya has formulado una sugerencia en este turno");
 		}
 
-		weaponTokenService.teleportWeaponToRoom(game, request.weapon(), currentRoom);
-		playerRepository.findByGameAndCharacter(game, request.character())
-				.ifPresent(suspectPlayer -> boardService.teleportPlayerToRoom(suspectPlayer, currentRoom));
+		BonusCard bonusCard = cardService.findBonusCardForPlayer(request.bonusCardId(), player);
+		if (bonusCard.getEffect() != BonusCardEffect.EXTRA_QUESTION || !bonusCard.isImmediate()) {
+			throw new IllegalArgumentException("La carta no permite formular una pregunta extra");
+		}
+
+		SuggestionResponse response = createSuggestion(
+				game,
+				currentUser,
+				player,
+				turn,
+				new SuggestionRequest(request.character(), request.weapon(), request.room()),
+				request.room(),
+				false);
+		cardService.discardBonusCard(bonusCard);
+		return response;
+	}
+
+	private SuggestionResponse createSuggestion(
+			Game game,
+			User currentUser,
+			Player player,
+			Turn turn,
+			SuggestionRequest request,
+			RoomType room,
+			boolean movePieces) {
+		if (suggestionRepository.findByTurn(turn).isPresent() || turn.getSuggestion() != null) {
+			throw new IllegalArgumentException("Ya has formulado una sugerencia en este turno");
+		}
+
+		if (movePieces) {
+			weaponTokenService.teleportWeaponToRoom(game, request.weapon(), room);
+			playerRepository.findByGameAndCharacter(game, request.character())
+					.ifPresent(suspectPlayer -> boardService.teleportPlayerToRoom(suspectPlayer, room));
+		}
 
 		List<Player> activePlayers = playerRepository.findByGameOrderByIdAsc(game).stream()
 				.filter(p -> !p.isEliminated() && p.getTurnOrder() != null)
@@ -122,7 +181,7 @@ public class SuggestionService {
 
 		Suggestion suggestion = new Suggestion();
 		suggestion.setTurn(turn);
-		suggestion.setRoom(currentRoom);
+		suggestion.setRoom(room);
 		suggestion.setCharacter(request.character());
 		suggestion.setWeapon(request.weapon());
 		suggestion.setStatus(status);
@@ -134,6 +193,47 @@ public class SuggestionService {
 		turnRepository.save(turn);
 
 		return SuggestionResponse.from(saved, currentUser.getId());
+	}
+
+	@Transactional
+	public SuggestionResponse peekAtShownCard(String code, Integer bonusCardId) {
+		String normalizedCode = normalizeCode(code);
+		Game game = gameRepository.findByCode(normalizedCode)
+				.orElseThrow(() -> new IllegalArgumentException("Partida no encontrada"));
+		if (game.getStatus() != GameStatus.STARTED) {
+			throw new IllegalArgumentException("La partida no está en curso");
+		}
+
+		User currentUser = userService.findCurrentUser();
+		Player player = playerRepository.findByGameAndUser(game, currentUser)
+				.orElseThrow(() -> new IllegalArgumentException("No perteneces a esta partida"));
+		if (player.isEliminated()) {
+			throw new IllegalArgumentException("El jugador eliminado no puede usar una carta bonus");
+		}
+		Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+				.orElseThrow(() -> new IllegalArgumentException("No hay un turno activo"));
+		Suggestion suggestion = suggestionRepository.findByTurn(turn)
+				.orElseThrow(() -> new IllegalArgumentException("No hay ninguna sugerencia resuelta"));
+		if (suggestion.getStatus() != SuggestionStatus.REFUTED || suggestion.getShownCard() == null) {
+			throw new IllegalArgumentException("Solo puedes echar un vistazo después de una refutación");
+		}
+		if (suggestion.getPeekedBy() != null) {
+			throw new IllegalArgumentException("Otro jugador ya ha usado Echa un vistazo en esta sugerencia");
+		}
+		if (player.getId().equals(suggestion.getTurn().getPlayer().getId())
+				|| player.getId().equals(suggestion.getCurrentResponder().getId())) {
+			throw new IllegalArgumentException("Ya has visto la carta mostrada");
+		}
+
+		BonusCard bonusCard = cardService.findBonusCardForPlayer(bonusCardId, player);
+		if (bonusCard.getEffect() != BonusCardEffect.PEEK_CARD) {
+			throw new IllegalArgumentException("La carta no permite echar un vistazo");
+		}
+
+		suggestion.setPeekedBy(player);
+		suggestionRepository.save(suggestion);
+		cardService.discardBonusCard(bonusCard);
+		return SuggestionResponse.from(suggestion, currentUser.getId());
 	}
 
 	@Transactional

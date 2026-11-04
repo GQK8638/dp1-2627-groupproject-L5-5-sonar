@@ -4,6 +4,7 @@ import java.util.List;
 
 import es.us.dp1.lx_xy_24_25.your_game_name.board.Board;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
+import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardRevealResponse;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCardResponse;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.GameCard;
 import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
@@ -28,7 +29,9 @@ public record GameStateResponse(
 		List<GameCard> faceUpCards,
 		boolean solutionSaved,
 		Player winner,
-		SuggestionResponse activeSuggestion) {
+		SuggestionResponse activeSuggestion,
+		List<BonusCardRevealResponse> pendingBonusReveals,
+		List<BonusCardRevealResponse> publicBonusReveals) {
 
 	public static GameStateResponse from(
 			Game game,
@@ -37,7 +40,7 @@ public record GameStateResponse(
 			List<GameCard> myHand,
 			List<BonusCard> myBonusCards,
 			List<GameCard> faceUpCards) {
-		return from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards, null);
+		return from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards, null, List.of(), List.of());
 	}
 
 	public static GameStateResponse from(
@@ -48,6 +51,20 @@ public record GameStateResponse(
 			List<BonusCard> myBonusCards,
 			List<GameCard> faceUpCards,
 			SuggestionResponse activeSuggestion) {
+		return from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards,
+				activeSuggestion, List.of(), List.of());
+	}
+
+	public static GameStateResponse from(
+			Game game,
+			Turn activeTurn,
+			List<WeaponToken> weaponTokens,
+			List<GameCard> myHand,
+			List<BonusCard> myBonusCards,
+			List<GameCard> faceUpCards,
+			SuggestionResponse activeSuggestion,
+			List<BonusCardRevealResponse> pendingBonusReveals,
+			List<BonusCardRevealResponse> publicBonusReveals) {
 		return new GameStateResponse(
 				game.getId(),
 				game.getName(),
@@ -64,6 +81,8 @@ public record GameStateResponse(
 				faceUpCards,
 				game.getSolution() != null,
 				game.getWinner(),
-				activeSuggestion);
+				activeSuggestion,
+				pendingBonusReveals,
+				publicBonusReveals);
 	}
 }

@@ -258,6 +258,46 @@ class TurnServiceTests {
 
     @Test
     @Transactional
+    void shouldGiveSixMoreMovementImmediatelyWhenExtraDiceIsPlayedAfterMoving() {
+        Game game = createAndStartGame("BonusDadoTrasMovimiento");
+        asUser("player1");
+        turnService.initialRoll(game.getCode());
+        asUser("player2");
+        turnService.initialRoll(game.getCode());
+        asUser("player3");
+        turnService.initialRoll(game.getCode());
+
+        Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        Player bonusPlayer = turn.getPlayer();
+        asUser(bonusPlayer.getUser().getUsername());
+        var deck = bonusDeckRepository.findByGame(game).orElseThrow();
+        BonusCard card = new BonusCard(BonusCardEffect.EXTRA_DICE_6, false, 99);
+        card.setDeck(deck);
+        card.setHolder(bonusPlayer);
+        card = bonusCardRepository.save(card);
+
+        turn.setDiceResult(8);
+        turn.setHasMoved(true);
+        turnRepository.save(turn);
+        turnService.useBonusCard(turn.getId(), card.getId(), null);
+
+        Turn bonusMovement = turnRepository.findById(turn.getId()).orElseThrow();
+        assertEquals(6, bonusMovement.getDiceResult());
+        assertFalse(bonusMovement.isHasMoved());
+        assertFalse(turnService.getReachableBoxes(bonusMovement.getId()).isEmpty());
+
+        var destination = turnService.getReachableBoxes(bonusMovement.getId()).get(0);
+        TurnActionResponse moveResult = turnService.move(bonusMovement.getId(), destination.getId());
+        assertTrue(moveResult.turn().isHasMoved());
+
+        BonusCard consumed = bonusCardRepository.findById(card.getId()).orElseThrow();
+        assertTrue(consumed.isUsed());
+        assertTrue(consumed.getHolder() == null);
+    }
+
+    @Test
+    @Transactional
     void shouldDrawBonusCardWhenMovingToBonusBox() {
         Game game = createAndStartGame("MovimientoCasillaBonus");
         asUser("player1");
