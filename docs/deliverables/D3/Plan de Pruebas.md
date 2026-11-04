@@ -1,16 +1,16 @@
 # Plan de Pruebas
 
-**Asignatura:** Diseño y Pruebas (Grado en Ingeniería del Software, Universidad de Sevilla)  
-**Curso académico:** <!-- p.ej., 2025/2026 -->  
-**Grupo/Equipo:** <!-- p.ej., L4-03 Equipo 33 -->  
-**Nombre del proyecto:** <!-- p. ej. Petris -->  
-**Repositorio:** <!-- URL del repo -->  
-**Integrantes (máx. 6):** <!-- Nombre Apellidos (US-Id / correo @us.es) -->
+**Asignatura:** Diseño y Pruebas (Grado en Ingeniería del Software, Universidad de Sevilla)<br>
+**Curso académico:** 2026/2027<br>
+**Grupo/Equipo:** L5-5<br>
+**Nombre del proyecto:** Cluedo<br>
+**Repositorio:** https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5<br>
+**Integrantes (máx. 6):** Javier Bonilla Fernández, Amalio Romero López, David Calzado Villalba, Pedro Larios Soler, Alfonso Perea Morillo, Nicolas Martinez Adega
 
 
 ## 1. Introducción
 
-Este documento describe el plan de pruebas para el proyecto **[Nombre del Proyecto]** desarrollado en el marco de la asignatura **Diseño y Pruebas 1** por el grupo **LX-XY**. El objetivo del plan de pruebas es garantizar que el software desarrollado cumple con los requisitos especificados en las historias de usuario y que se han realizado las pruebas necesarias para validar su funcionamiento.
+Este documento describe el plan de pruebas para el proyecto **Cluedo** desarrollado en el marco de la asignatura **Diseño y Pruebas 1** por el grupo **L5-5**. El objetivo del plan de pruebas es garantizar que el software desarrollado cumple con los requisitos especificados en las historias de usuario y que se han realizado las pruebas necesarias para validar su funcionamiento.
 
 ## 2. Alcance
 
@@ -49,12 +49,12 @@ Las pruebas se ejecutarán en el entorno de desarrollo y, eventualmente, en el e
 ### 5.1 Estado y trazadibilidad de Pruebas por Módulo y Épica
 
 El informe de estado de las pruebas (con trazabilidad de éstas hacia los módulos y las épicas/historias de usaurio) se encuentra [aquí](
-https://gii-is-dp1.github.io/group-project-seed/deliverables/D3/status/#behaviors).
+https://gii-is-dp1.github.io/dp1-2627-groupproject-L5-5/deliverables/D3/status/#behaviors).
 
 ### 5.2 Cobertura de Pruebas
 
 El informe de cobertura de pruebas se puede consultar [aquí](
-https://gii-is-dp1.github.io/group-project-seed/deliverables/D3/coverage/).
+https://gii-is-dp1.github.io/dp1-2627-groupproject-L5-5/deliverables/D3/coverage/).
 
 
 

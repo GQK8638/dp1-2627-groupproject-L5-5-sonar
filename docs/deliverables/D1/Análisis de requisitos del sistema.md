@@ -6,8 +6,6 @@
 **Repositorio:** https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5<br>
 **Integrantes (máx. 6):** Javier Bonilla Fernández, Amalio Romero López, David Calzado Villalba, Pedro Larios Soler, Alfonso Perea Morillo, Nicolas Martinez Adega
 
-_Esta es una plantilla que sirve como guía para realizar este entregable. Por favor, mantén las mismas secciones y los contenidos que se indican para poder hacer su revisión más ágil._ 
-
 ## Introducción
 
 El proyecto tiene como objetivo el diseño e implementación del juego de mesa Cluedo la versión de 2012 con todas sus normas adicionales en forma digital. La aplicación permite a los usuarios crear partidas, unirse a ellas y disfrutar de una partida completa al Cluedo, garantizando el cumplimiento de las normas establecidas por el sistema.
@@ -158,7 +156,7 @@ servidor finalizará automáticamente su turno y aplicará las reglas previstas 
 
 Como jugador quiero un panel visible con mis cartas en todo momento para poder saber de qué pistas dispongo.
 
-![Mockup](images/imagen_HU12.jpeg)
+![Mockup](images/imagen_HU13.jpeg)
 
 En la pantalla principal habrá un apartado donde aparecerán todas mis cartas, tanto las que recibí al comenzar la partida como las que consiga después. Se incluirán las cartas de sospechosos, armas, habitaciones y cartas bonus. Al entrar en la partida, la aplicación solicitará al servidor las cartas que me pertenecen. Cada jugador solo podrá ver sus propias cartas, evitando que los demás descubran la información de su mano. Además, las cartas cambiarán de aspecto según la situación. Por ejemplo, se destacarán las cartas que pueda utilizar y se oscurecerán las que no
 
@@ -665,67 +663,67 @@ La partida solo pasa a activa si lo pide el anfitrión y el aforo es válido: al
 Un personaje ya elegido no puede cogerlo otro jugador. Si quien lo tenía sale de la sala antes de empezar (expulsión o desconexión), el personaje vuelve a quedar libre. Dos jugadores no pueden quedarse con el mismo personaje.
 
 ### RN-3: Reparto equitativo y secreto
-**Aplica a:** HU-006
+**Aplica a:** HU-018
 
 Las tres cartas del sobre se eligen al azar y ningún jugador las conoce hasta que se resuelve la partida. El resto se reparte a partes iguales. Si sobran cartas, quedan visibles para todos.
 
 ### RN-4: Cartas neutrales en partidas de dos jugadores
-**Aplica a:** HU-006, HU-007
+**Aplica a:** HU-010, HU-011, HU-018, HU-019
 
 En una partida de dos, antes del reparto se apartan 4 cartas boca abajo en una zona neutral y las cartas especiales no se usan. Una carta neutral solo puede consultarse si el rival no tiene ninguna carta para refutar la sugerencia.
 
 ### RN-5: La sugerencia solo vale en la habitación actual
-**Aplica a:** HU-018
+**Aplica a:** HU-016
 
 No se puede sugerir si el jugador no está en una habitación, ni si la sala propuesta no es la habitación en la que está su ficha.
 
 ### RN-6: Teletransporte al sugerir
-**Aplica a:** HU-018
+**Aplica a:** HU-016
 
 Si la sugerencia cumple la RN-5, el personaje y el arma mencionados se mueven a esa habitación, estén donde estén.
 
 ### RN-7: Orden de la refutación
-**Aplica a:** HU-018, HU-019
+**Aplica a:** HU-016, HU-017
 
 Tras una sugerencia se pregunta al resto en orden de turno. Si un jugador tiene alguna carta de la sugerencia, la refutación se detiene. Si no tiene ninguna, se pasa al siguiente, hasta el jugador anterior a quien sugirió.
 
 ### RN-8: El jugador elige qué carta enseñar
-**Aplica a:** HU-019
+**Aplica a:** HU-017
 
 Si tiene más de una carta que coincide con la sugerencia, no se enseña ninguna por defecto: elige cuál mostrar.
 
 ### RN-9: Acierto y fallo de la acusación
-**Aplica a:** HU-020, HU-021, HU-019
+**Aplica a:** HU-008, HU-016, HU-017, HU-020, HU-021
 
 Si las tres cartas coinciden con el sobre, la partida termina y ese jugador gana. Si no, queda eliminado: no se mueve ni sugiere, pero sus cartas siguen sirviendo para refutar.
 
 ### RN-10: No repetir sugerencia en la misma habitación
-**Aplica a:** HU-018
+**Aplica a:** HU-016
 
 No se puede volver a sugerir desde la misma habitación si el jugador no ha salido a un pasillo. Si su ficha llegó allí porque otro jugador la incluyó en una sugerencia, puede sugerir desde esa habitación sin tirar los dados.
 
 ### RN-11: Casillas ocupadas y habitaciones compartidas
-**Aplica a:** HU-010
+**Aplica a:** HU-008
 
 Un pasillo o una puerta ocupados no forman parte de la ruta, y el recorrido no supera la tirada. En una habitación pueden coincidir varios jugadores.
 
 ### RN-12: Opciones de movimiento al empezar el turno
-**Aplica a:** HU-009, HU-010, HU-011
+**Aplica a:** HU-007, HU-008, HU-009
 
 Al empezar el turno el jugador solo puede moverse con los dados, usar un pasadizo si está en una habitación de esquina, o no moverse si fue teletransportado en la ronda anterior por la RN-6.
 
 ### RN-13: Fin de turno por tiempo
-**Aplica a:** HU-014, HU-019
+**Aplica a:** HU-012, HU-017
 
 Si se agota el tiempo, el turno termina sin guardar un movimiento a medias. Si ocurre durante una refutación y el jugador tiene una carta válida, el sistema enseña una al azar para que la partida no se quede bloqueada.
 
 ### RN-14: Robar y decidir sobre una carta bonus
-**Aplica a:** HU-012, HU-013
+**Aplica a:** HU-010, HU-011
 
 Al robar una carta bonus, el sistema la muestra y la añade a la mano del jugador antes de resolver su efecto. El jugador puede jugarla cuando el efecto esté disponible o esperar; si espera, la carta permanece en su mano y el turno continúa. Al jugarla, se aplica el efecto según la situación del turno y se descarta conforme a RN-15.
 
 ### RN-15: La carta bonus se consume al usarla
-**Aplica a:** HU-013
+**Aplica a:** HU-010, HU-011
 
 Al usarla desaparece de la mano. El efecto dura solo esa acción y después la carta va al descarte. El juego vuelve a las reglas normales.
 
