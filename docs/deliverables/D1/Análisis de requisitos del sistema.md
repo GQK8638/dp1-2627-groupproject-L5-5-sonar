@@ -264,134 +264,161 @@ Como Administrador quiero borrar un logro de la base de datos para poder retirar
 
 ## Diagrama conceptual del sistema
 
+El diagrama recoge solo conceptos del juego. No incluye identificadores técnicos, clases de infraestructura, servicios, repositorios ni controladores. Los atributos figuran por su nombre, sin tipo de dato. Las restricciones simples van en notas. Las asociaciones no indican navegabilidad de software.
+
 ```mermaid
 classDiagram
-    User <|-- Player
-    User <|-- Administrator
+    User "1" -- "0..*" Player : participa
+    User "1" -- "0..*" Game : anfitrion
+    Game "1" -- "1..6" Player : reune
+    Game "0..1" -- "0..1" Player : ganador
 
-    Player "*" -- "*" Achievement : desbloquea
+    Game "1" -- "0..1" Board : seJuegaEn
+    Board "1" *-- "1..*" Box : contiene
+    Box "0..1" -- "0..1" Box : pasadizo
+    Player "0..*" -- "0..1" Box : ocupa
 
-    Player "1" -- "*" Participant : representa
-    Game "1" -- "2..6" Participant : involucra
+    Game "1" -- "0..6" WeaponToken : coloca
+    WeaponToken "0..*" -- "0..1" Box : reposa
 
-    Game "1" -- "1" Board : se juega en
-    Game "1" -- "1" GameDeck : utiliza
-    Game "1" -- "0..1" BonusDeck : incluye
-    Game "1" -- "*" Turn : se divide en
-    Game "1" -- "1" Solution : oculta
-
-    Board *-- "1..*" Box : contiene
+    Game "1" -- "0..*" Turn : seDivideEn
+    Turn "0..*" -- "1" Player : corresponde
     Turn "1" -- "0..1" Suggestion : formula
+    Suggestion "0..*" -- "0..1" Player : responde
+    Suggestion "0..*" -- "0..1" Player : consulta
+    Suggestion "0..*" -- "0..1" GameCard : muestra
 
-    GameDeck *-- "*" GameCard : agrupa
+    Game "1" -- "0..1" GameDeck : reparte
+    GameDeck "1" *-- "0..18" GameCard : agrupa
+    GameCard "0..*" -- "0..1" Player : pertenece
     GameCard <|-- RoomCard
     GameCard <|-- WeaponCard
     GameCard <|-- CharacterCard
 
-    BonusDeck *-- "*" BonusCard : provee
+    Game "1" -- "0..1" BonusDeck : incluye
+    BonusDeck "1" *-- "0..*" BonusCard : agrupa
+    BonusCard "0..*" -- "0..1" Player : guarda
+
+    Game "1" -- "0..1" Solution : oculta
+    Player "1" -- "0..*" NotebookMark : anota
+
+    Game "1" -- "0..*" BonusCardReveal : registra
+    Player "1" -- "0..*" BonusCardReveal : solicita
+    Player "1" -- "0..*" BonusCardReveal : esConsultado
+    BonusCardReveal "0..*" -- "0..1" GameCard : revela
 
     class User {
-        -id
-        -username
-        -password
+        username
+        password
+        authority
     }
 
     class Player {
-        -partidasJugadas
-        -partidasGanadas
-    }
-
-    class Administrator {
-    }
-
-    class Achievement {
-        -id
-        -nombre
-        -descripcion
-        -fechaObtencion
-    }
-
-    class Participant {
-        -personajeAsignado: CharacterType
-        -estaEliminado
+        character
+        turnOrder
+        initialDiceResult
+        initialDiceOne
+        initialDiceTwo
+        eliminated
+        lastSuggestionRoom
     }
 
     class Game {
-        -id
-        -estado
-        -fechaInicio
-        -tipo
+        name
+        code
+        maxPlayers
+        status
     }
 
     class Board {
-        -dimensionX
-        -dimensionY
+        width
+        height
     }
 
     class Box {
-        -posX
-        -posY
-        -esPasadizo
-        -esPuerta
-        -esBonus
-        -sala: RoomType
+        x
+        y
+        type
+        room
+    }
+
+    class WeaponToken {
+        weapon
     }
 
     class Turn {
-        -numeroTurno
-        -dadoResultado
-        -tipoTurno
+        turnNumber
+        status
+        diceResult
+        diceOne
+        diceTwo
+        hasMoved
+        movementBonus
+        extraTurn
+        startedAt
+        expiresAt
     }
 
     class Suggestion {
-        -esAcusacionFinal
-        -armaSugerida: WeaponType
-        -personajeSugerido: CharacterType
-        -salaSugerida: RoomType
+        room
+        character
+        weapon
+        status
+        finalAccusation
     }
 
     class GameDeck
 
     class GameCard {
-        id
+        <<abstract>>
+        hidden
     }
 
     class RoomCard {
-        -tipo: RoomType
+        room
     }
 
     class WeaponCard {
-        -tipo: WeaponType
+        weapon
     }
 
     class CharacterCard {
-        -tipo: CharacterType
+        character
     }
 
     class BonusDeck
 
     class BonusCard {
-        -id
-        -efecto
+        effect
+        immediate
+        used
+        deckOrder
     }
 
     class Solution {
-        -salaSolucion: RoomType
-        -armaSolucion: WeaponType
-        -tipoPersonaje: CharacterType
+        characterSolution
+        weaponSolution
+        roomSolution
     }
 
-    class RoomType {
+    class NotebookMark {
+        category
+        value
+        character
+        weapon
+        room
+    }
+
+    class BonusCardReveal
+
+    class CharacterType {
         <<enumeration>>
-        COCINA
-        COMEDOR
-        SALÓN
-        PATIO
-        SALA_DE_JUEGOS
-        ESTUDIO
-        DORMITORIO
-        BAÑO
-        GARAJE
+        AMAPOLA
+        RUBIO
+        BLANCO
+        PRADO
+        CELESTE
+        MORA
     }
 
     class WeaponType {
@@ -404,18 +431,224 @@ classDiagram
         LLAVE_INGLESA
     }
 
+    class RoomType {
+        <<enumeration>>
+        KITCHEN
+        DINING_ROOM
+        LOUNGE
+        PATIO
+        GAME_ROOM
+        STUDY
+        BEDROOM
+        BATHROOM
+        GARAGE
+        CENTER
+    }
+
+    note for User "username obligatorio y unico. password obligatoria. authority obligatorio: PLAYER o ADMIN"
+    note for Game "name obligatorio, longitud 3 a 40, no repetido entre partidas en espera. code obligatorio, unico, 6 caracteres A-Z o 0-9. maxPlayers obligatorio, minimo 2 y maximo 6. status obligatorio: WAITING, STARTED o ENDED. Para iniciar: lo pide el anfitrion; minimo 2 jugadores en modo de dos y minimo 3 en modo clasico"
+    note for Player "character obligatorio y unico dentro de la partida. Un mismo usuario no se repite en la misma partida. eliminated obligatorio. turnOrder, si existe, minimo 1"
+    note for Board "width y height obligatorios, minimo 1. El tablero de la mansion es 21 por 19. Se crea al iniciar la partida"
+    note for Box "x e y obligatorias, minimo 0, unicas en el tablero. type obligatorio: PATH, DOOR, ROOM, BONUS o SECRET_PASSAGE. room solo si la casilla pertenece a una habitacion. En pasillo o puerta solo cabe una ficha; en habitacion caben varias"
+    note for WeaponToken "weapon obligatorio y unico en la partida. Al iniciar hay una ficha por cada arma, en su habitacion inicial"
+    note for Turn "turnNumber obligatorio, minimo 1. status obligatorio: PENDING, ACTIVE, FINISHED o TIMEOUT. startedAt obligatorio. Como mucho una sugerencia por turno"
+    note for Suggestion "room, character, weapon, status y finalAccusation obligatorios. status: PENDING, REFUTED o NOT_REFUTED. room es la habitacion en la que esta la ficha"
+    note for GameCard "hidden obligatorio. Sin propietario si es carta neutral o sobrante. Al iniciar hay 18 cartas en el mazo: las 3 de la solucion no se reparten. En partidas de 2 se apartan 4 cartas ocultas sin propietario"
+    note for RoomCard "room obligatorio. CENTER no es carta de habitacion"
+    note for WeaponCard "weapon obligatorio"
+    note for CharacterCard "character obligatorio"
+    note for BonusDeck "Solo existe si la partida tiene mas de 2 jugadores. No se usa en el modo de dos"
+    note for BonusCard "effect, immediate y used obligatorios. effect: EXTRA_DICE_6, EXTRA_TURN, TELEPORT_ANY_ROOM, PEEK_CARD, EXTRA_QUESTION, REVEAL_CARD o SKIP_REFUTATION. Sin jugador si sigue en el mazo o esta descartada"
+    note for Solution "characterSolution, weaponSolution y roomSolution obligatorios. Una sola solucion por partida, creada al iniciar y oculta hasta la acusacion"
+    note for NotebookMark "category y value obligatorios. category: SUSPECT, WEAPON o ROOM. value: BLANK, X o QUESTION. Exactamente uno de character, weapon o room, segun category. Una sola marca por jugador y elemento"
+    note for BonusCardReveal "Cada revelacion tiene un jugador que solicita y otro distinto que es consultado. La carta revelada es opcional hasta que se resuelve"
+```
+
+Un usuario de la plataforma no es, por sí mismo, un jugador de una partida. La participación se modela con `Player`: cada participación pertenece a un usuario y a una partida, y lleva el personaje elegido en esa partida. El mismo usuario puede participar en varias partidas con personajes distintos. Por eso no hace falta una clase intermedia aparte, ni una herencia entre usuario y jugador.
+
+El anfitrión es el usuario que crea la sala. El ganador, si la partida ya ha terminado, es uno de sus jugadores. El tablero, el mazo, el sobre, las fichas de arma y la libreta aparecen al iniciar la partida; durante la espera la sala solo tiene jugadores. Las fichas de personaje son los propios jugadores colocados en una casilla. Las fichas de arma son `WeaponToken`.
+
+El mismo diagrama, sin las notas de restricciones:
+
+```mermaid
+classDiagram
+    User "1" -- "0..*" Player : participa
+    User "1" -- "0..*" Game : anfitrion
+    Game "1" -- "1..6" Player : reune
+    Game "0..1" -- "0..1" Player : ganador
+
+    Game "1" -- "0..1" Board : seJuegaEn
+    Board "1" *-- "1..*" Box : contiene
+    Box "0..1" -- "0..1" Box : pasadizo
+    Player "0..*" -- "0..1" Box : ocupa
+
+    Game "1" -- "0..6" WeaponToken : coloca
+    WeaponToken "0..*" -- "0..1" Box : reposa
+
+    Game "1" -- "0..*" Turn : seDivideEn
+    Turn "0..*" -- "1" Player : corresponde
+    Turn "1" -- "0..1" Suggestion : formula
+    Suggestion "0..*" -- "0..1" Player : responde
+    Suggestion "0..*" -- "0..1" Player : consulta
+    Suggestion "0..*" -- "0..1" GameCard : muestra
+
+    Game "1" -- "0..1" GameDeck : reparte
+    GameDeck "1" *-- "0..18" GameCard : agrupa
+    GameCard "0..*" -- "0..1" Player : pertenece
+    GameCard <|-- RoomCard
+    GameCard <|-- WeaponCard
+    GameCard <|-- CharacterCard
+
+    Game "1" -- "0..1" BonusDeck : incluye
+    BonusDeck "1" *-- "0..*" BonusCard : agrupa
+    BonusCard "0..*" -- "0..1" Player : guarda
+
+    Game "1" -- "0..1" Solution : oculta
+    Player "1" -- "0..*" NotebookMark : anota
+
+    Game "1" -- "0..*" BonusCardReveal : registra
+    Player "1" -- "0..*" BonusCardReveal : solicita
+    Player "1" -- "0..*" BonusCardReveal : esConsultado
+    BonusCardReveal "0..*" -- "0..1" GameCard : revela
+
+    class User {
+        username
+        password
+        authority
+    }
+
+    class Player {
+        character
+        turnOrder
+        initialDiceResult
+        initialDiceOne
+        initialDiceTwo
+        eliminated
+        lastSuggestionRoom
+    }
+
+    class Game {
+        name
+        code
+        maxPlayers
+        status
+    }
+
+    class Board {
+        width
+        height
+    }
+
+    class Box {
+        x
+        y
+        type
+        room
+    }
+
+    class WeaponToken {
+        weapon
+    }
+
+    class Turn {
+        turnNumber
+        status
+        diceResult
+        diceOne
+        diceTwo
+        hasMoved
+        movementBonus
+        extraTurn
+        startedAt
+        expiresAt
+    }
+
+    class Suggestion {
+        room
+        character
+        weapon
+        status
+        finalAccusation
+    }
+
+    class GameDeck
+
+    class GameCard {
+        <<abstract>>
+        hidden
+    }
+
+    class RoomCard {
+        room
+    }
+
+    class WeaponCard {
+        weapon
+    }
+
+    class CharacterCard {
+        character
+    }
+
+    class BonusDeck
+
+    class BonusCard {
+        effect
+        immediate
+        used
+        deckOrder
+    }
+
+    class Solution {
+        characterSolution
+        weaponSolution
+        roomSolution
+    }
+
+    class NotebookMark {
+        category
+        value
+        character
+        weapon
+        room
+    }
+
+    class BonusCardReveal
+
     class CharacterType {
         <<enumeration>>
         AMAPOLA
         RUBIO
-        PRADO
-        MORA
-        CELESTE
         BLANCO
+        PRADO
+        CELESTE
+        MORA
+    }
+
+    class WeaponType {
+        <<enumeration>>
+        CANDELABRO
+        CUCHILLO
+        TUBERIA_PLOMO
+        PISTOLA
+        CUERDA
+        LLAVE_INGLESA
+    }
+
+    class RoomType {
+        <<enumeration>>
+        KITCHEN
+        DINING_ROOM
+        LOUNGE
+        PATIO
+        GAME_ROOM
+        STUDY
+        BEDROOM
+        BATHROOM
+        GARAGE
+        CENTER
     }
 ```
-
-No existe una relación n..m entre jugador y partida porque es esencial la clase participante. En cada partida se le asigna uno de los personajes al participante, y este personaje asignado puede ir variando en cada una de las partidas.
 
 ## Reglas de Negocio
 
