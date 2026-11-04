@@ -148,25 +148,41 @@ public class TurnService {
 
 	@Transactional
 	public BonusCardResponse useBonusCard(Integer turnId, Integer cardId, RoomType room) {
+		return useBonusCard(turnId, cardId, room, null);
+	}
+
+	@Transactional
+	public BonusCardResponse useBonusCard(Integer turnId, Integer cardId, RoomType room, Integer targetPlayerId) {
 		Turn turn = findTurn(turnId);
 		validateAction(turn);
 		BonusCard card = cardService.findBonusCardForPlayer(cardId, turn.getPlayer());
 
 		switch (card.getEffect()) {
 			case EXTRA_DICE_6 -> {
-				if (turn.isHasMoved() || turn.getDiceResult() != null) {
-					throw new IllegalArgumentException("La carta +6 debe usarse antes de tirar los dados");
+				if (turn.isHasMoved()) {
+					turn.setDiceResult(6);
+					turn.setHasMoved(false);
+				} else {
+					turn.setMovementBonus(turn.getMovementBonus() + 6);
+					if (turn.getDiceResult() != null) {
+						turn.setDiceResult(turn.getDiceResult() + 6);
+					}
 				}
-				turn.setMovementBonus(6);
 			}
 			case TELEPORT_ANY_ROOM -> {
-				if (turn.isHasMoved() || turn.getDiceResult() != null) {
+				if (!card.isImmediate() && (turn.isHasMoved() || turn.getDiceResult() != null)) {
 					throw new IllegalArgumentException("La carta de teletransporte debe usarse antes de tirar los dados");
+				}
+				if (room == null || room == RoomType.CENTER) {
+					throw new IllegalArgumentException("Elige una habitación válida para teletransportarte");
 				}
 				boardService.teleportPlayerToRoom(turn.getPlayer(), room);
 				turn.setHasMoved(true);
 			}
 			case EXTRA_TURN -> turn.setExtraTurn(true);
+			case REVEAL_CARD -> cardService.createPublicReveal(turn.getGame(), turn.getPlayer(), targetPlayerId, card);
+			case PEEK_CARD, EXTRA_QUESTION -> throw new IllegalArgumentException(
+					"Esta carta debe usarse durante su acción específica");
 			case SKIP_REFUTATION -> throw new IllegalArgumentException(
 					"La carta solo se puede usar durante una fase de refutación");
 		}

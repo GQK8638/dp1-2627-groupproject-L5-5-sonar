@@ -65,7 +65,8 @@ class SuggestionRestControllerTests {
 				"player1",
 				null,
 				null,
-				null);
+				null,
+				false);
 
 		when(suggestionService.suggest(eq(code), any(SuggestionRequest.class))).thenReturn(response);
 
@@ -100,7 +101,8 @@ class SuggestionRestControllerTests {
 				"player1",
 				null,
 				2,
-				"player2");
+				"player2",
+				false);
 
 		when(suggestionService.refute(eq(code), any(RefuteRequest.class))).thenReturn(response);
 
@@ -130,7 +132,8 @@ class SuggestionRestControllerTests {
 				"player1",
 				null,
 				null,
-				null);
+				null,
+				false);
 
 		when(suggestionService.pass(eq(code), eq(null))).thenReturn(response);
 
@@ -158,7 +161,8 @@ class SuggestionRestControllerTests {
 				"player1",
 				null,
 				null,
-				null);
+				null,
+				false);
 
 		when(suggestionService.getCurrentSuggestion(eq(code))).thenReturn(Optional.of(response));
 

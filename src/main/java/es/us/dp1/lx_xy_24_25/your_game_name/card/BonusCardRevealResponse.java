@@ -1,0 +1,24 @@
+package es.us.dp1.lx_xy_24_25.your_game_name.card;
+
+import es.us.dp1.lx_xy_24_25.your_game_name.player.Player;
+
+public record BonusCardRevealResponse(
+		Integer id,
+		Integer targetPlayerId,
+		String targetPlayerName,
+		Integer requesterPlayerId,
+		String requesterPlayerName,
+		GameCard revealedCard) {
+
+	public static BonusCardRevealResponse from(BonusCardReveal reveal) {
+		Player target = reveal.getTarget();
+		Player requester = reveal.getRequester();
+		return new BonusCardRevealResponse(
+				reveal.getId(),
+				target.getId(),
+				target.getUser().getUsername(),
+				requester.getId(),
+				requester.getUser().getUsername(),
+				reveal.getRevealedCard());
+	}
+}

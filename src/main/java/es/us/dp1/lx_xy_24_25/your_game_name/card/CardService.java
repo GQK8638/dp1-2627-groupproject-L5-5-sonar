@@ -24,6 +24,7 @@ public class CardService {
 	private final GameDeckRepository gameDeckRepository;
 	private final BonusCardRepository bonusCardRepository;
 	private final BonusDeckRepository bonusDeckRepository;
+	private final BonusCardRevealRepository bonusCardRevealRepository;
 	private final SolutionRepository solutionRepository;
 	private final PlayerRepository playerRepository;
 	private final Random random = new Random();
@@ -34,12 +35,14 @@ public class CardService {
 			GameDeckRepository gameDeckRepository,
 			BonusCardRepository bonusCardRepository,
 			BonusDeckRepository bonusDeckRepository,
+			BonusCardRevealRepository bonusCardRevealRepository,
 			SolutionRepository solutionRepository,
 			PlayerRepository playerRepository) {
 		this.gameCardRepository = gameCardRepository;
 		this.gameDeckRepository = gameDeckRepository;
 		this.bonusCardRepository = bonusCardRepository;
 		this.bonusDeckRepository = bonusDeckRepository;
+		this.bonusCardRevealRepository = bonusCardRevealRepository;
 		this.solutionRepository = solutionRepository;
 		this.playerRepository = playerRepository;
 	}
@@ -147,17 +150,14 @@ public class CardService {
 		bonusDeck.setGame(game);
 		bonusDeck = bonusDeckRepository.save(bonusDeck);
 
-		// Generamos un mazo de cartas bonus balanceado con los 4 efectos
+		// Cada partida recibe una carta de cada uno de los seis efectos.
 		List<BonusCard> cards = new ArrayList<>();
-		cards.add(new BonusCard(BonusCardEffect.EXTRA_DICE_6, false, 0));
-		cards.add(new BonusCard(BonusCardEffect.EXTRA_DICE_6, false, 0));
+		cards.add(new BonusCard(BonusCardEffect.PEEK_CARD, false, 0));
 		cards.add(new BonusCard(BonusCardEffect.EXTRA_DICE_6, false, 0));
 		cards.add(new BonusCard(BonusCardEffect.EXTRA_TURN, false, 0));
-		cards.add(new BonusCard(BonusCardEffect.EXTRA_TURN, false, 0));
-		cards.add(new BonusCard(BonusCardEffect.TELEPORT_ANY_ROOM, false, 0));
-		cards.add(new BonusCard(BonusCardEffect.TELEPORT_ANY_ROOM, false, 0));
-		cards.add(new BonusCard(BonusCardEffect.SKIP_REFUTATION, false, 0));
-		cards.add(new BonusCard(BonusCardEffect.SKIP_REFUTATION, false, 0));
+		cards.add(new BonusCard(BonusCardEffect.TELEPORT_ANY_ROOM, true, 0));
+		cards.add(new BonusCard(BonusCardEffect.EXTRA_QUESTION, true, 0));
+		cards.add(new BonusCard(BonusCardEffect.REVEAL_CARD, true, 0));
 
 		Collections.shuffle(cards, random);
 
@@ -215,6 +215,64 @@ public class CardService {
 		card.setHolder(null);
 		card.setUsed(true);
 		bonusCardRepository.save(card);
+	}
+
+	@Transactional
+	public BonusCardReveal createPublicReveal(Game game, Player requester, Integer targetPlayerId, BonusCard card) {
+		if (card.getEffect() != BonusCardEffect.REVEAL_CARD) {
+			throw new IllegalArgumentException("La carta no permite solicitar que otro jugador revele una carta");
+		}
+		Player target = game.getPlayers().stream()
+				.filter(candidate -> candidate.getId().equals(targetPlayerId))
+				.findFirst()
+				.orElseThrow(() -> new IllegalArgumentException("El jugador elegido no pertenece a la partida"));
+		if (target.isEliminated()) {
+			throw new IllegalArgumentException("No puedes elegir a un jugador eliminado");
+		}
+		if (target.getId().equals(requester.getId())) {
+			throw new IllegalArgumentException("Debes elegir a otro jugador");
+		}
+
+		BonusCardReveal reveal = new BonusCardReveal();
+		reveal.setGame(game);
+		reveal.setRequester(requester);
+		reveal.setTarget(target);
+		bonusCardRevealRepository.save(reveal);
+		return reveal;
+	}
+
+	@Transactional
+	public BonusCardReveal revealCardToEveryone(Integer revealId, Game game, Player target, Integer cardId) {
+		BonusCardReveal reveal = bonusCardRevealRepository.findByIdAndGame(revealId, game)
+				.orElseThrow(() -> new IllegalArgumentException("No hay una solicitud de revelación pendiente"));
+		if (!reveal.getTarget().getId().equals(target.getId())) {
+			throw new IllegalArgumentException("Esta solicitud no está dirigida a ti");
+		}
+		if (reveal.getRevealedCard() != null) {
+			throw new IllegalArgumentException("La solicitud ya ha sido resuelta");
+		}
+		GameCard card = gameCardRepository.findById(cardId)
+				.orElseThrow(() -> new IllegalArgumentException("La carta no existe"));
+		if (card.getOwner() == null || !card.getOwner().getId().equals(target.getId())) {
+			throw new IllegalArgumentException("Debes elegir una carta de tu mano");
+		}
+
+		reveal.setRevealedCard(card);
+		return bonusCardRevealRepository.save(reveal);
+	}
+
+	@Transactional(readOnly = true)
+	public List<BonusCardRevealResponse> getPendingPublicReveals(Game game, Player target) {
+		return bonusCardRevealRepository.findByGameAndTargetAndRevealedCardIsNull(game, target).stream()
+				.map(BonusCardRevealResponse::from)
+				.toList();
+	}
+
+	@Transactional(readOnly = true)
+	public List<BonusCardRevealResponse> getPublicReveals(Game game) {
+		return bonusCardRevealRepository.findByGameAndRevealedCardIsNotNull(game).stream()
+				.map(BonusCardRevealResponse::from)
+				.toList();
 	}
 
 	@Transactional(readOnly = true)

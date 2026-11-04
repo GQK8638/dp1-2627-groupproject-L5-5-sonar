@@ -497,6 +497,48 @@
     object-fit: contain;
 }
 
+.bonus-card-event-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.75rem;
+    margin: 1rem 0;
+    text-align: left;
+}
+
+.bonus-card-event-field {
+    display: grid;
+    gap: 0.35rem;
+    margin: 1rem 0;
+    text-align: left;
+}
+
+.bonus-card-event-field select {
+    width: 100%;
+    padding: 0.55rem;
+    border: 1px solid #777;
+    border-radius: 5px;
+    background: #171717;
+    color: #eee;
+}
+
+.gameplay-public-reveals {
+    position: fixed;
+    z-index: 8;
+    top: 1rem;
+    right: 1rem;
+    display: grid;
+    gap: 0.5rem;
+    width: min(24rem, calc(100vw - 2rem));
+}
+
+.gameplay-public-reveals .gameplay-suggestion-summary {
+    margin: 0;
+    padding: 0.75rem;
+    background: #171717;
+    border: 1px solid #d4af37;
+    border-radius: 6px;
+}
+
 .gameplay-face-up-section {
     border-top: 1px solid #2e2e2e;
     padding-top: 1rem;

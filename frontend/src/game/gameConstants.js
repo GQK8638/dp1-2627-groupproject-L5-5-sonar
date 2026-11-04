@@ -111,20 +111,35 @@ export const getCardClass = (card) => {
 };
 
 export const BONUS_CARD_INFO = {
+    PEEK_CARD: {
+        name: 'Echa un vistazo',
+        description: 'Cuando alguien muestre una carta para refutar una sugerencia, puedes usar esta carta para verla también. Guárdala hasta que la necesites.',
+        image: '/images/cartasbonus/echaunvistazo.png',
+    },
     EXTRA_DICE_6: {
         name: 'Suma 6',
-        description: 'Suma 6 al movimiento de tu próxima tirada.',
+        description: 'Añade 6 a tu tirada de movimiento actual. Si ya te moviste, te permite hacer ahora un movimiento adicional de hasta 6 casillas.',
         image: '/images/cartasbonus/suma6.png',
     },
     EXTRA_TURN: {
         name: 'Turno extra',
-        description: 'Al finalizar este turno, jugarás otro consecutivo.',
+        description: 'Jugarla finaliza automáticamente tu turno y te permite tirar los dados de nuevo sin esperar. También puedes guardarla.',
         image: '/images/cartasbonus/turnoextra.png',
     },
     TELEPORT_ANY_ROOM: {
-        name: 'Mover a una habitación',
-        description: 'Teletranspórtate a una habitación antes de tirar los dados.',
+        name: 'Muévete a cualquier habitación',
+        description: 'Elige una habitación y mueve allí tu peón inmediatamente, sin tirar los dados.',
         image: '/images/cartasbonus/mover.png',
+    },
+    EXTRA_QUESTION: {
+        name: 'Pregunta extra',
+        description: 'Formula ahora una pregunta sobre cualquier sospechoso, arma y habitación. No moverás tu peón ni las fichas del sospechoso o del arma.',
+        image: '/images/cartasbonus/preguntaextra.png',
+    },
+    REVEAL_CARD: {
+        name: 'Haz que alguien revele una carta',
+        description: 'Elige a otro jugador. Tendrá que elegir una carta de su mano y mostrarla a todos inmediatamente.',
+        image: '/images/cartasbonus/Revelar.png',
     },
     SKIP_REFUTATION: {
         name: 'Evitar refutación',

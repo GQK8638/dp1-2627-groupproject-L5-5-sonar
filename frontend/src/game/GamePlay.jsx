@@ -140,6 +140,10 @@ export default function GamePlay() {
     const [bonusCardEvent, setBonusCardEvent] = useState(null);
     const [usingBonusCardId, setUsingBonusCardId] = useState(null);
     const [selectedTeleportRoom, setSelectedTeleportRoom] = useState('');
+    const [selectedExtraCharacter, setSelectedExtraCharacter] = useState('');
+    const [selectedExtraWeapon, setSelectedExtraWeapon] = useState('');
+    const [selectedRevealTarget, setSelectedRevealTarget] = useState('');
+    const [selectedRevealCardId, setSelectedRevealCardId] = useState('');
     const [animatingPlayer, setAnimatingPlayer] = useState(null);
     const [isMoving, setIsMoving] = useState(false);
     const [isUsingPassage, setIsUsingPassage] = useState(false);
@@ -149,6 +153,7 @@ export default function GamePlay() {
     const [selectedRefuteCardId, setSelectedRefuteCardId] = useState('');
     const [isRefuting, setIsRefuting] = useState(false);
     const hasShownSolutionNotice = useRef(false);
+    const playedImmediateBonusCardIds = useRef(new Set());
 
     const fetchGameState = useCallback(async () => {
         try {
@@ -243,6 +248,14 @@ export default function GamePlay() {
             window.clearInterval(intervalId);
         };
     }, [fetchGameState]);
+
+    useEffect(() => {
+        if (bonusCardEvent) return;
+        const unplayedImmediateCard = gameState?.myBonusCards?.find(
+            (card) => card.immediate && !playedImmediateBonusCardIds.current.has(card.id),
+        );
+        if (unplayedImmediateCard) setBonusCardEvent(unplayedImmediateCard);
+    }, [bonusCardEvent, gameState?.myBonusCards]);
 
     useEffect(() => {
         const turn = gameState?.activeTurn;
@@ -356,23 +369,37 @@ export default function GamePlay() {
         }
     };
 
-    const useBonusCard = async (card) => {
+    const useBonusCard = async (card, options = {}) => {
         if (!gameState?.activeTurn?.id) return;
-        if (card.effect === 'TELEPORT_ANY_ROOM' && !selectedTeleportRoom) {
+        const room = options.room ?? selectedTeleportRoom;
+        if (card.effect === 'TELEPORT_ANY_ROOM' && !room) {
             setError('Elige una habitación para usar esta carta.');
+            return;
+        }
+        if (card.effect === 'REVEAL_CARD' && !options.targetPlayerId) {
+            setError('Elige a qué jugador quieres pedir que revele una carta.');
             return;
         }
 
         try {
             setUsingBonusCardId(card.id);
             setError('');
+            const params = {};
+            if (card.effect === 'TELEPORT_ANY_ROOM') params.room = room;
+            if (card.effect === 'REVEAL_CARD') params.targetPlayerId = options.targetPlayerId;
             await api.post(
                 `/turns/${gameState.activeTurn.id}/bonus-cards/${card.id}/use`,
                 null,
-                card.effect === 'TELEPORT_ANY_ROOM' ? { params: { room: selectedTeleportRoom } } : undefined,
+                Object.keys(params).length ? { params } : undefined,
             );
-            setBonusCardEvent(null);
-            setSelectedTeleportRoom('');
+            if (bonusCardEvent?.id === card.id) {
+                playedImmediateBonusCardIds.current.add(card.id);
+                setBonusCardEvent(null);
+            }
+            resetBonusCardSelection();
+            if (card.effect === 'EXTRA_TURN') {
+                await api.post(`/turns/${gameState.activeTurn.id}/finish`);
+            }
             await fetchGameState();
         } catch (useError) {
             setError(getErrorMessage(useError, 'No se ha podido usar la carta bonus.'));
@@ -381,16 +408,86 @@ export default function GamePlay() {
         }
     };
 
+    const resetBonusCardSelection = () => {
+        setSelectedTeleportRoom('');
+        setSelectedExtraCharacter('');
+        setSelectedExtraWeapon('');
+        setSelectedRevealTarget('');
+    };
+
     const playDrawnBonusCard = async () => {
-        if (!bonusCardEvent?.id || bonusCardEvent.effect !== 'EXTRA_TURN' || !gameState?.activeTurn?.id) return;
+        if (!bonusCardEvent?.id || !gameState?.activeTurn?.id) return;
+        if (bonusCardEvent.effect === 'EXTRA_QUESTION') {
+            if (!selectedExtraCharacter || !selectedExtraWeapon || !selectedTeleportRoom) {
+                setError('Selecciona un sospechoso, un arma y una habitación para formular la pregunta extra.');
+                return;
+            }
+            try {
+                setUsingBonusCardId(bonusCardEvent.id);
+                setError('');
+                await api.post(`/games/${encodeURIComponent(gameCode)}/suggestions/bonus-question`, {
+                    bonusCardId: bonusCardEvent.id,
+                    character: selectedExtraCharacter,
+                    weapon: selectedExtraWeapon,
+                    room: selectedTeleportRoom,
+                });
+                playedImmediateBonusCardIds.current.add(bonusCardEvent.id);
+                setBonusCardEvent(null);
+                resetBonusCardSelection();
+                await fetchGameState();
+            } catch (useError) {
+                setError(getErrorMessage(useError, 'No se ha podido formular la pregunta extra.'));
+            } finally {
+                setUsingBonusCardId(null);
+            }
+            return;
+        }
+        if (bonusCardEvent.effect === 'REVEAL_CARD') {
+            await useBonusCard(bonusCardEvent, { targetPlayerId: Number(selectedRevealTarget) });
+            return;
+        }
+        if (bonusCardEvent.effect === 'TELEPORT_ANY_ROOM') {
+            await useBonusCard(bonusCardEvent, { room: selectedTeleportRoom });
+            return;
+        }
+        if (bonusCardEvent.effect === 'EXTRA_DICE_6') {
+            await useBonusCard(bonusCardEvent);
+            return;
+        }
+        if (bonusCardEvent.effect !== 'EXTRA_TURN') return;
+        await useBonusCard(bonusCardEvent);
+    };
+
+    const handlePeekCard = async (card) => {
+        if (!card?.id) return;
         try {
-            setUsingBonusCardId(bonusCardEvent.id);
+            setUsingBonusCardId(card.id);
             setError('');
-            await api.post(`/turns/${gameState.activeTurn.id}/bonus-cards/${bonusCardEvent.id}/use`);
-            setBonusCardEvent(null);
+            await api.post(`/games/${encodeURIComponent(gameCode)}/suggestions/peek`, null, {
+                params: { bonusCardId: card.id },
+            });
             await fetchGameState();
         } catch (useError) {
-            setError(getErrorMessage(useError, 'No se ha podido jugar la carta bonus.'));
+            setError(getErrorMessage(useError, 'No se ha podido usar Echa un vistazo.'));
+        } finally {
+            setUsingBonusCardId(null);
+        }
+    };
+
+    const handleRevealSelectedCard = async () => {
+        const pendingReveal = gameState?.pendingBonusReveals?.[0];
+        if (!pendingReveal || !selectedRevealCardId) return;
+        try {
+            setUsingBonusCardId(`reveal-${pendingReveal.id}`);
+            setError('');
+            await api.post(
+                `/games/${encodeURIComponent(gameCode)}/bonus-card-reveals/${pendingReveal.id}/reveal`,
+                { cardId: Number(selectedRevealCardId) },
+            );
+            setSelectedRevealCardId('');
+            await fetchGameState();
+        } catch (revealError) {
+            setError(getErrorMessage(revealError, 'No se ha podido revelar la carta.'));
         } finally {
             setUsingBonusCardId(null);
         }
@@ -498,6 +595,15 @@ export default function GamePlay() {
         (activePlayer?.id && activePlayer.id === myPlayer?.id)
     );
     const skipRefutationBonusCard = myBonusCards.find((card) => card.effect === 'SKIP_REFUTATION');
+    const pendingBonusReveals = gameState.pendingBonusReveals || [];
+    const pendingBonusReveal = pendingBonusReveals[0];
+    const publicBonusReveals = gameState.publicBonusReveals || [];
+    const selectableRevealPlayers = players.filter((player) =>
+        player.id !== myPlayer?.id && !player.eliminated
+    );
+    const bonusRoomOptions = Object.entries(ROOM_NAMES).filter(([room]) => room !== 'CENTER');
+    const bonusCharacterOptions = Object.entries(CHARACTER_NAMES);
+    const bonusWeaponOptions = Object.entries(WEAPON_NAMES);
     const matchingCards = (isMyTurnToRefute && activeSuggestion)
         ? myHand.filter((card) =>
             (card.character && card.character === activeSuggestion.character) ||
@@ -506,6 +612,18 @@ export default function GamePlay() {
         )
         : [];
     const canSuggest = isMyTurn && isInCardRoom && !hasSuggested && !isMoving && !rolling;
+    const canPlayDrawnBonusCard = Boolean(
+        bonusCardEvent?.id
+        && isMyTurn
+        && (
+            (bonusCardEvent.effect === 'EXTRA_TURN' && !isHypothesisPending)
+            || bonusCardEvent.effect === 'EXTRA_DICE_6'
+            || (bonusCardEvent.effect === 'TELEPORT_ANY_ROOM' && selectedTeleportRoom)
+            || (bonusCardEvent.effect === 'EXTRA_QUESTION'
+                && selectedExtraCharacter && selectedExtraWeapon && selectedTeleportRoom && !hasSuggested)
+            || (bonusCardEvent.effect === 'REVEAL_CARD' && selectedRevealTarget)
+        )
+    );
 
     return (
         <div className="gameplay-page">
@@ -514,7 +632,61 @@ export default function GamePlay() {
                 onPlay={playDrawnBonusCard}
                 onWait={() => setBonusCardEvent(null)}
                 isPlaying={usingBonusCardId === bonusCardEvent?.id}
+                canPlay={canPlayDrawnBonusCard}
+                rooms={bonusRoomOptions}
+                characters={bonusCharacterOptions}
+                weapons={bonusWeaponOptions}
+                players={selectableRevealPlayers}
+                selectedRoom={selectedTeleportRoom}
+                onRoomChange={setSelectedTeleportRoom}
+                selectedCharacter={selectedExtraCharacter}
+                onCharacterChange={setSelectedExtraCharacter}
+                selectedWeapon={selectedExtraWeapon}
+                onWeaponChange={setSelectedExtraWeapon}
+                selectedTarget={selectedRevealTarget}
+                onTargetChange={setSelectedRevealTarget}
             />
+            {!bonusCardEvent && pendingBonusReveal && (
+                <div className="solution-notice-backdrop" role="presentation">
+                    <section className="solution-notice bonus-card-notice" role="dialog" aria-modal="true" aria-labelledby="reveal-card-title">
+                        <p className="solution-notice-eyebrow">CARTA BONUS</p>
+                        <h2 id="reveal-card-title">Debes revelar una carta</h2>
+                        <p>{pendingBonusReveal.requesterPlayerName} ha usado «Haz que alguien revele una carta». Elige una carta de tu mano; todos los jugadores podrán verla.</p>
+                        <label className="bonus-card-event-field">
+                            Carta que vas a revelar
+                            <select
+                                value={selectedRevealCardId}
+                                onChange={(event) => setSelectedRevealCardId(event.target.value)}
+                            >
+                                <option value="">Elige una carta</option>
+                                {myHand.map((card) => (
+                                    <option key={card.id} value={card.id}>
+                                        {getCardTypeName(card)}: {getCardDisplayName(card)}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <button
+                            type="button"
+                            className="gameplay-roll-button"
+                            onClick={handleRevealSelectedCard}
+                            disabled={!selectedRevealCardId || usingBonusCardId === `reveal-${pendingBonusReveal.id}`}
+                        >
+                            {usingBonusCardId === `reveal-${pendingBonusReveal.id}` ? 'Revelando...' : 'Revelar a todos'}
+                        </button>
+                    </section>
+                </div>
+            )}
+            {publicBonusReveals.length > 0 && (
+                <section className="gameplay-public-reveals" aria-live="polite">
+                    {publicBonusReveals.map((reveal) => (
+                        <p className="gameplay-suggestion-summary" key={reveal.id}>
+                            <strong>{reveal.targetPlayerName}</strong> ha revelado públicamente la carta{' '}
+                            <strong>{getCardTypeName(reveal.revealedCard)}: {getCardDisplayName(reveal.revealedCard)}</strong>.
+                        </p>
+                    ))}
+                </section>
+            )}
             {solutionNoticeOpen && gameState.solutionSaved && (
                 <div className="solution-notice-backdrop" role="presentation">
                     <section className="solution-notice" role="dialog" aria-modal="true" aria-labelledby="solution-notice-title">
@@ -782,11 +954,31 @@ export default function GamePlay() {
                                                 </span>
                                             ) : (activeSuggestion.refutedByPlayerId === myPlayer?.id || activeSuggestion.currentResponder?.id === myPlayer?.id) ? (
                                                 <span>Has refutado la hipótesis mostrándole una carta en secreto a <strong>{activeSuggestion.suggestedByPlayerName || gameState.activeTurn?.player?.user?.username}</strong>.</span>
+                                            ) : activeSuggestion.shownCard ? (
+                                                <span>
+                                                    Has usado «Echa un vistazo» y has visto la carta{' '}
+                                                    <strong>{getCardTypeName(activeSuggestion.shownCard)}: {getCardDisplayName(activeSuggestion.shownCard)}</strong>.
+                                                </span>
                                             ) : (
                                                 <span>La hipótesis de <strong>{activeSuggestion.suggestedByPlayerName || gameState.activeTurn?.player?.user?.username}</strong> ha sido refutada por <strong>{activeSuggestion.refutedByPlayerName || 'otro jugador'}</strong>.</span>
                                             )}
                                         </div>
                                     )}
+                                    {activeSuggestion.status === 'REFUTED'
+                                        && activeSuggestion.peekAvailable
+                                        && activeSuggestion.refutedByPlayerId !== myPlayer?.id
+                                        && activeSuggestion.suggestedByPlayerId !== myPlayer?.id
+                                        && myBonusCards.some((card) => card.effect === 'PEEK_CARD')
+                                        && (
+                                            <button
+                                                type="button"
+                                                className="gameplay-bonus-use-button"
+                                                onClick={() => handlePeekCard(myBonusCards.find((card) => card.effect === 'PEEK_CARD'))}
+                                                disabled={Boolean(usingBonusCardId)}
+                                            >
+                                                Echa un vistazo a la carta
+                                            </button>
+                                        )}
 
                                     {activeSuggestion.status === 'NOT_REFUTED' && (
                                         <div className="gameplay-suggestion-summary">
@@ -870,12 +1062,17 @@ export default function GamePlay() {
                                 <div className="gameplay-cards-grid">
                                     {myBonusCards.map((card) => {
                                         const info = getBonusCardInfo(card);
+                                        const canPeekNow = card.effect === 'PEEK_CARD'
+                                            && activeSuggestion?.status === 'REFUTED'
+                                            && activeSuggestion.peekAvailable
+                                            && activeSuggestion.suggestedByPlayerId !== myPlayer?.id
+                                            && activeSuggestion.refutedByPlayerId !== myPlayer?.id;
                                         const canUseNow = isMyTurn && (
-                                            card.effect === 'EXTRA_TURN'
+                                            (card.effect === 'EXTRA_TURN' && !isHypothesisPending)
                                             || (gameState.activeTurn?.diceResult == null
                                                 && !gameState.activeTurn?.hasMoved
-                                                && ['EXTRA_DICE_6', 'TELEPORT_ANY_ROOM'].includes(card.effect))
-                                        );
+                                                && card.effect === 'EXTRA_DICE_6')
+                                        ) || canPeekNow;
 
                                         return (
                                             <article
@@ -903,15 +1100,23 @@ export default function GamePlay() {
                                                     type="button"
                                                     className="gameplay-bonus-use-button"
                                                     disabled={!canUseNow || usingBonusCardId === card.id}
-                                                    onClick={() => useBonusCard(card)}
+                                                    onClick={() => (card.effect === 'PEEK_CARD'
+                                                        ? handlePeekCard(card)
+                                                        : useBonusCard(card))}
                                                 >
-                                                    {usingBonusCardId === card.id ? 'Usando...' : 'Usar carta'}
+                                                    {usingBonusCardId === card.id
+                                                        ? 'Usando...'
+                                                        : card.effect === 'PEEK_CARD'
+                                                            ? 'Ver la carta mostrada'
+                                                            : ['EXTRA_DICE_6', 'EXTRA_TURN'].includes(card.effect)
+                                                                ? 'Jugar ahora'
+                                                                : 'Usar carta'}
                                                 </button>
                                                 {!canUseNow && (
                                                     <span className="gameplay-bonus-status">
-                                                        {card.effect === 'SKIP_REFUTATION'
-                                                            ? 'Disponible durante una refutación.'
-                                                            : 'Disponible al inicio de tu turno, antes de tirar.'}
+                                                        {card.effect === 'PEEK_CARD'
+                                                            ? 'Disponible después de una refutación, si no eres quien sugirió ni quien refutó.'
+                                                            : 'Disponible durante tu turno, antes de tirar los dados.'}
                                                     </span>
                                                 )}
                                             </article>

@@ -109,9 +109,8 @@ describe('GamePlay bonus card flow', () => {
         expect(await screen.findByRole('dialog')).toBeInTheDocument();
         expect(screen.getByText('¡HAS CAÍDO EN UNA CASILLA BONUS!')).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Suma 6' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Jugar carta' })).toBeDisabled();
-
-        fireEvent.click(screen.getByRole('button', { name: 'Esperar' }));
+        expect(screen.getAllByRole('button', { name: 'Jugar ahora' })[0]).toBeEnabled();
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar carta' }));
 
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         expect(screen.getByText('Suma 6')).toBeInTheDocument();
@@ -119,5 +118,244 @@ describe('GamePlay bonus card flow', () => {
             'src',
             '/images/cartasbonus/suma6.png',
         );
+    });
+
+    it('plays the drawn Suma 6 card and closes its event dialog', async () => {
+        const bonusCard = { id: 905, effect: 'EXTRA_DICE_6', immediate: false };
+        const player = {
+            id: 1,
+            character: 'AMAPOLA',
+            initialDiceResult: 6,
+            user: { username: 'player1' },
+            currentBox: { id: 180, x: 11, y: 8, type: 'PATH', room: null },
+        };
+        const beforeMove = {
+            name: 'Test',
+            code: 'TEST01',
+            maxPlayers: 3,
+            status: 'STARTED',
+            players: [player],
+            board: { boxes: [player.currentBox] },
+            activeTurn: {
+                id: 51,
+                turnNumber: 1,
+                status: 'ACTIVE',
+                player,
+                diceResult: 8,
+                hasMoved: false,
+                expiresAt: null,
+            },
+            myHand: [],
+            myBonusCards: [],
+            faceUpCards: [],
+            weaponTokens: [],
+            solutionSaved: false,
+        };
+        const afterMove = {
+            ...beforeMove,
+            activeTurn: { ...beforeMove.activeTurn, hasMoved: true },
+            myBonusCards: [bonusCard],
+        };
+        const afterBonusCard = {
+            ...afterMove,
+            activeTurn: { ...afterMove.activeTurn, diceResult: 6, hasMoved: false },
+            myBonusCards: [],
+        };
+        let moved = false;
+        let bonusCardPlayed = false;
+        api.get.mockImplementation((url) => {
+            if (url === '/games/TEST01') {
+                return Promise.resolve({
+                    data: bonusCardPlayed ? afterBonusCard : moved ? afterMove : beforeMove,
+                });
+            }
+            if (url === '/turns/51/reachable-boxes') {
+                return Promise.resolve({
+                    data: [{ id: 181, x: 12, y: 8, type: 'BONUS', room: null }],
+                });
+            }
+            throw new Error(`Unexpected GET ${url}`);
+        });
+        api.post.mockImplementation((url) => {
+            if (url === '/turns/51/move') {
+                moved = true;
+                return Promise.resolve({ data: { landedOnBonus: true, drawnBonusCard: bonusCard } });
+            }
+            if (url === '/turns/51/bonus-cards/905/use') {
+                bonusCardPlayed = true;
+                return Promise.resolve({ data: {} });
+            }
+            throw new Error(`Unexpected POST ${url}`);
+        });
+
+        render(
+            <MemoryRouter initialEntries={['/games/TEST01']}>
+                <Routes>
+                    <Route path="/games/:gameCode" element={<GamePlay />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Mover a casilla bonus' }));
+        await screen.findByRole('dialog');
+        fireEvent.click(screen.getAllByRole('button', { name: 'Jugar ahora' })[0]);
+
+        await waitFor(() => {
+            expect(api.post).toHaveBeenCalledWith('/turns/51/bonus-cards/905/use', null, undefined);
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Resultado: 6' })).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Mover a casilla bonus' })).toBeEnabled();
+        });
+    });
+
+    it('starts the extra turn immediately after playing Turno extra', async () => {
+        const player = {
+            id: 1,
+            character: 'AMAPOLA',
+            initialDiceResult: 6,
+            user: { username: 'player1' },
+            currentBox: { id: 180, x: 11, y: 8, type: 'PATH', room: null },
+        };
+        const initialState = {
+            name: 'Test',
+            code: 'TEST01',
+            maxPlayers: 3,
+            status: 'STARTED',
+            players: [player],
+            board: { boxes: [player.currentBox] },
+            activeTurn: {
+                id: 51,
+                turnNumber: 1,
+                status: 'ACTIVE',
+                player,
+                diceResult: null,
+                hasMoved: false,
+                expiresAt: null,
+            },
+            myHand: [],
+            myBonusCards: [{ id: 902, effect: 'EXTRA_TURN', immediate: false }],
+            faceUpCards: [],
+            weaponTokens: [],
+            solutionSaved: false,
+        };
+        const extraTurnState = {
+            ...initialState,
+            activeTurn: { ...initialState.activeTurn, id: 52, turnNumber: 2 },
+            myBonusCards: [],
+        };
+        let extraTurnStarted = false;
+        api.get.mockImplementation((url) => {
+            if (url === '/games/TEST01') {
+                return Promise.resolve({ data: extraTurnStarted ? extraTurnState : initialState });
+            }
+            throw new Error(`Unexpected GET ${url}`);
+        });
+        api.post.mockImplementation((url) => {
+            if (url === '/turns/51/bonus-cards/902/use') return Promise.resolve({ data: {} });
+            if (url === '/turns/51/finish') {
+                extraTurnStarted = true;
+                return Promise.resolve({ data: extraTurnState.activeTurn });
+            }
+            throw new Error(`Unexpected POST ${url}`);
+        });
+
+        render(
+            <MemoryRouter initialEntries={['/games/TEST01']}>
+                <Routes>
+                    <Route path="/games/:gameCode" element={<GamePlay />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Jugar ahora' }));
+
+        await waitFor(() => {
+            expect(api.post).toHaveBeenCalledWith('/turns/51/finish');
+            expect(screen.getByRole('button', { name: '🎲 Lanzar dados' })).toBeEnabled();
+        });
+        expect(api.post.mock.invocationCallOrder[1]).toBeGreaterThan(api.post.mock.invocationCallOrder[0]);
+    });
+
+    it.each([
+        {
+            effect: 'EXTRA_QUESTION',
+            cardId: 903,
+            selectOptions: [
+                ['Sospechoso', 'AMAPOLA'],
+                ['Arma', 'PISTOLA'],
+                ['Habitación', 'LOUNGE'],
+            ],
+            expectedUrl: '/games/TEST01/suggestions/bonus-question',
+        },
+        {
+            effect: 'TELEPORT_ANY_ROOM',
+            cardId: 904,
+            selectOptions: [['Habitación de destino', 'LOUNGE']],
+            expectedUrl: '/turns/51/bonus-cards/904/use',
+        },
+    ])('closes the $effect event after playing it, even while the game state is stale', async ({
+        effect,
+        cardId,
+        selectOptions,
+        expectedUrl,
+    }) => {
+        const player = {
+            id: 1,
+            character: 'AMAPOLA',
+            initialDiceResult: 6,
+            user: { username: 'player1' },
+            currentBox: { id: 180, x: 11, y: 8, type: 'PATH', room: null },
+        };
+        const staleState = {
+            name: 'Test',
+            code: 'TEST01',
+            maxPlayers: 3,
+            status: 'STARTED',
+            players: [player],
+            board: { boxes: [player.currentBox] },
+            activeTurn: {
+                id: 51,
+                turnNumber: 1,
+                status: 'ACTIVE',
+                player,
+                diceResult: null,
+                hasMoved: false,
+                expiresAt: null,
+            },
+            myHand: [],
+            myBonusCards: [{ id: cardId, effect, immediate: true }],
+            faceUpCards: [],
+            weaponTokens: [],
+            solutionSaved: false,
+        };
+        api.get.mockResolvedValue({ data: staleState });
+        api.post.mockResolvedValue({ data: {} });
+
+        render(
+            <MemoryRouter initialEntries={['/games/TEST01']}>
+                <Routes>
+                    <Route path="/games/:gameCode" element={<GamePlay />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+
+        for (const [label, value] of selectOptions) {
+            fireEvent.change(await screen.findByLabelText(label), { target: { value } });
+        }
+        fireEvent.click(await screen.findByRole('button', { name: 'Jugar ahora' }));
+
+        await waitFor(() => {
+            if (effect === 'EXTRA_QUESTION') {
+                expect(api.post).toHaveBeenCalledWith(expectedUrl, {
+                    bonusCardId: cardId,
+                    character: 'AMAPOLA',
+                    weapon: 'PISTOLA',
+                    room: 'LOUNGE',
+                });
+            } else {
+                expect(api.post).toHaveBeenCalledWith(expectedUrl, null, { params: { room: 'LOUNGE' } });
+            }
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        });
     });
 });

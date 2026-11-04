@@ -51,8 +51,9 @@ public class TurnRestController {
 	public ResponseEntity<BonusCardResponse> useBonusCard(
 			@PathVariable Integer id,
 			@PathVariable Integer cardId,
-			@RequestParam(required = false) RoomType room) {
-		return new ResponseEntity<>(turnService.useBonusCard(id, cardId, room), HttpStatus.OK);
+			@RequestParam(required = false) RoomType room,
+			@RequestParam(required = false) Integer targetPlayerId) {
+		return new ResponseEntity<>(turnService.useBonusCard(id, cardId, room, targetPlayerId), HttpStatus.OK);
 	}
 
 	@PostMapping("/turns/{id}/secret-passage")

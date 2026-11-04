@@ -18,7 +18,8 @@ public record SuggestionResponse(
 		String suggestedByPlayerName,
 		GameCard shownCard,
 		Integer refutedByPlayerId,
-		String refutedByPlayerName) {
+		String refutedByPlayerName,
+		boolean peekAvailable) {
 
 	public static SuggestionResponse from(Suggestion suggestion) {
 		return from(suggestion, null);
@@ -56,7 +57,12 @@ public record SuggestionResponse(
 				&& suggestion.getCurrentResponder().getUser() != null
 				&& suggestion.getCurrentResponder().getUser().getId().equals(currentUserId);
 
-		GameCard revealedCard = (isSuggester || isRevealer) ? suggestion.getShownCard() : null;
+		boolean isPeekedBy = currentUserId != null
+				&& suggestion.getPeekedBy() != null
+				&& suggestion.getPeekedBy().getUser() != null
+				&& suggestion.getPeekedBy().getUser().getId().equals(currentUserId);
+
+		GameCard revealedCard = (isSuggester || isRevealer || isPeekedBy) ? suggestion.getShownCard() : null;
 
 		Integer refutedByPlayerId = null;
 		String refutedByPlayerName = null;
@@ -78,6 +84,9 @@ public record SuggestionResponse(
 				suggestedByPlayerName,
 				revealedCard,
 				refutedByPlayerId,
-				refutedByPlayerName);
+				refutedByPlayerName,
+				suggestion.getStatus() == SuggestionStatus.REFUTED
+						&& suggestion.getShownCard() != null
+						&& suggestion.getPeekedBy() == null);
 	}
 }
