@@ -38,40 +38,574 @@ El juego concluye en el momento en que un participante reúne las pistas suficie
 
 ### Diagrama de Dominio/Diseño
 
-_En esta sección debe proporcionar un diagrama UML de clases que describa el modelo de dominio, recuerda que debe estar basado en el diagrama conceptual del documento de análisis de requisitos del sistema pero que debe:_
-•	_Especificar la direccionalidad de las relaciones (a no ser que sean bidireccionales)_
-•	_Especificar la cardinalidad de las relaciones_
-•	_Especificar el tipo de los atributos_
-•	_Especificar las restricciones simples aplicadas a cada atributo de cada clase de domino_
-•	_Incluir las clases específicas de la tecnología usada, como por ejemplo BaseEntity, NamedEntity, etc._
-•	_Incluir los validadores específicos creados para las distintas clases de dominio (indicando en su caso una relación de uso con el estereotipo <<validates>>._
+El diagrama traduce el modelo conceptual a las clases Java que persisten la partida. Cada atributo lleva el tipo del backend. Las restricciones simples del conceptual quedan en la nota de su clase. Controladores, servicios y repositorios no aparecen aquí: pertenecen al diagrama de capas.
 
-_Un ejemplo de diagrama para los ejercicios planteados en los boletines de laboratorio sería (hemos omitido las generalizaciones hacia BaseEntity para simplificar el diagrama):_
+`BaseEntity` es la clase base del marco y aporta `id: Integer`. `NamedEntity` también pertenece al marco y añade `name`, pero ninguna entidad de Cluedo la especializa: el nombre de la sala está en `Game`, con su propio tamaño. El atributo conceptual `authority` deja de ser un texto suelto y pasa a ser la entidad `Authorities`.
 
+La flecha simple indica que solo el origen guarda la referencia. La flecha doble indica que las dos clases se referencian: el agregado guarda la colección y el elemento guarda el agregado. El rombo sin punta de flecha es una composición bidireccional. `Box` no existe sin `Board`, y las cartas no existen sin su mazo. La cardinalidad está en los dos extremos. El número junto a una clase es cuántas instancias de esa clase se enlazan con una instancia de la otra.
 
-_Ej:_
+No hay clases validadoras propias. La obligatoriedad, el tamaño y los rangos se declaran con Jakarta Bean Validation sobre los atributos, y la unicidad con restricciones de JPA. Por eso el diagrama no incluye dependencias `<<validates>>`.
+
+Dos ajustes respecto al conceptual, ya visibles en las clases. Las tres cartas del sobre no se persisten como `GameCard`: `Solution` guarda los tres enumerados y el mazo de pista queda con 18 cartas. El mazo bonus se crea al iniciar cualquier partida, también la de dos jugadores. `BonusDeck` sigue siendo `0..1` porque durante la espera todavía no existe.
 
 ```mermaid
 classDiagram
-    note "From Duck till Zebra"
-    Animal <|-- Duck
-    note for Duck "can fly\ncan swim\ncan dive\ncan help in debugging"
-    Animal <|-- Fish
-    Animal <|-- Zebra
-    Animal : age
-    Animal : gender
-    class Duck{
-        beakColor        
+    BaseEntity <|-- NamedEntity
+    BaseEntity <|-- User
+    BaseEntity <|-- Authorities
+    BaseEntity <|-- Game
+    BaseEntity <|-- Player
+    BaseEntity <|-- Board
+    BaseEntity <|-- Box
+    BaseEntity <|-- WeaponToken
+    BaseEntity <|-- Turn
+    BaseEntity <|-- Suggestion
+    BaseEntity <|-- GameCard
+    BaseEntity <|-- BonusCard
+    BaseEntity <|-- GameDeck
+    BaseEntity <|-- BonusDeck
+    BaseEntity <|-- Solution
+    BaseEntity <|-- NotebookMark
+    BaseEntity <|-- BonusCardReveal
+
+    GameCard <|-- RoomCard
+    GameCard <|-- WeaponCard
+    GameCard <|-- CharacterCard
+
+    User "0..*" --> "1" Authorities : authority
+    Player "0..*" --> "1" User : participa
+    Game "0..*" --> "1" User : anfitrion
+    Game "1" <--> "1..6" Player : reune
+    Game "0..1" --> "0..1" Player : ganador
+
+    Game "1" <--> "0..1" Board : seJuegaEn
+    Board "1" *-- "1..*" Box : contiene
+    Box "0..1" --> "0..1" Box : pasadizo
+    Player "0..*" --> "0..1" Box : ocupa
+
+    Game "1" <--> "0..6" WeaponToken : coloca
+    WeaponToken "0..*" --> "0..1" Box : reposa
+
+    Game "1" <--> "0..*" Turn : seDivideEn
+    Turn "0..*" --> "1" Player : corresponde
+    Turn "1" <--> "0..1" Suggestion : formula
+    Suggestion "0..*" --> "0..1" Player : responde
+    Suggestion "0..*" --> "0..1" Player : consulta
+    Suggestion "0..*" --> "0..1" GameCard : muestra
+
+    Game "1" <--> "0..1" GameDeck : reparte
+    GameDeck "1" *-- "0..18" GameCard : agrupa
+    GameCard "0..*" <--> "0..1" Player : pertenece
+
+    Game "1" <--> "0..1" BonusDeck : incluye
+    BonusDeck "1" *-- "0..*" BonusCard : agrupa
+    BonusCard "0..*" <--> "0..1" Player : guarda
+
+    Game "1" <--> "0..1" Solution : oculta
+    Player "1" <--> "0..*" NotebookMark : anota
+
+    BonusCardReveal "0..*" --> "1" Game : registra
+    BonusCardReveal "0..*" --> "1" Player : solicita
+    BonusCardReveal "0..*" --> "1" Player : esConsultado
+    BonusCardReveal "0..*" --> "0..1" GameCard : revela
+
+    class BaseEntity {
+        Integer id
     }
-    class Fish{
-       sizeInFeet
+
+    class NamedEntity {
+        String name
     }
-    class Zebra{
-        is_wild
-        
+
+    class User {
+        String username
+        String password
+    }
+
+    class Authorities {
+        String authority
+    }
+
+    class Game {
+        String name
+        String code
+        Integer maxPlayers
+        GameStatus status
+    }
+
+    class Player {
+        CharacterType character
+        Integer turnOrder
+        Integer initialDiceResult
+        Integer initialDiceOne
+        Integer initialDiceTwo
+        boolean eliminated
+        RoomType lastSuggestionRoom
+    }
+
+    class Board {
+        Integer width
+        Integer height
+    }
+
+    class Box {
+        Integer x
+        Integer y
+        BoxType type
+        RoomType room
+    }
+
+    class WeaponToken {
+        WeaponType weapon
+    }
+
+    class Turn {
+        Integer turnNumber
+        TurnStatus status
+        Integer diceResult
+        Integer diceOne
+        Integer diceTwo
+        boolean hasMoved
+        int movementBonus
+        boolean extraTurn
+        Instant startedAt
+        Instant expiresAt
+    }
+
+    class Suggestion {
+        RoomType room
+        CharacterType character
+        WeaponType weapon
+        SuggestionStatus status
+        boolean finalAccusation
+    }
+
+    class GameDeck
+
+    class GameCard {
+        <<abstract>>
+        boolean hidden
+    }
+
+    class RoomCard {
+        RoomType room
+    }
+
+    class WeaponCard {
+        WeaponType weapon
+    }
+
+    class CharacterCard {
+        CharacterType character
+    }
+
+    class BonusDeck
+
+    class BonusCard {
+        BonusCardEffect effect
+        boolean immediate
+        boolean used
+        Integer deckOrder
+    }
+
+    class Solution {
+        CharacterType characterSolution
+        WeaponType weaponSolution
+        RoomType roomSolution
+    }
+
+    class NotebookMark {
+        NotebookCategory category
+        NotebookMarkValue value
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class BonusCardReveal
+
+    class GameStatus {
+        <<enumeration>>
+        WAITING
+        STARTED
+        ENDED
+    }
+
+    class TurnStatus {
+        <<enumeration>>
+        PENDING
+        ACTIVE
+        FINISHED
+        TIMEOUT
+    }
+
+    class SuggestionStatus {
+        <<enumeration>>
+        PENDING
+        REFUTED
+        NOT_REFUTED
+    }
+
+    class BoxType {
+        <<enumeration>>
+        PATH
+        DOOR
+        ROOM
+        BONUS
+        SECRET_PASSAGE
+    }
+
+    class BonusCardEffect {
+        <<enumeration>>
+        EXTRA_DICE_6
+        EXTRA_TURN
+        TELEPORT_ANY_ROOM
+        PEEK_CARD
+        EXTRA_QUESTION
+        REVEAL_CARD
+        SKIP_REFUTATION
+    }
+
+    class NotebookCategory {
+        <<enumeration>>
+        SUSPECT
+        WEAPON
+        ROOM
+    }
+
+    class NotebookMarkValue {
+        <<enumeration>>
+        BLANK
+        X
+        QUESTION
+    }
+
+    class CharacterType {
+        <<enumeration>>
+        AMAPOLA
+        RUBIO
+        BLANCO
+        PRADO
+        CELESTE
+        MORA
+    }
+
+    class WeaponType {
+        <<enumeration>>
+        CANDELABRO
+        CUCHILLO
+        TUBERIA_PLOMO
+        PISTOLA
+        CUERDA
+        LLAVE_INGLESA
+    }
+
+    class RoomType {
+        <<enumeration>>
+        KITCHEN
+        DINING_ROOM
+        LOUNGE
+        PATIO
+        GAME_ROOM
+        STUDY
+        BEDROOM
+        BATHROOM
+        GARAGE
+        CENTER
+    }
+
+    note for BaseEntity "id obligatorio tras persistir. Lo genera la secuencia entity_sequence"
+    note for NamedEntity "name longitud 3 a 50. Ninguna entidad de Cluedo extiende esta clase"
+    note for User "username obligatorio y unico. password obligatoria. authority obligatorio: PLAYER o ADMIN"
+    note for Authorities "authority obligatorio, unico y longitud maxima 20"
+    note for Game "name obligatorio, longitud 3 a 40, no repetido entre partidas en WAITING. code obligatorio, unico, 6 caracteres A-Z o 0-9. maxPlayers obligatorio, minimo 2 y maximo 6. status obligatorio"
+    note for Player "character obligatorio y unico en la partida. El mismo usuario no se repite en la partida. eliminated obligatorio. turnOrder, si existe, minimo 1. Los dados iniciales son opcionales"
+    note for Board "width y height obligatorios, minimo 1. La mansion es 21 por 19. Se crea al iniciar"
+    note for Box "x e y obligatorios, minimo 0 y unicos en el tablero. type obligatorio. room solo si la casilla pertenece a una habitacion. En pasillo o puerta solo cabe una ficha; en habitacion caben varias"
+    note for WeaponToken "weapon obligatorio y unico en la partida. Al iniciar hay una ficha por arma, en su habitacion inicial"
+    note for Turn "turnNumber obligatorio, minimo 1. status obligatorio. startedAt obligatorio. diceResult, si existe, minimo 0. hasMoved, movementBonus y extraTurn obligatorios. Como mucho una sugerencia por turno"
+    note for Suggestion "room, character, weapon, status y finalAccusation obligatorios. room es la habitacion de la ficha. Quien responde y quien consulta son opcionales"
+    note for GameDeck "Como mucho 18 cartas. Las 3 de la solucion no se guardan en el mazo"
+    note for GameCard "hidden obligatorio. Sin propietario si es carta neutral o sobrante. En partidas de 2 se apartan 4 cartas ocultas sin propietario"
+    note for RoomCard "room obligatorio. CENTER no es carta de habitacion"
+    note for WeaponCard "weapon obligatorio"
+    note for CharacterCard "character obligatorio"
+    note for BonusDeck "Se crea al iniciar cualquier partida, tambien con 2 jugadores. No existe durante la espera"
+    note for BonusCard "effect, immediate y used obligatorios. deckOrder registra el orden en el mazo. Sin jugador si sigue en el mazo o esta descartada"
+    note for Solution "characterSolution, weaponSolution y roomSolution obligatorios. Una sola solucion por partida, creada al iniciar y oculta hasta la acusacion"
+    note for NotebookMark "category y value obligatorios. Exactamente uno de character, weapon o room, segun category. Una sola marca por jugador y elemento"
+    note for BonusCardReveal "La partida, quien solicita y quien es consultado son obligatorios. Quien solicita y quien es consultado son jugadores distintos. La carta revelada es opcional hasta resolverla"
+    note for RoomType "CENTER no es carta de habitacion. Es la sala desde la que se acusa"
+```
+
+El mismo diagrama, sin las notas de restricciones:
+
+```mermaid
+classDiagram
+    BaseEntity <|-- NamedEntity
+    BaseEntity <|-- User
+    BaseEntity <|-- Authorities
+    BaseEntity <|-- Game
+    BaseEntity <|-- Player
+    BaseEntity <|-- Board
+    BaseEntity <|-- Box
+    BaseEntity <|-- WeaponToken
+    BaseEntity <|-- Turn
+    BaseEntity <|-- Suggestion
+    BaseEntity <|-- GameCard
+    BaseEntity <|-- BonusCard
+    BaseEntity <|-- GameDeck
+    BaseEntity <|-- BonusDeck
+    BaseEntity <|-- Solution
+    BaseEntity <|-- NotebookMark
+    BaseEntity <|-- BonusCardReveal
+
+    GameCard <|-- RoomCard
+    GameCard <|-- WeaponCard
+    GameCard <|-- CharacterCard
+
+    User "0..*" --> "1" Authorities : authority
+    Player "0..*" --> "1" User : participa
+    Game "0..*" --> "1" User : anfitrion
+    Game "1" <--> "1..6" Player : reune
+    Game "0..1" --> "0..1" Player : ganador
+
+    Game "1" <--> "0..1" Board : seJuegaEn
+    Board "1" *-- "1..*" Box : contiene
+    Box "0..1" --> "0..1" Box : pasadizo
+    Player "0..*" --> "0..1" Box : ocupa
+
+    Game "1" <--> "0..6" WeaponToken : coloca
+    WeaponToken "0..*" --> "0..1" Box : reposa
+
+    Game "1" <--> "0..*" Turn : seDivideEn
+    Turn "0..*" --> "1" Player : corresponde
+    Turn "1" <--> "0..1" Suggestion : formula
+    Suggestion "0..*" --> "0..1" Player : responde
+    Suggestion "0..*" --> "0..1" Player : consulta
+    Suggestion "0..*" --> "0..1" GameCard : muestra
+
+    Game "1" <--> "0..1" GameDeck : reparte
+    GameDeck "1" *-- "0..18" GameCard : agrupa
+    GameCard "0..*" <--> "0..1" Player : pertenece
+
+    Game "1" <--> "0..1" BonusDeck : incluye
+    BonusDeck "1" *-- "0..*" BonusCard : agrupa
+    BonusCard "0..*" <--> "0..1" Player : guarda
+
+    Game "1" <--> "0..1" Solution : oculta
+    Player "1" <--> "0..*" NotebookMark : anota
+
+    BonusCardReveal "0..*" --> "1" Game : registra
+    BonusCardReveal "0..*" --> "1" Player : solicita
+    BonusCardReveal "0..*" --> "1" Player : esConsultado
+    BonusCardReveal "0..*" --> "0..1" GameCard : revela
+
+    class BaseEntity {
+        Integer id
+    }
+
+    class NamedEntity {
+        String name
+    }
+
+    class User {
+        String username
+        String password
+    }
+
+    class Authorities {
+        String authority
+    }
+
+    class Game {
+        String name
+        String code
+        Integer maxPlayers
+        GameStatus status
+    }
+
+    class Player {
+        CharacterType character
+        Integer turnOrder
+        Integer initialDiceResult
+        Integer initialDiceOne
+        Integer initialDiceTwo
+        boolean eliminated
+        RoomType lastSuggestionRoom
+    }
+
+    class Board {
+        Integer width
+        Integer height
+    }
+
+    class Box {
+        Integer x
+        Integer y
+        BoxType type
+        RoomType room
+    }
+
+    class WeaponToken {
+        WeaponType weapon
+    }
+
+    class Turn {
+        Integer turnNumber
+        TurnStatus status
+        Integer diceResult
+        Integer diceOne
+        Integer diceTwo
+        boolean hasMoved
+        int movementBonus
+        boolean extraTurn
+        Instant startedAt
+        Instant expiresAt
+    }
+
+    class Suggestion {
+        RoomType room
+        CharacterType character
+        WeaponType weapon
+        SuggestionStatus status
+        boolean finalAccusation
+    }
+
+    class GameDeck
+
+    class GameCard {
+        <<abstract>>
+        boolean hidden
+    }
+
+    class RoomCard {
+        RoomType room
+    }
+
+    class WeaponCard {
+        WeaponType weapon
+    }
+
+    class CharacterCard {
+        CharacterType character
+    }
+
+    class BonusDeck
+
+    class BonusCard {
+        BonusCardEffect effect
+        boolean immediate
+        boolean used
+        Integer deckOrder
+    }
+
+    class Solution {
+        CharacterType characterSolution
+        WeaponType weaponSolution
+        RoomType roomSolution
+    }
+
+    class NotebookMark {
+        NotebookCategory category
+        NotebookMarkValue value
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class BonusCardReveal
+
+    class GameStatus {
+        <<enumeration>>
+        WAITING
+        STARTED
+        ENDED
+    }
+
+    class TurnStatus {
+        <<enumeration>>
+        PENDING
+        ACTIVE
+        FINISHED
+        TIMEOUT
+    }
+
+    class SuggestionStatus {
+        <<enumeration>>
+        PENDING
+        REFUTED
+        NOT_REFUTED
+    }
+
+    class BoxType {
+        <<enumeration>>
+        PATH
+        DOOR
+        ROOM
+        BONUS
+        SECRET_PASSAGE
+    }
+
+    class BonusCardEffect {
+        <<enumeration>>
+        EXTRA_DICE_6
+        EXTRA_TURN
+        TELEPORT_ANY_ROOM
+        PEEK_CARD
+        EXTRA_QUESTION
+        REVEAL_CARD
+        SKIP_REFUTATION
+    }
+
+    class NotebookCategory {
+        <<enumeration>>
+        SUSPECT
+        WEAPON
+        ROOM
+    }
+
+    class NotebookMarkValue {
+        <<enumeration>>
+        BLANK
+        X
+        QUESTION
+    }
+
+    class CharacterType {
+        <<enumeration>>
+        AMAPOLA
+        RUBIO
+        BLANCO
+        PRADO
+        CELESTE
+        MORA
+    }
+
+    class WeaponType {
+        <<enumeration>>
+        CANDELABRO
+        CUCHILLO
+        TUBERIA_PLOMO
+        PISTOLA
+        CUERDA
+        LLAVE_INGLESA
+    }
+
+    class RoomType {
+        <<enumeration>>
+        KITCHEN
+        DINING_ROOM
+        LOUNGE
+        PATIO
+        GAME_ROOM
+        STUDY
+        BEDROOM
+        BATHROOM
+        GARAGE
+        CENTER
     }
 ```
-_En este caso hemos vuelto a usar mermaid para crear el diagrama de dominio/diseño, pero recuerda que puedes usar cualquier otra herramienta que consideres oportuno para crear tus diagramas e inclurlos en este document como imagen tal y como se explica en [este tutorial](https://www.baeldung.com/ops/github-readme-insert-image)_
 
 ### Diagrama de Capas (incluyendo Controladores, Servicios y Repositorios)
 
