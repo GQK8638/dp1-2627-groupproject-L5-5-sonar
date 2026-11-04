@@ -3,6 +3,7 @@ package es.us.dp1.lx_xy_24_25.your_game_name.turn;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -341,9 +342,9 @@ class TurnServiceTests {
 
     @Test
     @Transactional
-    void shouldCreateBonusDeckAndDrawCardsInTwoPlayerGames() {
+    void shouldNotCreateBonusDeckOrDrawCardsInTwoPlayerGames() {
         Game game = createAndStartTwoPlayerGame("BonusDosJugadores");
-        assertTrue(bonusDeckRepository.findByGame(game).isPresent());
+        assertFalse(bonusDeckRepository.findByGame(game).isPresent());
 
         asUser("player1");
         turnService.initialRoll(game.getCode());
@@ -364,9 +365,9 @@ class TurnServiceTests {
         GameStateResponse gameState = gameService.getGameState(game.getCode());
 
         assertTrue(result.landedOnBonus());
-        assertNotNull(result.drawnBonusCard());
-        assertTrue(gameState.myBonusCards().stream()
-                .anyMatch(card -> card.id().equals(result.drawnBonusCard().id())));
+        assertNull(result.drawnBonusCard());
+        assertTrue(gameState.myBonusCards().isEmpty());
+        assertFalse(bonusDeckRepository.findByGame(game).isPresent());
     }
 
     @Test

@@ -146,6 +146,10 @@ public class CardService {
 
 	@Transactional
 	public void createBonusDeck(Game game) {
+		if (game.getPlayers().size() == 2) {
+			return;
+		}
+
 		BonusDeck bonusDeck = new BonusDeck();
 		bonusDeck.setGame(game);
 		bonusDeck = bonusDeckRepository.save(bonusDeck);
@@ -182,6 +186,10 @@ public class CardService {
 
 	@Transactional
 	public BonusCard drawBonusCard(Game game, Player player) {
+		if (game.getPlayers().size() == 2) {
+			return null;
+		}
+
 		BonusDeck deck = bonusDeckRepository.findByGame(game).orElse(null);
 		if (deck == null) {
 			createBonusDeck(game);

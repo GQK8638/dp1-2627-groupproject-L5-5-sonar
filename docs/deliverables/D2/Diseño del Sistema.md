@@ -46,7 +46,7 @@ La flecha simple indica que solo el origen guarda la referencia. La flecha doble
 
 No hay clases validadoras propias. La obligatoriedad, el tamaño y los rangos se declaran con Jakarta Bean Validation sobre los atributos, y la unicidad con restricciones de JPA. Por eso el diagrama no incluye dependencias `<<validates>>`.
 
-Dos ajustes respecto al conceptual, ya visibles en las clases. Las tres cartas del sobre no se persisten como `GameCard`: `Solution` guarda los tres enumerados y el mazo de pista queda con 18 cartas. El mazo bonus se crea al iniciar cualquier partida, también la de dos jugadores. `BonusDeck` sigue siendo `0..1` porque durante la espera todavía no existe.
+Dos ajustes respecto al conceptual, ya visibles en las clases. Las tres cartas del sobre no se persisten como `GameCard`: `Solution` guarda los tres enumerados y el mazo de pista queda con 18 cartas. El mazo bonus no se crea en partidas de dos jugadores. `BonusDeck` sigue siendo `0..1` porque durante la espera no existe y, con dos jugadores, tampoco se crea.
 
 ```mermaid
 classDiagram
@@ -330,7 +330,7 @@ classDiagram
     note for RoomCard "room obligatorio. CENTER no es carta de habitacion"
     note for WeaponCard "weapon obligatorio"
     note for CharacterCard "character obligatorio"
-    note for BonusDeck "Se crea al iniciar cualquier partida, tambien con 2 jugadores. No existe durante la espera"
+    note for BonusDeck "Se crea al iniciar si hay mas de 2 jugadores. No existe durante la espera ni en el modo de dos"
     note for BonusCard "effect, immediate y used obligatorios. deckOrder registra el orden en el mazo. Sin jugador si sigue en el mazo o esta descartada"
     note for Solution "characterSolution, weaponSolution y roomSolution obligatorios. Una sola solucion por partida, creada al iniciar y oculta hasta la acusacion"
     note for NotebookMark "category y value obligatorios. Exactamente uno de character, weapon o room, segun category. Una sola marca por jugador y elemento"
@@ -688,7 +688,7 @@ Se adopta la segunda alternativa. Solution mantiene los valores de la combinaci�
 ### Decisión 3: Reglas de reparto para dos jugadores
 #### Descripción del problema:
 
-La variante de dos jugadores reserva cuatro cartas neutrales. Las cartas de pista neutrales no sustituyen al mazo de cartas bonus que se roba al caer en una casilla bonus.
+La variante de dos jugadores reserva cuatro cartas neutrales y no usa las cartas especiales. Hay que distinguir ese reparto del de las partidas con más jugadores, en las que sí existe el mazo bonus.
 
 #### Alternativas de solución evaluadas:
 
@@ -698,9 +698,9 @@ La variante de dos jugadores reserva cuatro cartas neutrales. Las cartas de pist
 
 #### Justificación de la solución adoptada
 
-Se adopta la segunda alternativa en `CardService`. Para dos jugadores se apartan cuatro cartas sin propietario, marcadas como ocultas, y se reparten las catorce restantes. El mazo bonus se crea para cualquier tamaño de partida y se roba al finalizar el movimiento en una casilla bonus. Con más jugadores el reparto es equitativo y las cartas sobrantes quedan sin propietario y se muestran como cartas públicas. Las cartas neutrales no se incluyen en `faceUpCards`; si una acusación incorrecta contiene alguna de ellas, el backend devuelve esas cartas únicamente en la respuesta privada de la acusación para que el jugador pueda consultarlas.
+Se adopta la segunda alternativa en `CardService`. Para dos jugadores se apartan cuatro cartas sin propietario, marcadas como ocultas, y se reparten las catorce restantes. En ese modo no se crea el mazo bonus ni se roba carta al caer en una casilla bonus. Con más jugadores el reparto es equitativo, las cartas sobrantes quedan sin propietario y se muestran como cartas públicas, y el mazo bonus se crea al iniciar y se roba al finalizar el movimiento en una casilla bonus. Las cartas neutrales no se incluyen en `faceUpCards`; si una acusación incorrecta contiene alguna de ellas, el backend devuelve esas cartas únicamente en la respuesta privada de la acusación para que el jugador pueda consultarlas.
 
-El mazo bonus contiene una carta de cada uno de los seis efectos y se baraja al iniciar la partida. «Muévete a cualquier habitación», «Pregunta extra» y «Haz que alguien revele una carta» se resuelven inmediatamente; la pregunta extra no mueve fichas y la carta revelada se muestra a todos. «Echa un vistazo», «Suma 6» y «Turno extra» se guardan en la mano hasta que se puedan usar. «Suma 6» aumenta en seis la tirada actual si el jugador todavía no se ha movido; si ya terminó su movimiento, habilita un movimiento adicional de hasta seis casillas en ese mismo turno. Al jugar «Turno extra», el sistema avanza automáticamente al nuevo turno del mismo jugador. El servidor valida y consume cada carta al aplicar su efecto.
+Cuando la partida tiene más de dos jugadores, el mazo bonus contiene una carta de cada uno de los seis efectos y se baraja al iniciar la partida. «Muévete a cualquier habitación», «Pregunta extra» y «Haz que alguien revele una carta» se resuelven inmediatamente; la pregunta extra no mueve fichas y la carta revelada se muestra a todos. «Echa un vistazo», «Suma 6» y «Turno extra» se guardan en la mano hasta que se puedan usar. «Suma 6» aumenta en seis la tirada actual si el jugador todavía no se ha movido; si ya terminó su movimiento, habilita un movimiento adicional de hasta seis casillas en ese mismo turno. Al jugar «Turno extra», el sistema avanza automáticamente al nuevo turno del mismo jugador. El servidor valida y consume cada carta al aplicar su efecto.
 
 ### Decisión 4: Tablero representado por casillas persistentes
 #### Descripción del problema:

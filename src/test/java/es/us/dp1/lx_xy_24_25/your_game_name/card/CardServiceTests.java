@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.lenient;
@@ -189,6 +190,17 @@ class CardServiceTests {
 		assertTrue(cardService.matchesSuggestion(new RoomCard(room), character, weapon, room));
 		assertFalse(cardService.matchesSuggestion(
 				new CharacterCard(CharacterType.values()[1]), character, weapon, room));
+	}
+
+	@Test
+	@DisplayName("Con dos jugadores no crea el mazo de cartas bonus")
+	void shouldNotCreateBonusDeckForTwoPlayers() {
+		players(2);
+
+		cardService.createBonusDeck(game);
+
+		verify(bonusDeckRepository, never()).save(any(BonusDeck.class));
+		verify(bonusCardRepository, never()).saveAll(any());
 	}
 
 	@Test
