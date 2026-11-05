@@ -313,4 +313,74 @@ class GameServiceTests {
         assertThrows(AccessDeniedException.class,
                 () -> gameService.getGameState(code));
     }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void validateAccess_success() {
+        Game game = gameService.createGame("PartidaValida", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        Game validatedGame = gameService.validateAccess(code);
+
+        assertNotNull(validatedGame);
+        assertEquals(code, validatedGame.getCode());
+        assertEquals(GameStatus.WAITING, validatedGame.getStatus());
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void validateAccess_withNonExistentCode_throwsResourceNotFoundException() {
+        assertThrows(ResourceNotFoundException.class,
+                () -> gameService.validateAccess("NOEXISTE"));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void validateAccess_whenGameAlreadyStarted_throwsIllegalArgumentException() {
+        Game game = gameService.createGame("PartidaIniciada", 2, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
+
+        asUser("player1");
+        gameService.startGame(code);
+
+        asUser("player3");
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> gameService.validateAccess(code));
+        assertTrue(ex.getMessage().contains("La partida ya ha comenzado"));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void validateAccess_whenUserAlreadyInGame_throwsIllegalArgumentException() {
+        Game game = gameService.createGame("PartidaPropia", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> gameService.validateAccess(code));
+        assertTrue(ex.getMessage().contains("Ya estás en esta partida"));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void validateAccess_whenGameIsFull_throwsIllegalArgumentException() {
+        Game game = gameService.createGame("PartidaLlena", 2, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
+
+        asUser("player3");
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> gameService.validateAccess(code));
+        assertTrue(ex.getMessage().contains("La partida está completa"));
+    }
 }
