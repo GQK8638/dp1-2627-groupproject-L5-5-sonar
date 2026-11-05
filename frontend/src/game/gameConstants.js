@@ -149,3 +149,10 @@ export const BONUS_CARD_INFO = {
 
 export const getBonusCardInfo = (card) =>
     BONUS_CARD_INFO[card?.effect] || { name: 'Carta bonus', description: 'Efecto desconocido.' };
+
+export const cardMatchesSuggestion = (card, suggestion) => {
+    if (!card || !suggestion) return false;
+    return (card.character && card.character === suggestion.character)
+        || (card.weapon && card.weapon === suggestion.weapon)
+        || (card.room && card.room === suggestion.room);
+};
