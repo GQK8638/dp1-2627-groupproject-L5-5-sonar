@@ -22,6 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.Game;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.GameStateResponse;
 import es.us.dp1.lx_xy_24_25.your_game_name.game.GameService;
+import es.us.dp1.lx_xy_24_25.your_game_name.board.Box;
+import es.us.dp1.lx_xy_24_25.your_game_name.board.RoomType;
+import es.us.dp1.lx_xy_24_25.your_game_name.exceptions.AccessDeniedException;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoardService;
 import es.us.dp1.lx_xy_24_25.your_game_name.board.BoxType;
 import es.us.dp1.lx_xy_24_25.your_game_name.card.BonusCard;
@@ -405,5 +408,211 @@ class TurnServiceTests {
         assertFalse(result.drawnBonusCard().immediate());
         assertTrue(gameState.myBonusCards().stream()
                 .anyMatch(card -> card.id().equals(result.drawnBonusCard().id())));
+    }
+
+    // -------------------------------------------------------------
+    // Tests para HU-009: Uso de pasadizos secretos
+    // -------------------------------------------------------------
+
+    @Test
+    @Transactional
+    void shouldUseSecretPassageFromKitchenToGarageSuccessfully() {
+        Game game = createAndStartGame("PasadizoCocinaGaraje");
+        asUser("player1");
+        turnService.initialRoll(game.getCode());
+        asUser("player2");
+        turnService.initialRoll(game.getCode());
+        asUser("player3");
+        turnService.initialRoll(game.getCode());
+
+        Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        Player player = turn.getPlayer();
+
+        // Colocar al jugador en la Cocina (17, 3)
+        Box kitchenBox = boardService.findBox(game.getBoard(), 17, 3);
+        player.setCurrentBox(kitchenBox);
+        playerRepository.save(player);
+
+        asUser(player.getUser().getUsername());
+        Turn updatedTurn = turnService.useSecretPassage(turn.getId());
+
+        assertTrue(updatedTurn.isHasMoved());
+
+        Player updatedPlayer = playerRepository.findById(player.getId()).orElseThrow();
+        assertNotNull(updatedPlayer.getCurrentBox());
+        assertEquals(2, updatedPlayer.getCurrentBox().getX());
+        assertEquals(16, updatedPlayer.getCurrentBox().getY());
+        assertEquals(RoomType.GARAGE, updatedPlayer.getCurrentBox().getRoom());
+        assertEquals(RoomType.GARAGE, updatedPlayer.getLastSuggestionRoom());
+    }
+
+    @Test
+    @Transactional
+    void shouldUseSecretPassageFromBedroomToLoungeSuccessfully() {
+        Game game = createAndStartGame("PasadizoDormitorioSalon");
+        asUser("player1");
+        turnService.initialRoll(game.getCode());
+        asUser("player2");
+        turnService.initialRoll(game.getCode());
+        asUser("player3");
+        turnService.initialRoll(game.getCode());
+
+        Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        Player player = turn.getPlayer();
+
+        // Colocar al jugador en el Dormitorio (2, 3)
+        Box bedroomBox = boardService.findBox(game.getBoard(), 2, 3);
+        player.setCurrentBox(bedroomBox);
+        playerRepository.save(player);
+
+        asUser(player.getUser().getUsername());
+        Turn updatedTurn = turnService.useSecretPassage(turn.getId());
+
+        assertTrue(updatedTurn.isHasMoved());
+
+        Player updatedPlayer = playerRepository.findById(player.getId()).orElseThrow();
+        assertNotNull(updatedPlayer.getCurrentBox());
+        assertEquals(17, updatedPlayer.getCurrentBox().getX());
+        assertEquals(15, updatedPlayer.getCurrentBox().getY());
+        assertEquals(RoomType.LOUNGE, updatedPlayer.getCurrentBox().getRoom());
+        assertEquals(RoomType.LOUNGE, updatedPlayer.getLastSuggestionRoom());
+    }
+
+    @Test
+    @Transactional
+    void shouldFailSecretPassageWhenPlayerAlreadyMoved() {
+        Game game = createAndStartGame("PasadizoYaMovido");
+        asUser("player1");
+        turnService.initialRoll(game.getCode());
+        asUser("player2");
+        turnService.initialRoll(game.getCode());
+        asUser("player3");
+        turnService.initialRoll(game.getCode());
+
+        Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        Player player = turn.getPlayer();
+
+        Box kitchenBox = boardService.findBox(game.getBoard(), 17, 3);
+        player.setCurrentBox(kitchenBox);
+        playerRepository.save(player);
+
+        turn.setHasMoved(true);
+        turnRepository.save(turn);
+
+        asUser(player.getUser().getUsername());
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> turnService.useSecretPassage(turn.getId()));
+        assertTrue(ex.getMessage().contains("Ya te has movido en este turno"));
+    }
+
+    @Test
+    @Transactional
+    void shouldFailSecretPassageWhenPlayerAlreadyRolledDice() {
+        Game game = createAndStartGame("PasadizoYaTiroDados");
+        asUser("player1");
+        turnService.initialRoll(game.getCode());
+        asUser("player2");
+        turnService.initialRoll(game.getCode());
+        asUser("player3");
+        turnService.initialRoll(game.getCode());
+
+        Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        Player player = turn.getPlayer();
+
+        Box kitchenBox = boardService.findBox(game.getBoard(), 17, 3);
+        player.setCurrentBox(kitchenBox);
+        playerRepository.save(player);
+
+        turn.setDiceResult(7);
+        turnRepository.save(turn);
+
+        asUser(player.getUser().getUsername());
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> turnService.useSecretPassage(turn.getId()));
+        assertTrue(ex.getMessage().contains("No puedes usar un pasadizo secreto si ya has tirado los dados"));
+    }
+
+    @Test
+    @Transactional
+    void shouldFailSecretPassageWhenNotPlayersTurn() {
+        Game game = createAndStartGame("PasadizoTurnoAjeno");
+        asUser("player1");
+        turnService.initialRoll(game.getCode());
+        asUser("player2");
+        turnService.initialRoll(game.getCode());
+        asUser("player3");
+        turnService.initialRoll(game.getCode());
+
+        Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        Player player = turn.getPlayer();
+
+        Box kitchenBox = boardService.findBox(game.getBoard(), 17, 3);
+        player.setCurrentBox(kitchenBox);
+        playerRepository.save(player);
+
+        // Identificar un jugador que no sea el del turno activo
+        String otherUser = player.getUser().getUsername().equals("player1") ? "player2" : "player1";
+        asUser(otherUser);
+
+        AccessDeniedException ex = assertThrows(AccessDeniedException.class,
+                () -> turnService.useSecretPassage(turn.getId()));
+        assertTrue(ex.getMessage().contains("No es tu turno"));
+    }
+
+    @Test
+    @Transactional
+    void shouldFailSecretPassageWhenNotInRoomWithSecretPassage() {
+        Game game = createAndStartGame("PasadizoSalaSinPasadizo");
+        asUser("player1");
+        turnService.initialRoll(game.getCode());
+        asUser("player2");
+        turnService.initialRoll(game.getCode());
+        asUser("player3");
+        turnService.initialRoll(game.getCode());
+
+        Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        Player player = turn.getPlayer();
+
+        // Colocar al jugador en el Baño (8, 1), sala que no tiene pasadizo secreto
+        Box bathroomBox = boardService.findBox(game.getBoard(), 8, 1);
+        player.setCurrentBox(bathroomBox);
+        playerRepository.save(player);
+
+        asUser(player.getUser().getUsername());
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> turnService.useSecretPassage(turn.getId()));
+        assertTrue(ex.getMessage().contains("no tiene pasadizo secreto"));
+    }
+
+    @Test
+    @Transactional
+    void shouldFailSecretPassageWhenInHallway() {
+        Game game = createAndStartGame("PasadizoEnPasillo");
+        asUser("player1");
+        turnService.initialRoll(game.getCode());
+        asUser("player2");
+        turnService.initialRoll(game.getCode());
+        asUser("player3");
+        turnService.initialRoll(game.getCode());
+
+        Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                .orElseThrow();
+        Player player = turn.getPlayer();
+
+        // Colocar al jugador en un pasillo (9, 7) sin habitación
+        Box hallwayBox = boardService.findBox(game.getBoard(), 9, 7);
+        player.setCurrentBox(hallwayBox);
+        playerRepository.save(player);
+
+        asUser(player.getUser().getUsername());
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> turnService.useSecretPassage(turn.getId()));
+        assertTrue(ex.getMessage().contains("No estás en ninguna habitación"));
     }
 }
