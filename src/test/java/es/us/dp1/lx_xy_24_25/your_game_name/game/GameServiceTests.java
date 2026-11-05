@@ -422,7 +422,6 @@ class GameServiceTests {
         asUser("player3");
         gameService.joinGame(code, CharacterType.PRADO);
 
-        // player3 intenta expulsar a player2 sin ser el anfitrión
         AccessDeniedException ex = assertThrows(AccessDeniedException.class,
                 () -> gameService.kickPlayer(code, player2Id));
         assertTrue(ex.getMessage().contains("Solo el anfitrión puede expulsar jugadores"));
@@ -468,8 +467,6 @@ class GameServiceTests {
         asUser("player3");
         Game game2 = gameService.createGame("PartidaDos", 4, CharacterType.BLANCO);
 
-        // El anfitrión de game2 (player3) intenta expulsar a player2 (que pertenece a
-        // game1)
         asUser("player3");
         assertThrows(ResourceNotFoundException.class,
                 () -> gameService.kickPlayer(game2.getCode(), player2InGame1.getId()));
