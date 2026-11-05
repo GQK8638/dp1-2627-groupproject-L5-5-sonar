@@ -383,4 +383,117 @@ class GameServiceTests {
                 () -> gameService.validateAccess(code));
         assertTrue(ex.getMessage().contains("La partida está completa"));
     }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void kickPlayer_success() {
+        Game game = gameService.createGame("PartidaKick", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        Game gameWithPlayer2 = gameService.joinGame(code, CharacterType.RUBIO);
+        Player player2 = gameWithPlayer2.getPlayers().stream()
+                .filter(p -> "player2".equals(p.getUser().getUsername()))
+                .findFirst().orElseThrow();
+        Integer player2Id = player2.getId();
+
+        asUser("player1");
+        Game afterKick = gameService.kickPlayer(code, player2Id);
+
+        assertEquals(1, afterKick.getPlayers().size());
+        assertTrue(afterKick.getPlayers().stream().noneMatch(p -> p.getId().equals(player2Id)));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void kickPlayer_whenNotHost_throwsAccessDeniedException() {
+        Game game = gameService.createGame("PartidaKickNoHost", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        Game gameWithPlayer2 = gameService.joinGame(code, CharacterType.RUBIO);
+        Player player2 = gameWithPlayer2.getPlayers().stream()
+                .filter(p -> "player2".equals(p.getUser().getUsername()))
+                .findFirst().orElseThrow();
+        Integer player2Id = player2.getId();
+
+        asUser("player3");
+        gameService.joinGame(code, CharacterType.PRADO);
+
+        // player3 intenta expulsar a player2 sin ser el anfitrión
+        AccessDeniedException ex = assertThrows(AccessDeniedException.class,
+                () -> gameService.kickPlayer(code, player2Id));
+        assertTrue(ex.getMessage().contains("Solo el anfitrión puede expulsar jugadores"));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void kickPlayer_whenHostKicksThemselves_throwsIllegalArgumentException() {
+        Game game = gameService.createGame("PartidaKickSelf", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+        Player hostPlayer = game.getPlayers().get(0);
+
+        asUser("player1");
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> gameService.kickPlayer(code, hostPlayer.getId()));
+        assertTrue(ex.getMessage().contains("El anfitrión no puede expulsarse a sí mismo"));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void kickPlayer_withNonExistentPlayerId_throwsResourceNotFoundException() {
+        Game game = gameService.createGame("PartidaKick404", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player1");
+        assertThrows(ResourceNotFoundException.class,
+                () -> gameService.kickPlayer(code, 999999));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void kickPlayer_whenPlayerBelongsToAnotherGame_throwsResourceNotFoundException() {
+        Game game1 = gameService.createGame("PartidaUno", 4, CharacterType.AMAPOLA);
+        asUser("player2");
+        Game game1Updated = gameService.joinGame(game1.getCode(), CharacterType.RUBIO);
+        Player player2InGame1 = game1Updated.getPlayers().stream()
+                .filter(p -> "player2".equals(p.getUser().getUsername()))
+                .findFirst().orElseThrow();
+
+        asUser("player3");
+        Game game2 = gameService.createGame("PartidaDos", 4, CharacterType.BLANCO);
+
+        // El anfitrión de game2 (player3) intenta expulsar a player2 (que pertenece a
+        // game1)
+        asUser("player3");
+        assertThrows(ResourceNotFoundException.class,
+                () -> gameService.kickPlayer(game2.getCode(), player2InGame1.getId()));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void kickPlayer_whenGameAlreadyStarted_throwsIllegalArgumentException() {
+        Game game = gameService.createGame("PartidaKickStarted", 2, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        Game gameWithPlayer2 = gameService.joinGame(code, CharacterType.RUBIO);
+        Player player2 = gameWithPlayer2.getPlayers().stream()
+                .filter(p -> "player2".equals(p.getUser().getUsername()))
+                .findFirst().orElseThrow();
+        Integer player2Id = player2.getId();
+
+        asUser("player1");
+        gameService.startGame(code);
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> gameService.kickPlayer(code, player2Id));
+        assertTrue(ex.getMessage().contains("La partida ya ha comenzado"));
+    }
 }
