@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import api from '../services/api';
 import './investigationNotebook.css';
 
 const SECTIONS = [
@@ -48,27 +49,40 @@ const HAND_CARD_IDS = {
     },
 };
 
-function readNotebook(storageKey) {
-    try {
-        return JSON.parse(window.localStorage.getItem(storageKey) || '{}');
-    } catch {
-        return {};
-    }
+const MARK_ITEM_IDS = {
+    SUSPECT: HAND_CARD_IDS.CHARACTER,
+    WEAPON: HAND_CARD_IDS.WEAPON,
+    ROOM: HAND_CARD_IDS.ROOM,
+};
+
+const VALUE_TO_STATUS = {
+    BLANK: '',
+    X: 'cross',
+    QUESTION: 'question',
+    CONFIRMED: 'confirmed',
+};
+
+const STATUS_TO_VALUE = {
+    '': 'BLANK',
+    cross: 'X',
+    question: 'QUESTION',
+    confirmed: 'CONFIRMED',
+};
+
+function getNotebookEntries(marks) {
+    return Object.fromEntries(marks.flatMap((mark) => {
+        const cardValue = mark.character || mark.weapon || mark.room;
+        const itemId = MARK_ITEM_IDS[mark.category]?.[cardValue];
+        return itemId ? [[itemId, { id: mark.id, status: VALUE_TO_STATUS[mark.value] }]] : [];
+    }));
 }
 
-export default function InvestigationNotebook({ gameCode, username, myHand = [], isOpen, onClose }) {
+export default function InvestigationNotebook({ gameCode, myHand = [], isOpen, onClose }) {
     const [openItem, setOpenItem] = useState(null);
-    const storageKey = useMemo(
-        () => `cluedo-notebook:${encodeURIComponent(gameCode || '')}:${encodeURIComponent(username || 'guest')}`,
-        [gameCode, username],
-    );
-    const [notebookState, setNotebookState] = useState(() => ({
-        storageKey,
-        entries: readNotebook(storageKey),
-    }));
-    const entries = notebookState.storageKey === storageKey
-        ? notebookState.entries
-        : readNotebook(storageKey);
+    const [entries, setEntries] = useState({});
+    const [isLoading, setIsLoading] = useState(false);
+    const [savingItem, setSavingItem] = useState(null);
+    const [error, setError] = useState('');
     const handCardIds = new Set(myHand.map((card) => {
         const category = String(card.cardType || '').toUpperCase();
         const cardValue = card.character || card.weapon || card.room;
@@ -76,14 +90,27 @@ export default function InvestigationNotebook({ gameCode, username, myHand = [],
     }).filter(Boolean));
 
     useEffect(() => {
-        try {
-            if (notebookState.storageKey === storageKey) {
-                window.localStorage.setItem(storageKey, JSON.stringify(notebookState.entries));
-            }
-        } catch {
-            // Keep the current notes usable even if browser storage is unavailable.
-        }
-    }, [notebookState, storageKey]);
+        if (!isOpen || !gameCode) return undefined;
+        let isCurrentRequest = true;
+        setIsLoading(true);
+        setEntries({});
+        setError('');
+        api.get(`/games/${encodeURIComponent(gameCode)}/notebook/marks`)
+            .then((response) => {
+                if (isCurrentRequest) setEntries(getNotebookEntries(response.data));
+            })
+            .catch((requestError) => {
+                if (!isCurrentRequest) return;
+                const message = requestError.response?.data?.message;
+                setError(typeof message === 'string' ? message : 'No se han podido cargar las marcas de la libreta.');
+            })
+            .finally(() => {
+                if (isCurrentRequest) setIsLoading(false);
+            });
+        return () => {
+            isCurrentRequest = false;
+        };
+    }, [gameCode, isOpen]);
 
     useEffect(() => {
         if (!isOpen) return undefined;
@@ -94,17 +121,27 @@ export default function InvestigationNotebook({ gameCode, username, myHand = [],
         return () => window.removeEventListener('keydown', closeOnEscape);
     }, [isOpen, onClose]);
 
-    const updateEntry = (id, status) => {
-        setNotebookState((current) => {
-            const currentEntries = current.storageKey === storageKey ? current.entries : readNotebook(storageKey);
-            return {
-                storageKey,
-                entries: {
-                    ...currentEntries,
-                    [id]: { status },
-                },
-            };
-        });
+    const updateEntry = async (id, status) => {
+        const mark = entries[id];
+        if (!mark) return;
+        setSavingItem(id);
+        setError('');
+        try {
+            const response = await api.put(
+                `/games/${encodeURIComponent(gameCode)}/notebook/marks/${mark.id}`,
+                { value: STATUS_TO_VALUE[status] },
+            );
+            setEntries((current) => ({
+                ...current,
+                [id]: { ...current[id], status: VALUE_TO_STATUS[response.data.value] },
+            }));
+            setOpenItem(null);
+        } catch (requestError) {
+            const message = requestError.response?.data?.message;
+            setError(typeof message === 'string' ? message : 'No se ha podido guardar la marca de la libreta.');
+        } finally {
+            setSavingItem(null);
+        }
     };
 
     return (
@@ -118,13 +155,15 @@ export default function InvestigationNotebook({ gameCode, username, myHand = [],
                 </header>
 
                 <div className="notebook-page">
+                    {error && <p className="notebook-error" role="alert">{error}</p>}
+                    {isLoading && <p role="status">Cargando marcas…</p>}
                     {SECTIONS.map((section) => (
                         <section className="notebook-category" key={section.id}>
                             <h3><span aria-hidden="true">{section.icon}</span> {section.id === 'suspects' ? '¿QUIÉN?' : section.id === 'weapons' ? '¿CON QUÉ?' : '¿DÓNDE?'}</h3>
                             <div className="notebook-entries">
                                 {section.items.map(([id, label]) => {
                                     const isInHand = handCardIds.has(id);
-                                    const status = isInHand ? 'cross' : entries[id]?.status || (entries[id]?.checked ? 'cross' : '');
+                                    const status = isInHand ? 'cross' : entries[id]?.status || '';
                                     const menuOpen = openItem === id;
                                     return (
                                         <div className={`notebook-entry ${menuOpen ? 'has-open-menu' : ''}`} key={id}>
@@ -132,7 +171,7 @@ export default function InvestigationNotebook({ gameCode, username, myHand = [],
                                             <button
                                                 type="button"
                                                 className={`notebook-mark ${status ? `is-${status}` : ''}`}
-                                                disabled={isInHand}
+                                                disabled={isInHand || isLoading || !entries[id]}
                                                 onClick={() => setOpenItem(menuOpen ? null : id)}
                                                 aria-label={`${label}: ${isInHand ? 'carta en tu mano, descartada automáticamente' : status === 'cross' ? 'descartado' : status === 'question' ? 'duda' : status === 'confirmed' ? 'confirmada como parte de la solución' : 'sin marcar'}. ${isInHand ? '' : 'Cambiar marca'}`}
                                                 aria-expanded={menuOpen}
@@ -143,10 +182,10 @@ export default function InvestigationNotebook({ gameCode, username, myHand = [],
                                             </button>
                                             {menuOpen && (
                                                 <div className="notebook-mark-menu" role="group" aria-label={`Marca para ${label}`}>
-                                                    <button type="button" className="mark-choice mark-cross" onClick={() => { updateEntry(id, 'cross'); setOpenItem(null); }} aria-label={`Descartar ${label}`} title="Descartar">×</button>
-                                                    <button type="button" className="mark-choice mark-question" onClick={() => { updateEntry(id, 'question'); setOpenItem(null); }} aria-label={`Marcar duda en ${label}`} title="Tengo dudas">?</button>
-                                                    <button type="button" className="mark-choice mark-confirmed" onClick={() => { updateEntry(id, 'confirmed'); setOpenItem(null); }} aria-label={`Confirmar ${label} como parte de la solución`} title="Confirmada en la solución">✓</button>
-                                                    <button type="button" className="mark-choice mark-clear" onClick={() => { updateEntry(id, ''); setOpenItem(null); }} aria-label={`Quitar marca de ${label}`} title="Quitar marca" />
+                                                    <button type="button" disabled={savingItem === id} className="mark-choice mark-cross" onClick={() => updateEntry(id, 'cross')} aria-label={`Descartar ${label}`} title="Descartar">×</button>
+                                                    <button type="button" disabled={savingItem === id} className="mark-choice mark-question" onClick={() => updateEntry(id, 'question')} aria-label={`Marcar duda en ${label}`} title="Tengo dudas">?</button>
+                                                    <button type="button" disabled={savingItem === id} className="mark-choice mark-confirmed" onClick={() => updateEntry(id, 'confirmed')} aria-label={`Confirmar ${label} como parte de la solución`} title="Confirmada en la solución">✓</button>
+                                                    <button type="button" disabled={savingItem === id} className="mark-choice mark-clear" onClick={() => updateEntry(id, '')} aria-label={`Quitar marca de ${label}`} title="Quitar marca" />
                                                 </div>
                                             )}
                                         </div>
@@ -158,7 +197,7 @@ export default function InvestigationNotebook({ gameCode, username, myHand = [],
                 </div>
 
                 <footer className="notebook-footer">
-                    <span>Notas privadas · {username || 'Jugador'}</span>
+                    <span>Notas privadas · guardadas en la partida</span>
                 </footer>
             </aside>
     );
