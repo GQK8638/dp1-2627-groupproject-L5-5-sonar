@@ -591,7 +591,6 @@ export default function GamePlay() {
 
                 <InvestigationNotebook
                     gameCode={gameCode}
-                    username={username}
                     myHand={myHand}
                     isOpen={notebookOpen}
                     onClose={() => setNotebookOpen(false)}

@@ -66,6 +66,13 @@
     background-image: repeating-linear-gradient(transparent 0, transparent 29px, rgba(48, 91, 119, 0.13) 30px);
 }
 
+.notebook-error {
+    margin: 0 0 0.5rem;
+    color: #8f1d22;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
 .notebook-category + .notebook-category {
     margin-top: 0.35rem;
 }
