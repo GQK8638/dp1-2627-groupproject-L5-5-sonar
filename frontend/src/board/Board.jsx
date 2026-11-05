@@ -93,6 +93,7 @@ export default function Board({
 
     const activeSelectedId = selectedCellId ?? selectedCell?.id;
     const reachableBoxIdSet = useMemo(() => new Set(reachableBoxIds), [reachableBoxIds]);
+    const hasReachableCells = reachableBoxIdSet.size > 0;
 
     const cellCoordMap = useMemo(() => {
         const map = new Map();
@@ -331,7 +332,7 @@ export default function Board({
                 <main className="board-center-wrapper">
                     <div className="board-frame">
                         <div
-                            className="board-grid"
+                            className={`board-grid ${hasReachableCells ? "has-reachable-targets" : ""}`}
                             style={{
                                 '--board-cols': cols,
                                 '--board-rows': rows,
@@ -355,6 +356,8 @@ export default function Board({
                                 const isInRoom = !isUnclickable && Boolean(cell.group || cell.room);
                                 const isReachable = !isUnclickable && !isCurrentRoom && reachableBoxIdSet.has(cell.id);
                                 const isCellInReachableRoom = !isUnclickable && !isCurrentRoom && Boolean(isInRoom && (reachableGroups.has(cell.group) || (cell.room && reachableGroups.has(cell.room))));
+                                const isDestination = isReachable || isCellInReachableRoom;
+                                const isDimmed = hasReachableCells && !isDestination && !isSelected;
                                 const isHallwayReachable = !isUnclickable && isReachable && !isInRoom;
                                 const isGroupHovered = !isUnclickable && Boolean(hoveredGroup && cell.group && hoveredGroup === cell.group);
 
@@ -402,7 +405,7 @@ export default function Board({
                                 data-type={cell.type || 'EMPTY'}
                                 data-group={cell.group || ''}
                                 type="button"
-                                className={`board-cell ${typeClass} ${isInRoom ? 'is-in-room' : ''} ${isSelected ? 'selected' : ''} ${isReachable ? 'is-reachable' : ''} ${isCellInReachableRoom ? `is-room-reachable${edgeClasses}` : ''} ${isGroupHovered ? 'group-hovered' : ''} ${cell.texture ? 'has-texture' : ''} ${playersOnCell.length > 0 ? 'has-players' : ''} ${playersOnCell.some((p) => p.id === activeTurn?.player?.id) ? 'has-active-player' : ''}`}
+                                className={`board-cell ${typeClass} ${isInRoom ? 'is-in-room' : ''} ${isSelected ? 'selected' : ''} ${isReachable ? 'is-reachable' : ''} ${isCellInReachableRoom ? `is-room-reachable${edgeClasses}` : ''} ${isDimmed ? 'is-dimmed' : ''} ${isGroupHovered ? 'group-hovered' : ''} ${cell.texture ? 'has-texture' : ''} ${playersOnCell.length > 0 ? 'has-players' : ''} ${playersOnCell.some((p) => p.id === activeTurn?.player?.id) ? 'has-active-player' : ''}`}
                                 style={cellStyle}
                                 onClick={() => handleCellClick(cell)}
                                 onMouseEnter={() => {

@@ -554,61 +554,91 @@
     box-shadow: none !important;
 }
 
-/* Pasillos alcanzables: sin cuadrícula verde que sature, solo cursor y hover suave */
-.board-cell.is-reachable {
+/* Casillas oscurecidas cuando hay opciones de movimiento activas */
+.board-cell.is-dimmed {
+    filter: brightness(0.50) saturate(0.82) !important;
+    opacity: 0.85;
+    transition: filter 0.3s ease, opacity 0.3s ease;
+}
+
+.board-cell.is-dimmed.has-active-player,
+.board-cell.is-dimmed.has-players {
+    filter: brightness(0.88) saturate(1) !important;
+    opacity: 1 !important;
+}
+
+.board-cell.is-dimmed:hover {
+    filter: brightness(0.68) saturate(0.9) !important;
+    opacity: 0.95;
+}
+
+/* Pasillos y casillas alcanzables: se elevan e iluminan con el mismo efecto dorado del hover */
+.board-cell.is-reachable:not(.is-in-room) {
+    background-color: rgba(212, 175, 55, 0.35) !important;
+    border-color: var(--cluedo-gold) !important;
+    box-shadow: 0 0 10px var(--cluedo-gold-glow) !important;
     outline: none !important;
-    box-shadow: none !important;
     cursor: pointer;
+    z-index: 3 !important;
+    animation: reachable-cell-pulse 1.8s ease-in-out infinite alternate;
 }
 
-.board-cell.is-reachable:hover {
-    outline: 2px solid rgba(128, 208, 167, 0.85) !important;
-    outline-offset: -2px;
-    background-color: rgba(128, 208, 167, 0.22) !important;
-    transform: scale(1.05);
+.board-cell.is-reachable:not(.is-in-room):hover {
+    transform: scale(1.14) !important;
+    filter: brightness(1.38) !important;
+    box-shadow: 0 0 16px var(--cluedo-gold), 0 0 22px rgba(255, 215, 0, 0.6) !important;
+    z-index: 6 !important;
 }
 
-/* Indicador de paso en el centro de las casillas de pasillo alcanzables: verde plateado sutil */
+@keyframes reachable-cell-pulse {
+    0% {
+        transform: scale(1.05);
+        filter: brightness(1.18);
+        box-shadow: 0 0 6px var(--cluedo-gold-glow);
+    }
+    100% {
+        transform: scale(1.09);
+        filter: brightness(1.28);
+        box-shadow: 0 0 14px var(--cluedo-gold-glow), 0 0 8px rgba(255, 215, 0, 0.5);
+    }
+}
+
+/* Indicador de punto verde oculto: ahora la casilla se eleva e ilumina por completo */
 .reachable-step-indicator {
-    position: absolute;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background-color: #80d0a7;
-    box-shadow: 0 0 5px #80d0a7, 0 0 9px rgba(128, 208, 167, 0.65);
-    pointer-events: none;
-    z-index: 6;
+    display: none !important;
 }
 
 /* -------------------------------------------------------------
-   Salas alcanzables: Borde perimetral exterior fino (2px) en verde plateado suave (#80d0a7)
+   Salas alcanzables: Iluminacion continua en dorado (sin lineas verdes)
 ------------------------------------------------------------- */
-.board-cell.is-room-reachable {
+.board-cell.is-room-reachable,
+.board-cell.is-room-reachable.edge-top,
+.board-cell.is-room-reachable.edge-bottom,
+.board-cell.is-room-reachable.edge-left,
+.board-cell.is-room-reachable.edge-right {
     outline: none !important;
     border: none !important;
-    box-shadow: none !important;
     cursor: pointer;
+    z-index: 2 !important;
+    animation: reachable-room-pulse 1.8s ease-in-out infinite alternate;
 }
 
-.board-cell.is-room-reachable.edge-top {
-    border-top: 2px solid #80d0a7 !important;
+@keyframes reachable-room-pulse {
+    0% {
+        filter: brightness(1.16) contrast(1.03);
+        box-shadow: inset 0 0 10px rgba(212, 175, 55, 0.3);
+    }
+    100% {
+        filter: brightness(1.28) contrast(1.06);
+        box-shadow: inset 0 0 18px rgba(255, 215, 0, 0.55), 0 0 8px var(--cluedo-gold-glow);
+    }
 }
 
-.board-cell.is-room-reachable.edge-bottom {
-    border-bottom: 2px solid #80d0a7 !important;
-}
-
-.board-cell.is-room-reachable.edge-left {
-    border-left: 2px solid #80d0a7 !important;
-}
-
-.board-cell.is-room-reachable.edge-right {
-    border-right: 2px solid #80d0a7 !important;
-}
-
-.board-cell.is-room-reachable.group-hovered {
-    background-color: rgba(128, 208, 167, 0.08) !important;
-    filter: brightness(1.08) !important;
+.board-cell.is-room-reachable.group-hovered,
+.board-cell.is-room-reachable:hover {
+    filter: brightness(1.38) contrast(1.08) !important;
+    box-shadow: inset 0 0 22px rgba(255, 215, 0, 0.65), 0 0 12px var(--cluedo-gold-glow) !important;
+    z-index: 5 !important;
 }
 
 /* -------------------------------------------------------------
