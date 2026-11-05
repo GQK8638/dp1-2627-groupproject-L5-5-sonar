@@ -798,7 +798,46 @@ La libreta implementada adopta la alternativa 9.c. InvestigationNotebook lee y a
 
 ## Refactorizaciones aplicadas
 
-### Refactorización 1: Centralizar la comprobación de cartas que refutan una sugerencia
+### Refactorización 1: Agrupar las salas del tablero en un módulo propio
+#### Estado inicial del código
+`Board.jsx` construía cada casilla con su identificador, sus coordenadas y su textura. La casilla no sabía a qué habitación pertenecía, así que el tablero no podía tratar como una sola sala las casillas de un mismo cuarto:
+
+```javascript
+const sequentialId = y * cols + x + 1;
+const texture = textureMap.get(String(sequentialId)) || textureMap.get(`${x},${y}`);
+```
+
+#### Estado del código refactorizado
+Los rangos de cada habitación y las casillas que no se pueden pisar están en `boardRooms.js`. `getGroupNameByCellId` recorre esos rangos y devuelve la sala de un identificador. `Board` asigna esa sala al construir la casilla, y `GamePlay` usa el mismo conjunto de casillas bloqueadas al calcular el recorrido de la animación:
+
+```javascript
+export function getGroupNameByCellId(cellId) {
+    const numId = Number(cellId);
+    for (const [groupName, definitions] of Object.entries(CELL_GROUPS_MAP)) {
+        for (const item of definitions) {
+            if (Array.isArray(item)) {
+                const [start, end] = item;
+                if (numId >= start && numId <= end) {
+                    return groupName;
+                }
+            }
+        }
+    }
+    return null;
+}
+```
+
+```javascript
+const group = getGroupNameByCellId(sequentialId);
+```
+
+#### Problema que nos hizo realizar la refactorización
+Los rangos de las habitaciones son un dato del tablero, y tanto el dibujo como la animación del movimiento los necesitan. Dejarlos dentro de `Board.jsx` mezclaba ese mapa con el código que pinta las casillas, y obligaba a copiarlo en `GamePlay` para no atravesar muros.
+
+#### Ventajas que presenta la nueva versión del código respecto de la versión original
+El mapa de salas tiene un solo sitio. `Board` pinta y resalta la habitación completa porque cada casilla lleva su sala, y `GamePlay` consulta `UNCLICKABLE_CELL_IDS` desde el mismo módulo. Cambiar las casillas de una habitación no exige buscarlas dentro del componente que dibuja el tablero. El movimiento válido lo sigue decidiendo el servidor con `BoardLayout`.
+
+### Refactorización 2: Centralizar la comprobación de cartas que refutan una sugerencia
 #### Estado inicial del código
 La misma comprobación del tipo y valor de una carta se repetía en `CardService` y `SuggestionService`:
 ```java
@@ -822,7 +861,7 @@ La regla estaba duplicada, por lo que un cambio podía hacer que la selección d
 #### Ventajas que presenta la nueva versión del código respecto de la versión original
 La regla tiene una única implementación y se reutiliza en los tres puntos. Se mantiene el comportamiento: una carta refuta si coincide con el sospechoso, el arma o la habitación. Las pruebas de servicio comprueban los tres tipos de coincidencia y el rechazo de una carta que no coincide.
 
-### Refactorización 2: Separar el modal de cartas bonus de la pantalla de partida
+### Refactorización 3: Separar el modal de cartas bonus de la pantalla de partida
 #### Estado inicial del código
 Cuando un jugador caía en una casilla bonus, `GamePlay.jsx` mostraba una ventana con la carta y dos opciones: jugarla o esperar. Al principio, el código que dibujaba toda esa ventana estaba mezclado con el resto de la pantalla de partida, que también gestiona los turnos, el tablero y otras acciones.
 
@@ -834,3 +873,27 @@ La ventana bonus tenía bastante contenido visual dentro de un componente que ya
 
 #### Ventajas que presenta la nueva versión del código respecto de la versión original
 Ahora la ventana tiene un lugar claro y separado, por lo que es más sencillo localizarla y modificar su presentación sin mezclar esos cambios con el tablero o la gestión de turnos. El comportamiento se mantiene: la carta se muestra igual y los botones siguen ejecutando las mismas acciones. No se modificaron las reglas para robar o usar cartas ni el movimiento de los jugadores.
+
+### Refactorización 4: Separar la pantalla de partida en componentes
+#### Estado inicial del código
+`GamePlay.jsx` reunía en un solo componente la carga de la partida, las peticiones y todo el dibujo: la barra superior, los dados, el pasadizo, la hipótesis, la refutación, los avisos de cartas, la lista de jugadores y la mano. El cálculo del recorrido de la animación también estaba escrito dentro de ese mismo fichero.
+
+#### Estado del código refactorizado
+`GamePlay.jsx` se queda como coordinador. Carga la partida, guarda el estado y hace las peticiones. Cada zona visible pasó a su propio componente, que solo dibuja lo que recibe y avisa cuando el jugador pulsa un botón:
+
+- `findPath.js` calcula el recorrido de la animación, sin dibujar ni llamar a la API.
+- `GamePlayTopBar.jsx` muestra el nombre de la sala, el código, de quién es el turno y el tiempo restante.
+- `TurnActions.jsx` muestra la tirada inicial, los dados del turno, el pasadizo secreto y el botón de terminar turno.
+- `SuggestionPanel.jsx` muestra el formulario de hipótesis, la refutación y el resultado.
+- `BonusRevealNotice.jsx` pide revelar una carta y lista las que ya se han mostrado a todos.
+- `SolutionNotice.jsx` muestra el aviso del sobre confidencial.
+- `PlayersPanel.jsx` lista a los jugadores y marca quién tiene el turno.
+- `PlayerHand.jsx` muestra la mano, las cartas bonus y las que están boca arriba.
+
+La comparación de una carta con la hipótesis, que estaba escrita dentro de la pantalla, pasó a `cardMatchesSuggestion` en `gameConstants.js`. `Board`, `InvestigationNotebook` y `BonusCardEventModal` siguen como estaban.
+
+#### Problema que nos hizo realizar la refactorización
+La pantalla de partida mezclaba la lógica de la partida con varias zonas de la interfaz. Cualquier cambio visual obligaba a buscarlo entre las peticiones, el temporizador y el movimiento.
+
+#### Ventajas que presenta la nueva versión del código respecto de la versión original
+Cada zona tiene un fichero propio y se puede modificar sin tocar el resto. Las llamadas a la API siguen en un solo sitio, así que las reglas de cuándo se puede actuar no se han repartido entre los componentes. La partida se ve y se juega igual que antes.
