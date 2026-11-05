@@ -778,6 +778,24 @@ Las peticiones pueden fallar por pérdida de conexión, partida inexistente, per
 #### Justificación de la solución adoptada
 
 Se adopta la segunda alternativa. El backend usa excepciones de dominio para rechazar partidas inexistentes, accesos no autorizados y acciones incompatibles con el turno. El frontend interpreta el mensaje de la respuesta, muestra el error al usuario y, si todavía no dispone del estado de la partida, ofrece volver a una pantalla segura en lugar de presentar una partida ficticia. Durante la actualización periódica conserva el estado cargado, pero informa del fallo para que el usuario conozca que la información puede no estar actualizada.
+
+### Decisión 9: Persistencia local de la libreta de investigación
+#### Descripción del problema:
+
+Cada jugador necesita conservar sus deducciones al cerrar y volver a abrir la partida. Las marcas son privadas y no forman parte de las reglas compartidas ni del estado que consultan los demás participantes.
+
+#### Alternativas de solución evaluadas:
+
+Alternativa 9.a: Guardar las marcas únicamente en el estado React, perdiéndolas al recargar la página.
+
+Alternativa 9.b: Persistirlas en el backend asociadas al jugador y a la partida, lo que requiere operaciones de API y sincronización adicionales.
+
+Alternativa 9.c: Guardarlas en el almacenamiento local del navegador, aisladas por código de partida y usuario.
+
+#### Justificación de la solución adoptada
+
+La libreta implementada adopta la alternativa 9.c. InvestigationNotebook lee y actualiza localStorage con una clave formada por el código de partida y el nombre de usuario, por lo que las marcas sobreviven a una recarga en ese navegador y no se mezclan entre partidas o usuarios. Las cartas de la mano se marcan automáticamente como descartadas y no se pueden cambiar desde la libreta. Esta decisión mantiene las deducciones fuera del estado común del juego; las marcas no se sincronizan entre dispositivos y no se recuperan si se borra el almacenamiento del navegador.
+
 ## Refactorizaciones aplicadas
 
 ### Refactorización 1: Centralizar la comprobación de cartas que refutan una sugerencia
