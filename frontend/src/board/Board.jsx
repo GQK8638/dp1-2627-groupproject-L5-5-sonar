@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import './board.css';
 import { CELL_TEXTURES } from './boardTextures';
 import { getGroupNameByCellId, UNCLICKABLE_CELL_IDS } from './boardRooms';

@@ -1,4 +1,3 @@
-import React from 'react';
 import { getCardDisplayName, getCardTypeName } from './gameConstants';
 
 export default function BonusRevealNotice({
