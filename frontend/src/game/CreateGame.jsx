@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './estilos.css';
 import logoCluedo from '../static/images/Cluedo_logo.png';

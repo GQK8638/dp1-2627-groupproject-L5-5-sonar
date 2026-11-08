@@ -1,4 +1,3 @@
-import React from 'react';
 
 const SECRET_PASSAGES = {
     KITCHEN: { targetRoom: 'GARAGE', targetName: 'Garaje' },

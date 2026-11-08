@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, test, expect, vi } from 'vitest';
 import Board from './Board';
 import { CELL_TEXTURES, assignTexture, assignRange } from './boardTextures';

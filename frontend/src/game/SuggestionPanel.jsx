@@ -1,4 +1,3 @@
-import React from 'react';
 import {
     CHARACTER_NAMES,
     ROOM_NAMES,

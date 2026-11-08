@@ -897,3 +897,57 @@ La pantalla de partida mezclaba la lógica de la partida con varias zonas de la 
 
 #### Ventajas que presenta la nueva versión del código respecto de la versión original
 Cada zona tiene un fichero propio y se puede modificar sin tocar el resto. Las llamadas a la API siguen en un solo sitio, así que las reglas de cuándo se puede actuar no se han repartido entre los componentes. La partida se ve y se juega igual que antes.
+
+### Refactorización 5: Sacar del controlador la búsqueda de la partida y del jugador
+#### Estado inicial del código
+`BoardController` recibía `GameRepository` y consultaba la base de datos antes de llamar al servicio. También resolvía qué jugador autenticado participaba en la partida:
+
+```java
+public BoardController(BoardService boardService, GameRepository gameRepository, UserService userService) {
+    this.boardService = boardService;
+    this.gameRepository = gameRepository;
+    this.userService = userService;
+}
+
+private Game findGameByIdOrCode(String gameId) {
+    Integer id = Integer.parseInt(gameId);
+    return gameRepository.findById(id)
+            .orElseGet(() -> gameRepository.findByCode(gameId)
+                    .orElseThrow(() -> new IllegalArgumentException("Partida no encontrada con id/código: " + gameId)));
+}
+```
+
+Los endpoints de casillas alcanzables y de movimiento usaban esos métodos y solo entonces delegaban en `boardService.getReachableBoxes(player, diceRoll)` y `boardService.movePlayer(player, targetBoxId, diceRoll)`.
+
+#### Estado del código refactorizado
+El controlador solo depende de `BoardService`. Recibe el identificador de la partida y la tirada, y traduce el resultado a la respuesta HTTP:
+
+```java
+public ResponseEntity<List<ReachableBoxDto>> getReachable(
+        @PathVariable String gameId,
+        @RequestParam int diceRoll) {
+    List<Box> boxes = boardService.getReachableBoxes(gameId, diceRoll);
+    List<ReachableBoxDto> dtoList = boxes.stream()
+            .map(b -> new ReachableBoxDto(b.getId(), b.getX(), b.getY(), b.getType(), b.getRoom()))
+            .toList();
+    return ResponseEntity.ok(dtoList);
+}
+```
+
+La búsqueda de la partida, por id o por código, y la del jugador autenticado están en `BoardService`. El servicio ya puede usar el repositorio, porque la capa de negocio depende de la de persistencia:
+
+```java
+public List<Box> getReachableBoxes(String gameId, int diceRoll) {
+    Game game = findGameByIdOrCode(gameId);
+    Player player = findCurrentPlayerInGame(game);
+    return getReachableBoxes(player, diceRoll);
+}
+```
+
+`movePlayer(String gameId, Integer targetBoxId, int diceRoll)` hace el mismo paso previo y después aplica el movimiento que ya existía. `TurnService` sigue llamando a las versiones que reciben un `Player`.
+
+#### Problema que nos hizo realizar la refactorización
+La capa de presentación dependía directamente de la de persistencia y se saltaba la de negocio. El controlador decidía qué partida y qué jugador intervenían en el movimiento, además de construir la respuesta HTTP. Esa mezcla es una transgresión de capas: un controlador solo debe delegar en servicios.
+
+#### Ventajas que presenta la nueva versión del código respecto de la versión original
+`BoardController` queda limitado a la petición y a la respuesta. La regla de quién puede moverse está junto al resto de reglas del tablero, así que se puede probar sin levantar la capa HTTP. Los endpoints, los códigos de estado y los datos devueltos se mantienen. `BoardControllerTests` sigue comprobando el 200 y el 400, y `BoardServiceTests` comprueba la resolución por id o por código, la partida inexistente y el usuario que no participa.

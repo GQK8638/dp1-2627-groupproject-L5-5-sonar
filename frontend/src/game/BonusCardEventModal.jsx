@@ -1,4 +1,3 @@
-import React from 'react';
 import { BONUS_CARD_INFO, getBonusCardInfo } from './gameConstants';
 
 export default function BonusCardEventModal({

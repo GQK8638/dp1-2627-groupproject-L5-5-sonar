@@ -1,4 +1,3 @@
-import React from 'react';
 import { CHARACTER_CLASSES, CHARACTER_NAMES } from './gameConstants';
 
 export default function PlayersPanel({ players, maxPlayers, activePlayerId, username }) {
