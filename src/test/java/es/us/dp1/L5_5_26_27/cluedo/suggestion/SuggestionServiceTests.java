@@ -22,14 +22,14 @@ import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardService;
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
 import es.us.dp1.L5_5_26_27.cluedo.card.CharacterCard;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusCard;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusCardEffect;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusCardRepository;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusDeckRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCardRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.RoomCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.WeaponCard;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardEffect;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRepository;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeckRepository;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameService;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
@@ -209,7 +209,8 @@ class SuggestionServiceTests {
 		boardService.teleportPlayerToRoom(activePlayer, RoomType.KITCHEN);
 
 		asUser(activePlayer.getUser().getUsername());
-		SuggestionRequest request = new SuggestionRequest(CharacterType.RUBIO, WeaponType.PISTOLA, RoomType.DINING_ROOM);
+		SuggestionRequest request = new SuggestionRequest(CharacterType.RUBIO, WeaponType.PISTOLA,
+				RoomType.DINING_ROOM);
 
 		assertThrows(IllegalArgumentException.class, () -> suggestionService.suggest(code, request));
 	}
@@ -242,10 +243,13 @@ class SuggestionServiceTests {
 						RoomType.LOUNGE));
 
 		assertEquals(RoomType.LOUNGE, response.room());
-		assertEquals(playerBoxId, playerRepository.findById(activePlayer.getId()).orElseThrow().getCurrentBox().getId());
-		assertEquals(suspectBoxId, playerRepository.findById(suspectPlayer.getId()).orElseThrow().getCurrentBox().getId());
+		assertEquals(playerBoxId,
+				playerRepository.findById(activePlayer.getId()).orElseThrow().getCurrentBox().getId());
+		assertEquals(suspectBoxId,
+				playerRepository.findById(suspectPlayer.getId()).orElseThrow().getCurrentBox().getId());
 		assertEquals(weaponBoxId,
-				weaponTokenRepository.findByGameAndWeapon(game, WeaponType.PISTOLA).orElseThrow().getCurrentBox().getId());
+				weaponTokenRepository.findByGameAndWeapon(game, WeaponType.PISTOLA).orElseThrow().getCurrentBox()
+						.getId());
 		BonusCard usedCard = bonusCardRepository.findById(bonusCard.getId()).orElseThrow();
 		assertTrue(usedCard.isUsed());
 		assertNull(usedCard.getHolder());
@@ -342,7 +346,8 @@ class SuggestionServiceTests {
 				new SuggestionRequest(CharacterType.RUBIO, WeaponType.PISTOLA, RoomType.KITCHEN));
 		Player responder = playerRepository.findById(suggested.currentResponderId()).orElseThrow();
 		GameCard matchingCard = gameCardRepository.findByOwner(responder).stream()
-				.filter(card -> (card instanceof CharacterCard character && character.getCharacter() == CharacterType.RUBIO)
+				.filter(card -> (card instanceof CharacterCard character
+						&& character.getCharacter() == CharacterType.RUBIO)
 						|| (card instanceof WeaponCard weapon && weapon.getWeapon() == WeaponType.PISTOLA)
 						|| (card instanceof RoomCard room && room.getRoom() == RoomType.KITCHEN))
 				.findFirst()

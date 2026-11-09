@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusCardResponse;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController

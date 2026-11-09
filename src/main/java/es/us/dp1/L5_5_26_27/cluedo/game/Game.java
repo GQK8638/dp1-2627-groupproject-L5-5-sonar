@@ -6,9 +6,9 @@ import java.util.List;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import es.us.dp1.L5_5_26_27.cluedo.board.Board;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusDeck;
 import es.us.dp1.L5_5_26_27.cluedo.card.GameDeck;
 import es.us.dp1.L5_5_26_27.cluedo.card.Solution;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeck;
 import es.us.dp1.L5_5_26_27.cluedo.model.BaseEntity;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 import es.us.dp1.L5_5_26_27.cluedo.turn.Turn;
