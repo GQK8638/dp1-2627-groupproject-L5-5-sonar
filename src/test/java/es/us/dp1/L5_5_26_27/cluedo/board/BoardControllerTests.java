@@ -28,6 +28,8 @@ import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.BoxType;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.MoveRequest;
 import es.us.dp1.L5_5_26_27.cluedo.configuration.SecurityConfiguration;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 
 @WebMvcTest(controllers = BoardController.class, excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebSecurityConfigurer.class), excludeAutoConfiguration = SecurityConfiguration.class)
 class BoardControllerTests {
@@ -113,5 +115,49 @@ class BoardControllerTests {
 				.content(objectMapper.writeValueAsString(request)))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.message").value("Casilla no alcanzable con la tirada actual"));
+	}
+
+	@Test
+	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@DisplayName("GET /api/v1/games/{gameId}/board/reachable devuelve 403 Forbidden cuando el usuario no tiene acceso")
+	void shouldReturnForbiddenWhenUserCannotAccessReachable() throws Exception {
+		when(boardService.getReachableBoxes(eq("1"), eq(3)))
+				.thenThrow(new AccessDeniedException("No es tu turno para moverte"));
+
+		mockMvc.perform(get("/api/v1/games/1/board/reachable")
+				.param("diceRoll", "3")
+				.contentType(MediaType.APPLICATION_JSON))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.message").value("No es tu turno para moverte"));
+	}
+
+	@Test
+	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@DisplayName("GET /api/v1/games/{gameId}/board/reachable devuelve 404 Not Found cuando la partida no existe")
+	void shouldReturnNotFoundWhenGameDoesNotExistForReachable() throws Exception {
+		when(boardService.getReachableBoxes(eq("99"), eq(3)))
+				.thenThrow(new ResourceNotFoundException("Partida", "id/código", "99"));
+
+		mockMvc.perform(get("/api/v1/games/99/board/reachable")
+				.param("diceRoll", "3")
+				.contentType(MediaType.APPLICATION_JSON))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@DisplayName("POST /api/v1/games/{gameId}/board/move devuelve 403 Forbidden cuando el usuario no tiene permiso")
+	void shouldReturnForbiddenWhenUserCannotMove() throws Exception {
+		MoveRequest request = new MoveRequest(75, 4);
+
+		when(boardService.movePlayer(eq("1"), eq(75), eq(4)))
+				.thenThrow(new AccessDeniedException("El usuario autenticado no participa en esta partida"));
+
+		mockMvc.perform(post("/api/v1/games/1/board/move")
+				.with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.message").value("El usuario autenticado no participa en esta partida"));
 	}
 }
