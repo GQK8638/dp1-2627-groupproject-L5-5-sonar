@@ -18,7 +18,6 @@ package es.us.dp1.L5_5_26_27.cluedo.model;
 import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.validation.constraints.NotEmpty;
-import lombok.EqualsAndHashCode;
 
 /**
  * Simple JavaBean domain object representing an person.

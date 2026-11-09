@@ -19,7 +19,16 @@ import es.us.dp1.L5_5_26_27.cluedo.card.CardService;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardResponse;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.DiceAlreadyRolledException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.DiceNotRolledException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameNotStartedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidGameCodeException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.TurnAlreadyMovedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.TurnExpiredException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.TurnNotActiveException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.SecretPassageNotAllowedException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameRepository;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameStatus;
@@ -61,7 +70,7 @@ public class TurnService {
 		Game game = findStartedGame(code);
 		Player player = findCurrentPlayer(game);
 		if (player.getInitialDiceResult() != null) {
-			throw new IllegalArgumentException("Ya has realizado la tirada inicial");
+			throw new GameRuleException("Ya has realizado la tirada inicial");
 		}
 
 		int[] dice = rollDice();
@@ -78,7 +87,7 @@ public class TurnService {
 			Player startingPlayer = players.stream()
 					.max(Comparator.comparing(Player::getInitialDiceResult)
 							.thenComparing(Player::getTurnOrder))
-					.orElseThrow(() -> new IllegalArgumentException("No hay jugadores para iniciar el turno"));
+					.orElseThrow(() -> new GameRuleException("No hay jugadores para iniciar el turno"));
 			int playerCount = players.size();
 			int startingOrder = startingPlayer.getTurnOrder();
 			players.sort(Comparator.comparingInt(candidate -> {
@@ -100,10 +109,10 @@ public class TurnService {
 		Turn turn = findTurn(turnId);
 		validateAction(turn);
 		if (turn.getDiceResult() != null) {
-			throw new IllegalArgumentException("Ya has tirado los dados en este turno");
+			throw new DiceAlreadyRolledException("Ya has tirado los dados en este turno");
 		}
 		if (turn.isHasMoved()) {
-			throw new IllegalArgumentException("Ya te has movido en este turno");
+			throw new TurnAlreadyMovedException();
 		}
 		int[] dice = rollDice();
 		turn.setDiceOne(dice[0]);
@@ -117,7 +126,7 @@ public class TurnService {
 		Turn turn = findTurn(turnId);
 		validateAction(turn);
 		if (turn.getDiceResult() == null) {
-			throw new IllegalArgumentException("Debes tirar los dados antes de consultar las casillas alcanzables");
+			throw new DiceNotRolledException("Debes tirar los dados antes de consultar las casillas alcanzables");
 		}
 		if (turn.isHasMoved()) {
 			return List.of();
@@ -130,10 +139,10 @@ public class TurnService {
 		Turn turn = findTurn(turnId);
 		validateAction(turn);
 		if (turn.getDiceResult() == null) {
-			throw new IllegalArgumentException("Debes tirar los dados antes de moverte");
+			throw new DiceNotRolledException("Debes tirar los dados antes de moverte");
 		}
 		if (turn.isHasMoved()) {
-			throw new IllegalArgumentException("Ya te has movido en este turno");
+			throw new TurnAlreadyMovedException();
 		}
 		Box destination = boardService.movePlayer(turn.getPlayer(), targetBoxId, turn.getDiceResult());
 		turn.setHasMoved(true);
@@ -170,20 +179,20 @@ public class TurnService {
 			}
 			case TELEPORT_ANY_ROOM -> {
 				if (!card.isImmediate() && (turn.isHasMoved() || turn.getDiceResult() != null)) {
-					throw new IllegalArgumentException(
+					throw new GameRuleException(
 							"La carta de teletransporte debe usarse antes de tirar los dados");
 				}
 				if (room == null || room == RoomType.CENTER) {
-					throw new IllegalArgumentException("Elige una habitación válida para teletransportarte");
+					throw new GameRuleException("Elige una habitación válida para teletransportarte");
 				}
 				boardService.teleportPlayerToRoom(turn.getPlayer(), room);
 				turn.setHasMoved(true);
 			}
 			case EXTRA_TURN -> turn.setExtraTurn(true);
 			case REVEAL_CARD -> cardService.createPublicReveal(turn.getGame(), turn.getPlayer(), targetPlayerId, card);
-			case PEEK_CARD, EXTRA_QUESTION -> throw new IllegalArgumentException(
+			case PEEK_CARD, EXTRA_QUESTION -> throw new GameRuleException(
 					"Esta carta debe usarse durante su acción específica");
-			case SKIP_REFUTATION -> throw new IllegalArgumentException(
+			case SKIP_REFUTATION -> throw new GameRuleException(
 					"La carta solo se puede usar durante una fase de refutación");
 		}
 
@@ -197,10 +206,10 @@ public class TurnService {
 		Turn turn = findTurn(turnId);
 		validateAction(turn);
 		if (turn.isHasMoved()) {
-			throw new IllegalArgumentException("Ya te has movido en este turno");
+			throw new TurnAlreadyMovedException();
 		}
 		if (turn.getDiceResult() != null) {
-			throw new IllegalArgumentException("No puedes usar un pasadizo secreto si ya has tirado los dados");
+			throw new SecretPassageNotAllowedException();
 		}
 		boardService.useSecretPassage(turn.getPlayer());
 		turn.setHasMoved(true);
@@ -223,14 +232,14 @@ public class TurnService {
 	@Transactional(readOnly = true)
 	public void validateAction(Turn turn) {
 		if (turn.getStatus() != TurnStatus.ACTIVE) {
-			throw new IllegalArgumentException("El turno no está activo");
+			throw new TurnNotActiveException();
 		}
 		User current = userService.findCurrentUser();
 		if (!turn.getPlayer().getUser().getId().equals(current.getId())) {
 			throw new AccessDeniedException("No es tu turno");
 		}
 		if (turn.getExpiresAt() == null || !turn.getExpiresAt().isAfter(Instant.now())) {
-			throw new IllegalArgumentException("El tiempo del turno ha terminado");
+			throw new TurnExpiredException();
 		}
 	}
 
@@ -339,7 +348,7 @@ public class TurnService {
 
 	private Game findStartedGame(String code) {
 		if (code == null || code.isBlank()) {
-			throw new IllegalArgumentException("El código de la partida es obligatorio");
+			throw new InvalidGameCodeException();
 		}
 		String normalized = code.trim().toUpperCase();
 		if (normalized.startsWith("#")) {
@@ -349,7 +358,7 @@ public class TurnService {
 		Game game = gameRepository.findByCode(gameCode)
 				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", gameCode));
 		if (game.getStatus() != GameStatus.STARTED) {
-			throw new IllegalArgumentException("La partida todavía no ha comenzado");
+			throw new GameNotStartedException("La partida todavía no ha comenzado");
 		}
 		return game;
 	}

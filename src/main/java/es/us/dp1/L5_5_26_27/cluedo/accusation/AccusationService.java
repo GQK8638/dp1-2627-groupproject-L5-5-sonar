@@ -10,6 +10,13 @@ import es.us.dp1.L5_5_26_27.cluedo.card.CardService;
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.Solution;
 import es.us.dp1.L5_5_26_27.cluedo.card.SolutionRepository;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameNotStartedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.NoActiveTurnException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.NotYourTurnException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.PlayerEliminatedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.PlayerNotInGameException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameRepository;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameStatus;
@@ -48,30 +55,30 @@ public class AccusationService {
 	@Transactional
 	public AccusationResponse accuse(String code, AccusationRequest request) {
 		Game game = gameRepository.findByCode(code.trim().toUpperCase())
-				.orElseThrow(() -> new IllegalArgumentException("Partida no encontrada"));
+				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", code.trim().toUpperCase()));
 		if (game.getStatus() != GameStatus.STARTED) {
-			throw new IllegalArgumentException("La partida no está en curso");
+			throw new GameNotStartedException("La partida no está en curso");
 		}
 
 		User currentUser = userService.findCurrentUser();
 		Player player = playerRepository.findByGameAndUser(game, currentUser)
-				.orElseThrow(() -> new IllegalArgumentException("No perteneces a esta partida"));
+				.orElseThrow(PlayerNotInGameException::new);
 		if (player.isEliminated()) {
-			throw new IllegalArgumentException("El jugador eliminado no puede acusar");
+			throw new PlayerEliminatedException("El jugador eliminado no puede acusar");
 		}
 
 		Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
-				.orElseThrow(() -> new IllegalArgumentException("No hay un turno activo"));
+				.orElseThrow(NoActiveTurnException::new);
 		if (!turn.getPlayer().getId().equals(player.getId())) {
-			throw new IllegalArgumentException("No es tu turno");
+			throw new NotYourTurnException("No es tu turno");
 		}
 		turnService.validateAction(turn);
 		if (!BoardLayout.isInAccusationRoom(player.getCurrentBox())) {
-			throw new IllegalArgumentException("Solo puedes acusar desde la casilla central");
+			throw new GameRuleException("Solo puedes acusar desde la casilla central");
 		}
 
 		Solution solution = solutionRepository.findByGame(game)
-				.orElseThrow(() -> new IllegalArgumentException("La solución no está preparada"));
+				.orElseThrow(() -> new ResourceNotFoundException("Solución", "partida", game.getCode()));
 		boolean correct = solution.getCharacterSolution() == request.character()
 				&& solution.getWeaponSolution() == request.weapon()
 				&& solution.getRoomSolution() == request.room();

@@ -2,7 +2,6 @@ package es.us.dp1.L5_5_26_27.cluedo.user;
 
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 

@@ -15,6 +15,17 @@ import es.us.dp1.L5_5_26_27.cluedo.card.CardService;
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardEffect;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameNotStartedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidGameCodeException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.CardNotOwnedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.NoActiveTurnException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.NotYourTurnException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.PlayerEliminatedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.PlayerNotInGameException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.SuggestionAlreadyMadeException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.SuggestionAlreadyResolvedException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameRepository;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameStatus;
@@ -66,32 +77,32 @@ public class SuggestionService {
 	public SuggestionResponse suggest(String code, SuggestionRequest request) {
 		String normalizedCode = normalizeCode(code);
 		Game game = gameRepository.findByCode(normalizedCode)
-				.orElseThrow(() -> new IllegalArgumentException("Partida no encontrada"));
+				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalizedCode));
 		if (game.getStatus() != GameStatus.STARTED) {
-			throw new IllegalArgumentException("La partida no está en curso");
+			throw new GameNotStartedException("La partida no está en curso");
 		}
 
 		User currentUser = userService.findCurrentUser();
 		Player player = playerRepository.findByGameAndUser(game, currentUser)
-				.orElseThrow(() -> new IllegalArgumentException("No perteneces a esta partida"));
+				.orElseThrow(PlayerNotInGameException::new);
 		if (player.isEliminated()) {
-			throw new IllegalArgumentException("El jugador eliminado no puede formular una sugerencia");
+			throw new PlayerEliminatedException("El jugador eliminado no puede formular una sugerencia");
 		}
 		Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
-				.orElseThrow(() -> new IllegalArgumentException("No hay un turno activo"));
+				.orElseThrow(NoActiveTurnException::new);
 		if (!turn.getPlayer().getId().equals(player.getId())) {
-			throw new IllegalArgumentException("No es tu turno");
+			throw new NotYourTurnException("No es tu turno");
 		}
 		turnService.validateAction(turn);
 
 		Box currentBox = player.getCurrentBox();
 		if (currentBox == null || currentBox.getRoom() == null || !currentBox.getRoom().isCardRoom()) {
-			throw new IllegalArgumentException("Solo puedes formular una sugerencia desde una habitación");
+			throw new GameRuleException("Solo puedes formular una sugerencia desde una habitación");
 		}
 
 		RoomType currentRoom = currentBox.getRoom();
 		if (request.room() != null && request.room() != currentRoom) {
-			throw new IllegalArgumentException(
+			throw new GameRuleException(
 					"Solo puedes formular una sugerencia en la habitación en la que te encuentras");
 		}
 
@@ -102,34 +113,34 @@ public class SuggestionService {
 	public SuggestionResponse askExtraQuestion(String code, ExtraQuestionRequest request) {
 		String normalizedCode = normalizeCode(code);
 		Game game = gameRepository.findByCode(normalizedCode)
-				.orElseThrow(() -> new IllegalArgumentException("Partida no encontrada"));
+				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalizedCode));
 		if (game.getStatus() != GameStatus.STARTED) {
-			throw new IllegalArgumentException("La partida no está en curso");
+			throw new GameNotStartedException("La partida no está en curso");
 		}
 
 		User currentUser = userService.findCurrentUser();
 		Player player = playerRepository.findByGameAndUser(game, currentUser)
-				.orElseThrow(() -> new IllegalArgumentException("No perteneces a esta partida"));
+				.orElseThrow(PlayerNotInGameException::new);
 		if (player.isEliminated()) {
-			throw new IllegalArgumentException("El jugador eliminado no puede formular una sugerencia");
+			throw new PlayerEliminatedException("El jugador eliminado no puede formular una sugerencia");
 		}
 		if (request.room() == RoomType.CENTER) {
-			throw new IllegalArgumentException("La pregunta extra debe referirse a una habitación");
+			throw new GameRuleException("La pregunta extra debe referirse a una habitación");
 		}
 
 		Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
-				.orElseThrow(() -> new IllegalArgumentException("No hay un turno activo"));
+				.orElseThrow(NoActiveTurnException::new);
 		if (!turn.getPlayer().getId().equals(player.getId())) {
-			throw new IllegalArgumentException("No es tu turno");
+			throw new NotYourTurnException("No es tu turno");
 		}
 		turnService.validateAction(turn);
 		if (suggestionRepository.findByTurn(turn).isPresent() || turn.getSuggestion() != null) {
-			throw new IllegalArgumentException("Ya has formulado una sugerencia en este turno");
+			throw new SuggestionAlreadyMadeException();
 		}
 
 		BonusCard bonusCard = cardService.findBonusCardForPlayer(request.bonusCardId(), player);
 		if (bonusCard.getEffect() != BonusCardEffect.EXTRA_QUESTION || !bonusCard.isImmediate()) {
-			throw new IllegalArgumentException("La carta no permite formular una pregunta extra");
+			throw new GameRuleException("La carta no permite formular una pregunta extra");
 		}
 
 		SuggestionResponse response = createSuggestion(
@@ -153,7 +164,7 @@ public class SuggestionService {
 			RoomType room,
 			boolean movePieces) {
 		if (suggestionRepository.findByTurn(turn).isPresent() || turn.getSuggestion() != null) {
-			throw new IllegalArgumentException("Ya has formulado una sugerencia en este turno");
+			throw new SuggestionAlreadyMadeException();
 		}
 
 		if (movePieces) {
@@ -198,35 +209,36 @@ public class SuggestionService {
 	public SuggestionResponse peekAtShownCard(String code, Integer bonusCardId) {
 		String normalizedCode = normalizeCode(code);
 		Game game = gameRepository.findByCode(normalizedCode)
-				.orElseThrow(() -> new IllegalArgumentException("Partida no encontrada"));
+				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalizedCode));
 		if (game.getStatus() != GameStatus.STARTED) {
-			throw new IllegalArgumentException("La partida no está en curso");
+			throw new GameNotStartedException("La partida no está en curso");
 		}
 
 		User currentUser = userService.findCurrentUser();
 		Player player = playerRepository.findByGameAndUser(game, currentUser)
-				.orElseThrow(() -> new IllegalArgumentException("No perteneces a esta partida"));
+				.orElseThrow(PlayerNotInGameException::new);
 		if (player.isEliminated()) {
-			throw new IllegalArgumentException("El jugador eliminado no puede usar una carta bonus");
+			throw new PlayerEliminatedException("El jugador eliminado no puede usar una carta bonus");
 		}
 		Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
-				.orElseThrow(() -> new IllegalArgumentException("No hay un turno activo"));
+				.orElseThrow(NoActiveTurnException::new);
 		Suggestion suggestion = suggestionRepository.findByTurn(turn)
-				.orElseThrow(() -> new IllegalArgumentException("No hay ninguna sugerencia resuelta"));
+				.orElseThrow(() -> new GameRuleException("No hay ninguna sugerencia resuelta"));
 		if (suggestion.getStatus() != SuggestionStatus.REFUTED || suggestion.getShownCard() == null) {
-			throw new IllegalArgumentException("Solo puedes echar un vistazo después de una refutación");
+			throw new GameRuleException("Solo puedes echar un vistazo después de una refutación");
 		}
 		if (suggestion.getPeekedBy() != null) {
-			throw new IllegalArgumentException("Otro jugador ya ha usado Echa un vistazo en esta sugerencia");
+			throw new GameRuleException(
+					"Otro jugador ya ha usado Echa un vistazo en esta sugerencia");
 		}
 		if (player.getId().equals(suggestion.getTurn().getPlayer().getId())
 				|| player.getId().equals(suggestion.getCurrentResponder().getId())) {
-			throw new IllegalArgumentException("Ya has visto la carta mostrada");
+			throw new GameRuleException("Ya has visto la carta mostrada");
 		}
 
 		BonusCard bonusCard = cardService.findBonusCardForPlayer(bonusCardId, player);
 		if (bonusCard.getEffect() != BonusCardEffect.PEEK_CARD) {
-			throw new IllegalArgumentException("La carta no permite echar un vistazo");
+			throw new GameRuleException("La carta no permite echar un vistazo");
 		}
 
 		suggestion.setPeekedBy(player);
@@ -239,41 +251,40 @@ public class SuggestionService {
 	public SuggestionResponse refute(String code, RefuteRequest request) {
 		String normalizedCode = normalizeCode(code);
 		Game game = gameRepository.findByCode(normalizedCode)
-				.orElseThrow(() -> new IllegalArgumentException("Partida no encontrada"));
+				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalizedCode));
 		if (game.getStatus() != GameStatus.STARTED) {
-			throw new IllegalArgumentException("La partida no está en curso");
+			throw new GameNotStartedException("La partida no está en curso");
 		}
 
 		User currentUser = userService.findCurrentUser();
 		Player player = playerRepository.findByGameAndUser(game, currentUser)
-				.orElseThrow(() -> new IllegalArgumentException("No perteneces a esta partida"));
+				.orElseThrow(PlayerNotInGameException::new);
 
 		Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
-				.orElseThrow(() -> new IllegalArgumentException("No hay un turno activo"));
+				.orElseThrow(NoActiveTurnException::new);
 
 		Suggestion suggestion = suggestionRepository.findByTurn(turn)
-				.orElseThrow(() -> new IllegalArgumentException("No hay ninguna hipótesis pendiente en este turno"));
+				.orElseThrow(() -> new GameRuleException("No hay ninguna hipótesis pendiente en este turno"));
 
 		if (suggestion.getStatus() != SuggestionStatus.PENDING) {
-			throw new IllegalArgumentException("La sugerencia ya ha sido resuelta");
+			throw new SuggestionAlreadyResolvedException();
 		}
 
 		if (suggestion.getCurrentResponder() == null
 				|| !suggestion.getCurrentResponder().getId().equals(player.getId())) {
-			throw new IllegalArgumentException("No es tu turno de refutar");
+			throw new NotYourTurnException("No es tu turno de refutar");
 		}
 
 		GameCard card = cardService.findCard(request.cardId())
-				.orElseThrow(() -> new IllegalArgumentException("Carta no encontrada"));
+				.orElseThrow(() -> new ResourceNotFoundException("Carta", "id", request.cardId()));
 
 		if (card.getOwner() == null || !card.getOwner().getId().equals(player.getId())) {
-			throw new IllegalArgumentException("La carta no te pertenece");
+			throw new CardNotOwnedException();
 		}
 
 		if (!cardService.matchesSuggestion(
 				card, suggestion.getCharacter(), suggestion.getWeapon(), suggestion.getRoom())) {
-			throw new IllegalArgumentException(
-					"La carta seleccionada no coincide con ningún elemento de la sugerencia");
+			throw new GameRuleException("La carta seleccionada no coincide con ningún elemento de la sugerencia");
 		}
 
 		suggestion.setStatus(SuggestionStatus.REFUTED);
@@ -291,41 +302,41 @@ public class SuggestionService {
 	public SuggestionResponse pass(String code, Integer bonusCardId) {
 		String normalizedCode = normalizeCode(code);
 		Game game = gameRepository.findByCode(normalizedCode)
-				.orElseThrow(() -> new IllegalArgumentException("Partida no encontrada"));
+				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalizedCode));
 		if (game.getStatus() != GameStatus.STARTED) {
-			throw new IllegalArgumentException("La partida no está en curso");
+			throw new GameNotStartedException("La partida no está en curso");
 		}
 
 		User currentUser = userService.findCurrentUser();
 		Player player = playerRepository.findByGameAndUser(game, currentUser)
-				.orElseThrow(() -> new IllegalArgumentException("No perteneces a esta partida"));
+				.orElseThrow(PlayerNotInGameException::new);
 
 		Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
-				.orElseThrow(() -> new IllegalArgumentException("No hay un turno activo"));
+				.orElseThrow(NoActiveTurnException::new);
 
 		Suggestion suggestion = suggestionRepository.findByTurn(turn)
-				.orElseThrow(() -> new IllegalArgumentException("No hay ninguna hipótesis pendiente en este turno"));
+				.orElseThrow(() -> new GameRuleException("No hay ninguna hipótesis pendiente en este turno"));
 
 		if (suggestion.getStatus() != SuggestionStatus.PENDING) {
-			throw new IllegalArgumentException("La sugerencia ya ha sido resuelta");
+			throw new SuggestionAlreadyResolvedException();
 		}
 
 		if (suggestion.getCurrentResponder() == null
 				|| !suggestion.getCurrentResponder().getId().equals(player.getId())) {
-			throw new IllegalArgumentException("No es tu turno de responder");
+			throw new NotYourTurnException("No es tu turno de responder");
 		}
 
 		if (bonusCardId != null) {
 			BonusCard bonusCard = cardService.findBonusCardForPlayer(bonusCardId, player);
 			if (bonusCard.getEffect() != BonusCardEffect.SKIP_REFUTATION) {
-				throw new IllegalArgumentException("La carta bonus no es de tipo SKIP_REFUTATION");
+				throw new GameRuleException("La carta bonus no es de tipo SKIP_REFUTATION");
 			}
 			cardService.discardBonusCard(bonusCard);
 		} else {
 			List<GameCard> matching = cardService.getMatchingCardsForPlayer(
 					player, suggestion.getCharacter(), suggestion.getWeapon(), suggestion.getRoom());
 			if (!matching.isEmpty()) {
-				throw new IllegalArgumentException(
+				throw new GameRuleException(
 						"Tienes al menos una carta que coincide y estás obligado a mostrarla");
 			}
 		}
@@ -357,7 +368,7 @@ public class SuggestionService {
 	public Optional<SuggestionResponse> getCurrentSuggestion(String code) {
 		String normalizedCode = normalizeCode(code);
 		Game game = gameRepository.findByCode(normalizedCode)
-				.orElseThrow(() -> new IllegalArgumentException("Partida no encontrada"));
+				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalizedCode));
 
 		User currentUser = userService.findCurrentUser();
 
@@ -368,7 +379,7 @@ public class SuggestionService {
 
 	private String normalizeCode(String code) {
 		if (code == null || code.isBlank()) {
-			throw new IllegalArgumentException("El código de la partida es obligatorio");
+			throw new InvalidGameCodeException();
 		}
 		String normalized = code.trim().toUpperCase();
 		if (normalized.startsWith("#")) {

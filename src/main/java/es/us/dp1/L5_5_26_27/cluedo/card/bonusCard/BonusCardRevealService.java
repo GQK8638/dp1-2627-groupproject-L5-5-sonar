@@ -5,6 +5,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.L5_5_26_27.cluedo.card.CardService;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidGameCodeException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameRepository;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
@@ -36,7 +38,7 @@ public class BonusCardRevealService {
 	public BonusCardRevealResponse reveal(String code, Integer revealId, Integer cardId) {
 		String normalizedCode = normalizeCode(code);
 		Game game = gameRepository.findByCode(normalizedCode)
-				.orElseThrow(() -> new IllegalArgumentException("Partida no encontrada"));
+				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalizedCode));
 		Player player = playerRepository.findByGameAndUser(game, userService.findCurrentUser())
 				.orElseThrow(() -> new AccessDeniedException("No perteneces a esta partida"));
 		return BonusCardRevealResponse.from(
@@ -45,7 +47,7 @@ public class BonusCardRevealService {
 
 	private String normalizeCode(String code) {
 		if (code == null || code.isBlank()) {
-			throw new IllegalArgumentException("El código de la partida es obligatorio");
+			throw new InvalidGameCodeException();
 		}
 		String normalized = code.trim().toUpperCase();
 		return normalized.startsWith("#") ? normalized.substring(HASH_PREFIX_LENGTH) : normalized;

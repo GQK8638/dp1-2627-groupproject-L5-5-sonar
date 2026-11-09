@@ -30,6 +30,8 @@ import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardEffect;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeckRepository;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.NotYourTurnException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.SuggestionAlreadyMadeException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameService;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
@@ -170,7 +172,7 @@ class SuggestionServiceTests {
 		asUser(otherPlayer.getUser().getUsername());
 		SuggestionRequest request = new SuggestionRequest(CharacterType.AMAPOLA, WeaponType.CUCHILLO, RoomType.LOUNGE);
 
-		IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+		NotYourTurnException ex = assertThrows(NotYourTurnException.class,
 				() -> suggestionService.suggest(code, request));
 		assertEquals("No es tu turno", ex.getMessage());
 	}
@@ -193,7 +195,7 @@ class SuggestionServiceTests {
 		asUser(activePlayer.getUser().getUsername());
 		SuggestionRequest request = new SuggestionRequest(CharacterType.RUBIO, WeaponType.PISTOLA, RoomType.CENTER);
 
-		assertThrows(IllegalArgumentException.class, () -> suggestionService.suggest(code, request));
+		assertThrows(SuggestionAlreadyMadeException.class, () -> suggestionService.suggest(code, request));
 	}
 
 	@Test

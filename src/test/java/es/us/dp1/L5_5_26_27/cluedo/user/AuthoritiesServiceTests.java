@@ -26,9 +26,6 @@ import io.qameta.allure.Owner;
 @AutoConfigureTestDatabase
 class AuthoritiesServiceTests {
 
-//	@Autowired
-//	private UserService userService;
-
 	@Autowired
 	private AuthoritiesService authService;
 

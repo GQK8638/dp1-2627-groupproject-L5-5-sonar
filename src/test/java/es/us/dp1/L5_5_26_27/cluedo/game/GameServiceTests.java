@@ -24,6 +24,14 @@ import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeckRepository;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.CharacterSelectionRequiredException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.GameFullException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.GameNotWaitingException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.HostCannotKickSelfException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InsufficientPlayersException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidGameNameException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidPlayerCountException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.PlayerAlreadyInGameException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
@@ -73,7 +81,7 @@ class GameServiceTests {
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
     void shouldNotCreateGameWithShortName() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidGameNameException.class,
                 () -> gameService.createGame("AB", 4, CharacterType.RUBIO));
     }
 
@@ -81,7 +89,7 @@ class GameServiceTests {
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
     void shouldNotCreateGameWithNullCharacter() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(CharacterSelectionRequiredException.class,
                 () -> gameService.createGame("TestPartida", 4, null));
     }
 
@@ -89,7 +97,7 @@ class GameServiceTests {
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
     void shouldNotCreateGameWithInvalidMaxPlayers() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidPlayerCountException.class,
                 () -> gameService.createGame("TestPartida", 7, CharacterType.BLANCO));
     }
 
@@ -116,7 +124,7 @@ class GameServiceTests {
     @Transactional
     void shouldNotStartGameWithOnlyOnePlayer() {
         Game game = gameService.createGame("SoloPartida", 4, CharacterType.AMAPOLA);
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InsufficientPlayersException.class,
                 () -> gameService.startGame(game.getCode()));
     }
 
@@ -147,7 +155,7 @@ class GameServiceTests {
         asUser("player1");
         gameService.startGame(code);
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(GameNotWaitingException.class,
                 () -> gameService.startGame(code));
     }
 
@@ -340,7 +348,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
-    void validateAccess_whenGameAlreadyStarted_throwsIllegalArgumentException() {
+    void validateAccess_whenGameAlreadyStarted_throwsGameNotWaitingException() {
         Game game = gameService.createGame("PartidaIniciada", 2, CharacterType.AMAPOLA);
         String code = game.getCode();
 
@@ -351,7 +359,7 @@ class GameServiceTests {
         gameService.startGame(code);
 
         asUser("player3");
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        GameNotWaitingException ex = assertThrows(GameNotWaitingException.class,
                 () -> gameService.validateAccess(code));
         assertTrue(ex.getMessage().contains("La partida ya ha comenzado"));
     }
@@ -359,11 +367,11 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
-    void validateAccess_whenUserAlreadyInGame_throwsIllegalArgumentException() {
+    void validateAccess_whenUserAlreadyInGame_throwsPlayerAlreadyInGameException() {
         Game game = gameService.createGame("PartidaPropia", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        PlayerAlreadyInGameException ex = assertThrows(PlayerAlreadyInGameException.class,
                 () -> gameService.validateAccess(code));
         assertTrue(ex.getMessage().contains("Ya estás en esta partida"));
     }
@@ -371,7 +379,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
-    void validateAccess_whenGameIsFull_throwsIllegalArgumentException() {
+    void validateAccess_whenGameIsFull_throwsGameFullException() {
         Game game = gameService.createGame("PartidaLlena", 2, CharacterType.AMAPOLA);
         String code = game.getCode();
 
@@ -379,7 +387,7 @@ class GameServiceTests {
         gameService.joinGame(code, CharacterType.RUBIO);
 
         asUser("player3");
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        GameFullException ex = assertThrows(GameFullException.class,
                 () -> gameService.validateAccess(code));
         assertTrue(ex.getMessage().contains("La partida está completa"));
     }
@@ -430,13 +438,13 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
-    void kickPlayer_whenHostKicksThemselves_throwsIllegalArgumentException() {
+    void kickPlayer_whenHostKicksThemselves_throwsHostCannotKickSelfException() {
         Game game = gameService.createGame("PartidaKickSelf", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
         Player hostPlayer = game.getPlayers().get(0);
 
         asUser("player1");
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        HostCannotKickSelfException ex = assertThrows(HostCannotKickSelfException.class,
                 () -> gameService.kickPlayer(code, hostPlayer.getId()));
         assertTrue(ex.getMessage().contains("El anfitrión no puede expulsarse a sí mismo"));
     }
@@ -475,7 +483,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
-    void kickPlayer_whenGameAlreadyStarted_throwsIllegalArgumentException() {
+    void kickPlayer_whenGameAlreadyStarted_throwsGameNotWaitingException() {
         Game game = gameService.createGame("PartidaKickStarted", 2, CharacterType.AMAPOLA);
         String code = game.getCode();
 
@@ -489,7 +497,7 @@ class GameServiceTests {
         asUser("player1");
         gameService.startGame(code);
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        GameNotWaitingException ex = assertThrows(GameNotWaitingException.class,
                 () -> gameService.kickPlayer(code, player2Id));
         assertTrue(ex.getMessage().contains("La partida ya ha comenzado"));
     }

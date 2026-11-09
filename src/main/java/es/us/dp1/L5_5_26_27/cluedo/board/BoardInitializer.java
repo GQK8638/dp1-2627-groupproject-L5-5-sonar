@@ -13,6 +13,7 @@ import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout.Coord;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout.SecretPassage;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.BoxType;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 import es.us.dp1.L5_5_26_27.cluedo.player.PlayerRepository;
@@ -96,7 +97,7 @@ public class BoardInitializer {
 		for (Player player : game.getPlayers()) {
 			Coord start = BoardLayout.CHARACTER_STARTS.get(player.getCharacter());
 			if (start == null) {
-				throw new IllegalArgumentException(
+				throw new GameRuleException(
 						"No hay casilla de salida para el personaje " + player.getCharacter());
 			}
 			player.setCurrentBox(grid[start.y()][start.x()]);
@@ -122,4 +123,3 @@ public class BoardInitializer {
 		return x + "," + y;
 	}
 }
-

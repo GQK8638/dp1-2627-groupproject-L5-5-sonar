@@ -1,6 +1,5 @@
-import React from "react";
 import { BsDot, BsFillRocketTakeoffFill } from "react-icons/bs";
-import { FaCheck, FaPaperPlane, FaTimes } from "react-icons/fa";
+import { FaCheck, FaPaperPlane } from "react-icons/fa";
 import { ImAirplane } from "react-icons/im";
 import "../../static/css/pricing/pricingPage.css";
 

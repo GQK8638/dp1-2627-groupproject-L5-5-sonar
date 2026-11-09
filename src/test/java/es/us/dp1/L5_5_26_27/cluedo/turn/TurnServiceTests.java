@@ -26,6 +26,8 @@ import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.BoxType;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.SecretPassageNotAllowedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.TurnAlreadyMovedException;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardService;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardEffect;
@@ -503,7 +505,7 @@ class TurnServiceTests {
                 turnRepository.save(turn);
 
                 asUser(player.getUser().getUsername());
-                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                TurnAlreadyMovedException ex = assertThrows(TurnAlreadyMovedException.class,
                                 () -> turnService.useSecretPassage(turn.getId()));
                 assertTrue(ex.getMessage().contains("Ya te has movido en este turno"));
         }
@@ -531,7 +533,7 @@ class TurnServiceTests {
                 turnRepository.save(turn);
 
                 asUser(player.getUser().getUsername());
-                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                SecretPassageNotAllowedException ex = assertThrows(SecretPassageNotAllowedException.class,
                                 () -> turnService.useSecretPassage(turn.getId()));
                 assertTrue(ex.getMessage().contains("No puedes usar un pasadizo secreto si ya has tirado los dados"));
         }

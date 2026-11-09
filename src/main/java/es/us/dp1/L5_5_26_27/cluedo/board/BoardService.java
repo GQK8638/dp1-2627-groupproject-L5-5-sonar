@@ -11,7 +11,14 @@ import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout.Coord;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout.SecretPassage;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.BoardNotInitializedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.DiceNotRolledException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameNotStartedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.NoActiveTurnException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.TurnAlreadyMovedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.TurnExpiredException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameRepository;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameStatus;
@@ -81,8 +88,7 @@ public class BoardService {
 		return board.getBoxes().stream()
 				.filter(box -> box.getX() == x && box.getY() == y)
 				.findFirst()
-				.orElseThrow(() -> new IllegalArgumentException(
-						"No existe la casilla (" + x + "," + y + ")"));
+				.orElseThrow(() -> new GameRuleException("No existe la casilla (" + x + "," + y + ")"));
 	}
 
 	@Transactional(readOnly = true)
@@ -122,10 +128,10 @@ public class BoardService {
 		Box target = reachable.stream()
 				.filter(b -> b.getId().equals(targetBoxId))
 				.findFirst()
-				.orElseThrow(() -> new IllegalArgumentException("Casilla no alcanzable con la tirada actual"));
+				.orElseThrow(() -> new GameRuleException("Casilla no alcanzable con la tirada actual"));
 
 		if (BoardLayout.isUnclickable(target.getX(), target.getY())) {
-			throw new IllegalArgumentException("La casilla seleccionada no es interactuable");
+			throw new GameRuleException("La casilla seleccionada no es interactuable");
 		}
 
 		if (target.getRoom() != null) {
@@ -152,18 +158,18 @@ public class BoardService {
 	public Box useSecretPassage(Player player) {
 		Box current = player.getCurrentBox();
 		if (current == null) {
-			throw new IllegalArgumentException("El jugador no tiene casilla asignada");
+			throw new GameRuleException("El jugador no tiene casilla asignada");
 		}
 		RoomType currentRoom = current.getRoom();
 		if (currentRoom == null) {
-			throw new IllegalArgumentException("No estás en ninguna habitación");
+			throw new GameRuleException("No estás en ninguna habitación");
 		}
 
 		// RN-12: Buscar si la habitación actual tiene pasadizo secreto
 		SecretPassage passage = BoardLayout.SECRET_PASSAGES.stream()
 				.filter(p -> p.room() == currentRoom)
 				.findFirst()
-				.orElseThrow(() -> new IllegalArgumentException(
+				.orElseThrow(() -> new GameRuleException(
 						"La habitación " + currentRoom + " no tiene pasadizo secreto"));
 
 		Board board = player.getGame().getBoard();
@@ -179,11 +185,11 @@ public class BoardService {
 	@Transactional
 	public Box teleportPlayerToRoom(Player player, RoomType room) {
 		if (room == null || !room.isCardRoom()) {
-			throw new IllegalArgumentException("Debes elegir una habitación válida");
+			throw new GameRuleException("Debes elegir una habitación válida");
 		}
 		Board board = player.getGame().getBoard();
 		if (board == null) {
-			throw new IllegalArgumentException("La partida no tiene tablero");
+			throw new BoardNotInitializedException();
 		}
 
 		Coord center = BoardLayout.roomCenter(room);
@@ -196,7 +202,7 @@ public class BoardService {
 
 	private Game findGameByIdOrCode(String gameId) {
 		if (gameId == null || gameId.isBlank()) {
-			throw new IllegalArgumentException("Identificador de partida no válido");
+			throw new GameRuleException("Identificador de partida no válido");
 		}
 		try {
 			Integer id = Integer.parseInt(gameId);
@@ -223,34 +229,34 @@ public class BoardService {
 
 	private Turn validateTurnForMovement(Game game, Player player, int diceRoll, boolean isMoveAction) {
 		if (game.getStatus() != GameStatus.STARTED) {
-			throw new IllegalArgumentException("La partida no está en curso");
+			throw new GameNotStartedException("La partida no está en curso");
 		}
 		if (turnRepository == null) {
 			return null;
 		}
 		Turn activeTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
-				.orElseThrow(() -> new IllegalArgumentException("No hay un turno activo en la partida"));
+				.orElseThrow(() -> new NoActiveTurnException("No hay un turno activo en la partida"));
 
 		if (activeTurn.getPlayer() == null || !activeTurn.getPlayer().getId().equals(player.getId())) {
 			throw new AccessDeniedException("No es tu turno para moverte");
 		}
 
 		if (activeTurn.getExpiresAt() != null && Instant.now().isAfter(activeTurn.getExpiresAt())) {
-			throw new IllegalArgumentException("El tiempo del turno ha terminado");
+			throw new TurnExpiredException();
 		}
 
 		if (activeTurn.getDiceResult() == null) {
-			throw new IllegalArgumentException(isMoveAction
+			throw new DiceNotRolledException(isMoveAction
 					? "Debes tirar los dados antes de moverte"
 					: "Debes tirar los dados antes de consultar las casillas alcanzables");
 		}
 
 		if (activeTurn.getDiceResult() != diceRoll) {
-			throw new IllegalArgumentException("La tirada no coincide con los dados del turno");
+			throw new GameRuleException("La tirada no coincide con los dados del turno");
 		}
 
 		if (isMoveAction && activeTurn.isHasMoved()) {
-			throw new IllegalArgumentException("Ya te has movido en este turno");
+			throw new TurnAlreadyMovedException();
 		}
 
 		return activeTurn;

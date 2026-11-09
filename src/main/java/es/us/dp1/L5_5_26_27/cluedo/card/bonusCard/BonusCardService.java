@@ -11,6 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCardRepository;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.CardNotOwnedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 
@@ -108,9 +111,9 @@ public class BonusCardService {
 	@Transactional(readOnly = true)
 	public BonusCard findBonusCardForPlayer(Integer cardId, Player player) {
 		BonusCard card = bonusCardRepository.findById(cardId)
-				.orElseThrow(() -> new IllegalArgumentException("La carta bonus no existe"));
+				.orElseThrow(() -> new ResourceNotFoundException("Carta bonus", "id", cardId));
 		if (card.isUsed() || card.getHolder() == null || !card.getHolder().getId().equals(player.getId())) {
-			throw new IllegalArgumentException("La carta bonus no pertenece a tu mano");
+			throw new GameRuleException("La carta bonus no pertenece a tu mano");
 		}
 		return card;
 	}
@@ -125,17 +128,17 @@ public class BonusCardService {
 	@Transactional
 	public BonusCardReveal createPublicReveal(Game game, Player requester, Integer targetPlayerId, BonusCard card) {
 		if (card.getEffect() != BonusCardEffect.REVEAL_CARD) {
-			throw new IllegalArgumentException("La carta no permite solicitar que otro jugador revele una carta");
+			throw new GameRuleException("La carta no permite solicitar que otro jugador revele una carta");
 		}
 		Player target = game.getPlayers().stream()
 				.filter(candidate -> candidate.getId().equals(targetPlayerId))
 				.findFirst()
-				.orElseThrow(() -> new IllegalArgumentException("El jugador elegido no pertenece a la partida"));
+				.orElseThrow(() -> new GameRuleException("El jugador elegido no pertenece a la partida"));
 		if (target.isEliminated()) {
-			throw new IllegalArgumentException("No puedes elegir a un jugador eliminado");
+			throw new GameRuleException("No puedes elegir a un jugador eliminado");
 		}
 		if (target.getId().equals(requester.getId())) {
-			throw new IllegalArgumentException("Debes elegir a otro jugador");
+			throw new GameRuleException("Debes elegir a otro jugador");
 		}
 
 		BonusCardReveal reveal = new BonusCardReveal();
@@ -149,17 +152,17 @@ public class BonusCardService {
 	@Transactional
 	public BonusCardReveal revealCardToEveryone(Integer revealId, Game game, Player target, Integer cardId) {
 		BonusCardReveal reveal = bonusCardRevealRepository.findByIdAndGame(revealId, game)
-				.orElseThrow(() -> new IllegalArgumentException("No hay una solicitud de revelación pendiente"));
+				.orElseThrow(() -> new GameRuleException("No hay una solicitud de revelación pendiente"));
 		if (!reveal.getTarget().getId().equals(target.getId())) {
-			throw new IllegalArgumentException("Esta solicitud no está dirigida a ti");
+			throw new GameRuleException("Esta solicitud no está dirigida a ti");
 		}
 		if (reveal.getRevealedCard() != null) {
-			throw new IllegalArgumentException("La solicitud ya ha sido resuelta");
+			throw new GameRuleException("La solicitud ya ha sido resuelta");
 		}
 		GameCard card = gameCardRepository.findById(cardId)
-				.orElseThrow(() -> new IllegalArgumentException("La carta no existe"));
+				.orElseThrow(() -> new ResourceNotFoundException("Carta", "id", cardId));
 		if (card.getOwner() == null || !card.getOwner().getId().equals(target.getId())) {
-			throw new IllegalArgumentException("Debes elegir una carta de tu mano");
+			throw new CardNotOwnedException();
 		}
 
 		reveal.setRevealedCard(card);
@@ -180,4 +183,3 @@ public class BonusCardService {
 				.toList();
 	}
 }
-
