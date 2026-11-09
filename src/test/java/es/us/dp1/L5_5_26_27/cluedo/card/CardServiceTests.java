@@ -23,6 +23,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardEffect;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRepository;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRevealRepository;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeck;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeckRepository;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;

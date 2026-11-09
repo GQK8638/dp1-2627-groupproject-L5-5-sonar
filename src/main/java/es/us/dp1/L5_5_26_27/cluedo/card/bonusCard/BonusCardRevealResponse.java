@@ -1,5 +1,6 @@
-package es.us.dp1.L5_5_26_27.cluedo.card;
+package es.us.dp1.L5_5_26_27.cluedo.card.bonusCard;
 
+import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 
 public record BonusCardRevealResponse(

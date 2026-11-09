@@ -1,8 +1,9 @@
-package es.us.dp1.L5_5_26_27.cluedo.card;
+package es.us.dp1.L5_5_26_27.cluedo.card.bonusCard;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.us.dp1.L5_5_26_27.cluedo.card.CardService;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameRepository;
@@ -12,6 +13,8 @@ import es.us.dp1.L5_5_26_27.cluedo.user.UserService;
 
 @Service
 public class BonusCardRevealService {
+
+	private static final int HASH_PREFIX_LENGTH = 1;
 
 	private final GameRepository gameRepository;
 	private final PlayerRepository playerRepository;
@@ -45,6 +48,6 @@ public class BonusCardRevealService {
 			throw new IllegalArgumentException("El código de la partida es obligatorio");
 		}
 		String normalized = code.trim().toUpperCase();
-		return normalized.startsWith("#") ? normalized.substring(1) : normalized;
+		return normalized.startsWith("#") ? normalized.substring(HASH_PREFIX_LENGTH) : normalized;
 	}
 }

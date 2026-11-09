@@ -1,7 +1,8 @@
-package es.us.dp1.L5_5_26_27.cluedo.card;
+package es.us.dp1.L5_5_26_27.cluedo.card.bonusCard;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.model.BaseEntity;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;

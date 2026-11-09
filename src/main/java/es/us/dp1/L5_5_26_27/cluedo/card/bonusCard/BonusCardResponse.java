@@ -1,4 +1,4 @@
-package es.us.dp1.L5_5_26_27.cluedo.card;
+package es.us.dp1.L5_5_26_27.cluedo.card.bonusCard;
 
 public record BonusCardResponse(Integer id, BonusCardEffect effect, boolean immediate) {
 

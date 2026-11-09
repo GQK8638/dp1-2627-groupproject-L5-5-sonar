@@ -11,9 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardService;
 import es.us.dp1.L5_5_26_27.cluedo.card.CardService;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusCard;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusCardRevealResponse;
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRevealResponse;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.notebook.NotebookService;
@@ -198,12 +198,12 @@ public class GameService {
 				? SuggestionResponse.from(activeSuggestion, current.getId())
 				: null;
 
-		List<BonusCardRevealResponse> pendingBonusReveals =
-				game.getStatus() == GameStatus.STARTED
-						? cardService.getPendingPublicReveals(game, currentPlayer)
-						: List.of();
-		List<BonusCardRevealResponse> publicBonusReveals =
-				game.getStatus() == GameStatus.STARTED ? cardService.getPublicReveals(game) : List.of();
+		List<BonusCardRevealResponse> pendingBonusReveals = game.getStatus() == GameStatus.STARTED
+				? cardService.getPendingPublicReveals(game, currentPlayer)
+				: List.of();
+		List<BonusCardRevealResponse> publicBonusReveals = game.getStatus() == GameStatus.STARTED
+				? cardService.getPublicReveals(game)
+				: List.of();
 
 		return GameStateResponse.from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards,
 				activeSuggestionResponse, pendingBonusReveals, publicBonusReveals);

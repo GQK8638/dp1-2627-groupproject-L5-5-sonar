@@ -3,10 +3,10 @@ package es.us.dp1.L5_5_26_27.cluedo.game;
 import java.util.List;
 
 import es.us.dp1.L5_5_26_27.cluedo.board.Board;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusCard;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusCardRevealResponse;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusCardResponse;
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardResponse;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRevealResponse;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 import es.us.dp1.L5_5_26_27.cluedo.suggestion.SuggestionResponse;
 import es.us.dp1.L5_5_26_27.cluedo.turn.Turn;

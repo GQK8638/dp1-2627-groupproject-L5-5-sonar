@@ -18,11 +18,11 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardEffect;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRepository;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeckRepository;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusCard;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusCardEffect;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusCardRepository;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusDeckRepository;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
