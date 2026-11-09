@@ -26,12 +26,10 @@ import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 public class AuthoritiesService {
 
 	private AuthoritiesRepository authoritiesRepository;
-//	private UserService userService;
 
 	@Autowired
 	public AuthoritiesService(AuthoritiesRepository authoritiesRepository) {
 		this.authoritiesRepository = authoritiesRepository;
-//		this.userService = userService;
 	}
 
 	@Transactional(readOnly = true)

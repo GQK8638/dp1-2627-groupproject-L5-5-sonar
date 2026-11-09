@@ -22,6 +22,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.BoxType;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameNotStartedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.NoActiveTurnException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameRepository;
@@ -321,7 +324,7 @@ class BoardServiceTests {
 	@Test
 	@DisplayName("Rechaza un identificador de partida vacío")
 	void shouldRejectBlankGameId() {
-		IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+		GameRuleException exception = assertThrows(GameRuleException.class,
 				() -> boardService.getReachableBoxes("  ", 1));
 
 		assertEquals("Identificador de partida no válido", exception.getMessage());
@@ -365,7 +368,7 @@ class BoardServiceTests {
 		game.setStatus(GameStatus.WAITING);
 		when(gameRepository.findById(1)).thenReturn(Optional.of(game));
 
-		IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+		GameNotStartedException ex = assertThrows(GameNotStartedException.class,
 				() -> boardService.movePlayer("1", grid[7][10].getId(), 1));
 
 		assertEquals("La partida no está en curso", ex.getMessage());
@@ -381,7 +384,7 @@ class BoardServiceTests {
 		when(turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE))
 				.thenReturn(Optional.empty());
 
-		IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+		NoActiveTurnException ex = assertThrows(NoActiveTurnException.class,
 				() -> boardService.movePlayer("1", grid[7][10].getId(), 1));
 
 		assertEquals("No hay un turno activo en la partida", ex.getMessage());

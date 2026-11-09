@@ -9,10 +9,7 @@ import org.apache.maven.model.Model;
 import org.apache.maven.model.io.xpp3.MavenXpp3Reader;
 import org.codehaus.plexus.util.xml.pull.XmlPullParserException;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import es.us.dp1.L5_5_26_27.cluedo.model.Person;
 
 @RestController
 public class DevelopersController {
@@ -30,7 +27,6 @@ public class DevelopersController {
         MavenXpp3Reader reader = new MavenXpp3Reader();
         try {
             Model model = reader.read(new FileReader("pom.xml"));
-            Person p = null;
             developers = model.getDevelopers();
         } catch (IOException | XmlPullParserException e) {
             // TODO Auto-generated catch block

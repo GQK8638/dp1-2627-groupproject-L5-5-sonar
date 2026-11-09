@@ -15,8 +15,6 @@
  */
 package es.us.dp1.L5_5_26_27.cluedo.user;
 
-import java.util.Optional;
-
 import jakarta.validation.Valid;
 
 import org.springframework.beans.BeanUtils;

@@ -12,6 +12,9 @@ import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout.Coord;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardService;
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.BoardNotInitializedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 
 @Service
@@ -29,7 +32,7 @@ public class WeaponTokenService {
 	public void createForGame(Game game) {
 		Board board = game.getBoard();
 		if (board == null) {
-			throw new IllegalArgumentException("La partida no tiene tablero para colocar las armas");
+			throw new BoardNotInitializedException("La partida no tiene tablero para colocar las armas");
 		}
 
 		List<WeaponToken> tokens = new ArrayList<>();
@@ -47,16 +50,16 @@ public class WeaponTokenService {
 	@Transactional
 	public WeaponToken teleportWeaponToRoom(Game game, WeaponType weapon, RoomType room) {
 		if (room == null || !room.isCardRoom()) {
-			throw new IllegalArgumentException("Debes elegir una habitación válida para mover el arma");
+			throw new GameRuleException("Debes elegir una habitación válida para mover el arma");
 		}
 		Board board = game.getBoard();
 		if (board == null) {
-			throw new IllegalArgumentException("La partida no tiene tablero");
+			throw new BoardNotInitializedException();
 		}
 		Coord center = BoardLayout.roomCenter(room);
 		Box destination = boardService.findBox(board, center.x(), center.y());
 		WeaponToken token = weaponTokenRepository.findByGameAndWeapon(game, weapon)
-				.orElseThrow(() -> new IllegalArgumentException("No se encontró el arma " + weapon + " en la partida"));
+				.orElseThrow(() -> new ResourceNotFoundException("Arma", "partida", game.getCode()));
 		token.setCurrentBox(destination);
 		return weaponTokenRepository.save(token);
 	}

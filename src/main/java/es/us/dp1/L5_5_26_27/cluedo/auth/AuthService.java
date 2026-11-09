@@ -19,17 +19,12 @@ public class AuthService {
 	private final PasswordEncoder encoder;
 	private final AuthoritiesService authoritiesService;
 	private final UserService userService;
-	//private final PlayerService playerService;
-	
 
 	@Autowired
-	public AuthService(PasswordEncoder encoder, AuthoritiesService authoritiesService, UserService userService
-			// PlayerService playerService
-			) {
+	public AuthService(PasswordEncoder encoder, AuthoritiesService authoritiesService, UserService userService) {
 		this.encoder = encoder;
 		this.authoritiesService = authoritiesService;
 		this.userService = userService;
-		//this.playerService = ownerService;		
 	}
 
 	@Transactional
@@ -50,15 +45,6 @@ public class AuthService {
 			role = authoritiesService.findByAuthority("PLAYER");
 			user.setAuthority(role);
 			userService.saveUser(user);
-			/*Player player = new Player();
-			player.setFirstName(request.getFirstName());
-			player.setLastName(request.getLastName());
-			player.setAddress(request.getAddress());
-			player.setCity(request.getCity());
-			player.setTelephone(request.getTelephone());
-			player.setUser(user);
-			playerService.savePlayer(player);
-			*/
 		}
 	}
 

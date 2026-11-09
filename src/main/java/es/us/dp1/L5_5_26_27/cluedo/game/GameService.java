@@ -15,6 +15,17 @@ import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRevealResponse;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.CharacterAlreadySelectedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.CharacterSelectionRequiredException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.DuplicateGameNameException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.GameFullException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.GameNotWaitingException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.HostCannotKickSelfException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InsufficientPlayersException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidGameCodeException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidGameNameException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidPlayerCountException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.PlayerAlreadyInGameException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.notebook.NotebookService;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
@@ -74,16 +85,16 @@ public class GameService {
 	public Game createGame(String name, Integer maxPlayers, CharacterType character) {
 		String roomName = name == null ? "" : name.trim();
 		if (roomName.length() < 3 || roomName.length() > 40) {
-			throw new IllegalArgumentException("El nombre de la sala debe tener entre 3 y 40 caracteres");
+			throw new InvalidGameNameException();
 		}
 		if (maxPlayers == null || maxPlayers < 2 || maxPlayers > 6) {
-			throw new IllegalArgumentException("El número de jugadores debe estar entre 2 y 6");
+			throw new InvalidPlayerCountException();
 		}
 		if (character == null) {
-			throw new IllegalArgumentException("Debes elegir un personaje");
+			throw new CharacterSelectionRequiredException();
 		}
 		if (gameRepository.existsByNameIgnoreCaseAndStatus(roomName, GameStatus.WAITING)) {
-			throw new IllegalArgumentException("Ya existe una partida activa con ese nombre");
+			throw new DuplicateGameNameException();
 		}
 
 		User host = userService.findCurrentUser();
@@ -112,10 +123,10 @@ public class GameService {
 		User current = userService.findCurrentUser();
 
 		if (playerRepository.findByGameAndUser(game, current).isPresent()) {
-			throw new IllegalArgumentException("Ya estás en esta partida");
+			throw new PlayerAlreadyInGameException();
 		}
 		if (game.getPlayers().size() >= game.getMaxPlayers()) {
-			throw new IllegalArgumentException("La partida está completa");
+			throw new GameFullException();
 		}
 		return game;
 	}
@@ -123,22 +134,22 @@ public class GameService {
 	@Transactional
 	public Game joinGame(String code, CharacterType character) {
 		if (character == null) {
-			throw new IllegalArgumentException("Debes elegir un personaje");
+			throw new CharacterSelectionRequiredException();
 		}
 
 		Game game = findWaitingGame(code);
 		User current = userService.findCurrentUser();
 
 		if (playerRepository.findByGameAndUser(game, current).isPresent()) {
-			throw new IllegalArgumentException("Ya estás en esta partida");
+			throw new PlayerAlreadyInGameException();
 		}
 		if (game.getPlayers().size() >= game.getMaxPlayers()) {
-			throw new IllegalArgumentException("La partida está completa");
+			throw new GameFullException();
 		}
 		// Última comprobación: otro jugador puede haber cogido el personaje mientras se
 		// elegía.
 		if (playerRepository.existsByGameAndCharacter(game, character)) {
-			throw new IllegalArgumentException("Ese personaje ya ha sido elegido");
+			throw new CharacterAlreadySelectedException();
 		}
 
 		Player player = new Player();
@@ -225,7 +236,7 @@ public class GameService {
 			throw new ResourceNotFoundException("Jugador", "id", playerId);
 		}
 		if (player.getUser().getId().equals(current.getId())) {
-			throw new IllegalArgumentException("El anfitrión no puede expulsarse a sí mismo");
+			throw new HostCannotKickSelfException();
 		}
 
 		game.getPlayers().remove(player);
@@ -242,7 +253,7 @@ public class GameService {
 			throw new AccessDeniedException("Solo el anfitrión puede iniciar la partida");
 		}
 		if (game.getPlayers().size() < 2) {
-			throw new IllegalArgumentException("Se necesitan al menos 2 jugadores para iniciar la partida");
+			throw new InsufficientPlayersException();
 		}
 
 		List<Player> initialOrder = new ArrayList<>(game.getPlayers());
@@ -270,21 +281,21 @@ public class GameService {
 		Game game = gameRepository.findByCode(normalized)
 				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalized));
 		if (game.getStatus() != GameStatus.WAITING) {
-			throw new IllegalArgumentException("La partida ya ha comenzado");
+			throw new GameNotWaitingException();
 		}
 		return game;
 	}
 
 	private String normalizeCode(String code) {
 		if (code == null || code.isBlank()) {
-			throw new IllegalArgumentException("El código de la partida es obligatorio");
+			throw new InvalidGameCodeException();
 		}
 		String normalized = code.trim().toUpperCase();
 		if (normalized.startsWith("#")) {
 			normalized = normalized.substring(1);
 		}
 		if (normalized.isBlank()) {
-			throw new IllegalArgumentException("El código de la partida es obligatorio");
+			throw new InvalidGameCodeException();
 		}
 		return normalized;
 	}

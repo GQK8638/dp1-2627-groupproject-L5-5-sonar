@@ -15,6 +15,7 @@ import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRevealRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRevealResponse;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardService;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeckRepository;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
@@ -132,7 +133,7 @@ public class CardService {
 			return List.of();
 		}
 		GameDeck deck = gameDeckRepository.findByGame(game)
-				.orElseThrow(() -> new IllegalArgumentException("La partida no tiene mazo"));
+				.orElseThrow(() -> new ResourceNotFoundException("Mazo", "partida", game.getCode()));
 		return gameCardRepository.findByDeckAndOwnerIsNullAndHiddenTrue(deck).stream()
 				.filter(card -> matchesSuggestion(card, character, weapon, room))
 				.toList();

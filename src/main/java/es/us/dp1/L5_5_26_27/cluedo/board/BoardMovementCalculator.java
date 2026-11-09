@@ -11,6 +11,8 @@ import org.springframework.stereotype.Component;
 
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.BoxType;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.BoardNotInitializedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 
 @Component
@@ -27,11 +29,11 @@ public class BoardMovementCalculator {
 		}
 		Box startBox = player.getCurrentBox();
 		if (startBox == null) {
-			throw new IllegalArgumentException("El jugador no tiene casilla asignada en el tablero");
+			throw new GameRuleException("El jugador no tiene casilla asignada en el tablero");
 		}
 		Board board = player.getGame().getBoard();
 		if (board == null) {
-			throw new IllegalArgumentException("La partida no tiene tablero");
+			throw new BoardNotInitializedException();
 		}
 
 		Box[][] grid = buildGridMap(board);
@@ -195,4 +197,3 @@ public class BoardMovementCalculator {
 		return new Step(nextBox, remaining, nextPath);
 	}
 }
-
