@@ -2,7 +2,7 @@ package es.us.dp1.L5_5_26_27.cluedo.weapon;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
-import es.us.dp1.L5_5_26_27.cluedo.board.Box;
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.model.BaseEntity;
 import jakarta.persistence.Column;

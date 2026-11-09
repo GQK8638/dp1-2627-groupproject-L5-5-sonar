@@ -14,6 +14,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.MoveRequest;
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.MoveResponse;
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.ReachableBoxDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;

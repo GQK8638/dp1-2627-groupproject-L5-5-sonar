@@ -15,9 +15,7 @@
 	<name>DP1 Cluedo</name>
 
 	<properties>
-		<!-- Generic properties -->
 		<java.version>21</java.version>
-		<!-- release keeps Java 21 APIs and bytecode even when Maven runs on JDK 25. -->
 		<maven.compiler.release>${java.version}</maven.compiler.release>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -97,7 +95,7 @@
 				<role>developer</role>
 			</roles>
 		</developer>
-			
+
 		<developer>
 			<id>BYP5449</id>
 			<name>Nicolas</name>

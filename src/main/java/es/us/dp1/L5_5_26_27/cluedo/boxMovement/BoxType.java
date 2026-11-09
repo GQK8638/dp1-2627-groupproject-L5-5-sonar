@@ -1,4 +1,4 @@
-package es.us.dp1.L5_5_26_27.cluedo.board;
+package es.us.dp1.L5_5_26_27.cluedo.boxMovement;
 
 public enum BoxType {
 	PATH,

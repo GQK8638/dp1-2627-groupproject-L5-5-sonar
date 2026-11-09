@@ -12,9 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardService;
-import es.us.dp1.L5_5_26_27.cluedo.board.Box;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout;
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.card.BonusCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.BonusCardResponse;
 import es.us.dp1.L5_5_26_27.cluedo.card.CardService;
@@ -170,7 +170,8 @@ public class TurnService {
 			}
 			case TELEPORT_ANY_ROOM -> {
 				if (!card.isImmediate() && (turn.isHasMoved() || turn.getDiceResult() != null)) {
-					throw new IllegalArgumentException("La carta de teletransporte debe usarse antes de tirar los dados");
+					throw new IllegalArgumentException(
+							"La carta de teletransporte debe usarse antes de tirar los dados");
 				}
 				if (room == null || room == RoomType.CENTER) {
 					throw new IllegalArgumentException("Elige una habitación válida para teletransportarte");

@@ -18,6 +18,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.BoxType;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameRepository;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
@@ -140,7 +142,8 @@ class BoardServiceTests {
 				new BoardLayout.Coord(12, 8));
 
 		assertTrue(expectedBonusCells.stream()
-				.allMatch(coord -> boardService.findBox(createdBoard, coord.x(), coord.y()).getType() == BoxType.BONUS));
+				.allMatch(
+						coord -> boardService.findBox(createdBoard, coord.x(), coord.y()).getType() == BoxType.BONUS));
 		assertTrue(createdBoard.getBoxes().stream()
 				.filter(box -> box.getType() == BoxType.BONUS)
 				.allMatch(box -> expectedBonusCells.contains(new BoardLayout.Coord(box.getX(), box.getY()))));
@@ -165,7 +168,8 @@ class BoardServiceTests {
 		List<Box> reachable = boardService.getReachableBoxes(player1, 2);
 
 		assertFalse(reachable.contains(blockedBox), "La casilla ocupada por otro jugador no puede ser destino");
-		// Si (10, 5) está bloqueada, el camino hacia (10, 4) por esa ruta debe quedar descartado
+		// Si (10, 5) está bloqueada, el camino hacia (10, 4) por esa ruta debe quedar
+		// descartado
 		// Verificamos que la casilla bloqueada no está en los alcanzables
 		assertFalse(reachable.stream().anyMatch(b -> b.getId().equals(blockedBox.getId())),
 				"La casilla ocupada debe estar descartada");
@@ -194,7 +198,8 @@ class BoardServiceTests {
 		// Tirada de 3 pasos
 		List<Box> reachable = boardService.getReachableBoxes(player, 3);
 
-		// RN-10: Ninguna casilla del dormitorio de inicio puede estar entre las alcanzables
+		// RN-10: Ninguna casilla del dormitorio de inicio puede estar entre las
+		// alcanzables
 		boolean containsBedroomCells = reachable.stream()
 				.anyMatch(b -> b.getRoom() == RoomType.BEDROOM);
 
@@ -229,12 +234,14 @@ class BoardServiceTests {
 		// Tirada de 5 dados desde el centro
 		List<Box> reachable = boardService.getReachableBoxes(player, 5);
 
-		// Paso 1: (12, 10), Paso 2: (12, 9), Paso 3: (13, 9) puerta comedor -> COMEDOR alcanzable
+		// Paso 1: (12, 10), Paso 2: (12, 9), Paso 3: (13, 9) puerta comedor -> COMEDOR
+		// alcanzable
 		assertTrue(reachable.contains(diningInterior),
 				"El comedor debe ser alcanzable desde el centro con un 5");
 		assertTrue(reachable.contains(diningDoor),
 				"La puerta del comedor debe ser alcanzable desde el centro con un 5");
 	}
+
 	@Test
 	@DisplayName("5. Con tirada 5, permite pararse en cualquier casilla intermedia del camino (ej. bonus a 3 pasos)")
 	void shouldReachIntermediateCellsIncludingBonusWithinDiceRoll() {

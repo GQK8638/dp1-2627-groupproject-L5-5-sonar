@@ -19,8 +19,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import es.us.dp1.L5_5_26_27.cluedo.board.Box;
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.card.CardService;
 import es.us.dp1.L5_5_26_27.cluedo.card.CharacterCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.Solution;
@@ -99,7 +99,8 @@ class AccusationServiceTests {
 		solution.setRoomSolution(room);
 		when(solutionRepository.findByGame(game)).thenReturn(Optional.of(solution));
 
-		AccusationResponse response = accusationService.accuse(" abc123 ", new AccusationRequest(character, weapon, room));
+		AccusationResponse response = accusationService.accuse(" abc123 ",
+				new AccusationRequest(character, weapon, room));
 
 		assertTrue(response.correct());
 		assertEquals(GameStatus.ENDED, response.gameStatus());

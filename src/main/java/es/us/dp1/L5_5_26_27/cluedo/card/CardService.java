@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +28,6 @@ public class CardService {
 	private final PlayerRepository playerRepository;
 	private final Random random = new Random();
 
-	@Autowired
 	public CardService(
 			GameCardRepository gameCardRepository,
 			GameDeckRepository gameDeckRepository,
@@ -49,12 +47,10 @@ public class CardService {
 
 	@Transactional
 	public void createAndDealCards(Game game) {
-		// 1. Crear el Mazo de Juego
 		GameDeck gameDeck = new GameDeck();
 		gameDeck.setGame(game);
 		gameDeck = gameDeckRepository.save(gameDeck);
 
-		// 2. Generar las 21 cartas del juego (6 personajes, 6 armas, 9 salas)
 		List<CharacterCard> characterCards = new ArrayList<>();
 		for (CharacterType character : CharacterType.values()) {
 			CharacterCard card = new CharacterCard(character);
@@ -78,8 +74,6 @@ public class CardService {
 			card.setDeck(gameDeck);
 			roomCards.add(card);
 		}
-
-		// 3. Seleccionar aleatoriamente 1 carta de cada tipo para la Solución (el sobre) - RN-3
 		Collections.shuffle(characterCards, random);
 		Collections.shuffle(weaponCards, random);
 		Collections.shuffle(roomCards, random);
@@ -95,7 +89,6 @@ public class CardService {
 		solution.setRoomSolution(secretRoom.getRoom());
 		solutionRepository.save(solution);
 
-		// 4. Agrupar las 18 cartas restantes para el reparto
 		List<GameCard> cardsToDeal = new ArrayList<>();
 		cardsToDeal.addAll(characterCards);
 		cardsToDeal.addAll(weaponCards);
@@ -105,15 +98,11 @@ public class CardService {
 		List<Player> players = game.getPlayers();
 		int numPlayers = players.size();
 
-		// 5. Aplicar reglas de reparto:
 		if (numPlayers == 2) {
-			// RN-4: En partidas de dos jugadores, se apartan 4 cartas boca abajo en una zona neutral
-			// Las 4 cartas neutrales quedan con owner = null y no se muestran en el estado público.
 			for (int i = 0; i < 4; i++) {
 				cardsToDeal.get(i).setHidden(true);
 			}
 
-			// El resto (14 cartas) se reparte a partes iguales (7 para cada uno)
 			int playerIndex = 0;
 			for (int i = 4; i < cardsToDeal.size(); i++) {
 				GameCard card = cardsToDeal.get(i);
@@ -123,8 +112,7 @@ public class CardService {
 				playerIndex++;
 			}
 		} else {
-			// RN-3: Partidas clásicas (3-6 jugadores)
-			// Se reparte a partes iguales. Si sobran cartas, quedan visibles para todos (owner = null)
+
 			int cardsPerPlayer = cardsToDeal.size() / numPlayers;
 			int totalDealableCards = cardsPerPlayer * numPlayers;
 
@@ -134,12 +122,7 @@ public class CardService {
 				card.setOwner(owner);
 				owner.getHand().add(card);
 			}
-			// Las cartas desde totalDealableCards hasta cardsToDeal.size() se quedan con owner = null (visibles)
 		}
-
-		// 6. Persistir únicamente las 18 cartas en juego (las manos de los jugadores y las sobrantes)
-		// Las 3 cartas de la solución quedan custodiadas exclusivamente en la entidad Solution (sobre confidencial)
-		// para evitar cualquier filtración o confusión con cartas sobrantes.
 		gameCardRepository.saveAll(cardsToDeal);
 		playerRepository.saveAll(players);
 	}
@@ -154,7 +137,6 @@ public class CardService {
 		bonusDeck.setGame(game);
 		bonusDeck = bonusDeckRepository.save(bonusDeck);
 
-		// Cada partida recibe una carta de cada uno de los seis efectos.
 		List<BonusCard> cards = new ArrayList<>();
 		cards.add(new BonusCard(BonusCardEffect.PEEK_CARD, false, 0));
 		cards.add(new BonusCard(BonusCardEffect.EXTRA_DICE_6, false, 0));
