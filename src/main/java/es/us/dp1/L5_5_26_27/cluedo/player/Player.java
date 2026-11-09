@@ -5,8 +5,8 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
-import es.us.dp1.L5_5_26_27.cluedo.board.Box;
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.card.BonusCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;

@@ -9,13 +9,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardService;
-import es.us.dp1.L5_5_26_27.cluedo.board.Box;
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.card.BonusCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.BonusCardEffect;
 import es.us.dp1.L5_5_26_27.cluedo.card.CardService;
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
-import es.us.dp1.L5_5_26_27.cluedo.card.BonusCardEffect;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameRepository;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameStatus;
@@ -378,8 +377,3 @@ public class SuggestionService {
 		return normalized;
 	}
 }
-
-					
-				
-				
-					

@@ -1,7 +1,9 @@
-package es.us.dp1.L5_5_26_27.cluedo.board;
+package es.us.dp1.L5_5_26_27.cluedo.boxMovement;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import es.us.dp1.L5_5_26_27.cluedo.board.Board;
+import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
 import es.us.dp1.L5_5_26_27.cluedo.model.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

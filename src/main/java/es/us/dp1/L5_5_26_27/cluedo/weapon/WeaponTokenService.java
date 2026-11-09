@@ -9,8 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 import es.us.dp1.L5_5_26_27.cluedo.board.Board;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout.Coord;
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardService;
-import es.us.dp1.L5_5_26_27.cluedo.board.Box;
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 

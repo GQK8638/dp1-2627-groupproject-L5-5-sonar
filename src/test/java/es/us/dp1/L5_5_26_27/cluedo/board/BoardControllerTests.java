@@ -24,6 +24,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.BoxType;
+import es.us.dp1.L5_5_26_27.cluedo.boxMovement.MoveRequest;
 import es.us.dp1.L5_5_26_27.cluedo.configuration.SecurityConfiguration;
 
 @WebMvcTest(controllers = BoardController.class, excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebSecurityConfigurer.class), excludeAutoConfiguration = SecurityConfiguration.class)
@@ -112,4 +115,3 @@ class BoardControllerTests {
 				.andExpect(jsonPath("$.message").value("Casilla no alcanzable con la tirada actual"));
 	}
 }
-
