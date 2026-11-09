@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -20,11 +21,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.BoxType;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameRepository;
+import es.us.dp1.L5_5_26_27.cluedo.game.GameStatus;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 import es.us.dp1.L5_5_26_27.cluedo.player.PlayerRepository;
+import es.us.dp1.L5_5_26_27.cluedo.turn.Turn;
+import es.us.dp1.L5_5_26_27.cluedo.turn.TurnRepository;
+import es.us.dp1.L5_5_26_27.cluedo.turn.TurnStatus;
 import es.us.dp1.L5_5_26_27.cluedo.user.User;
 import es.us.dp1.L5_5_26_27.cluedo.user.UserService;
 
@@ -42,6 +49,9 @@ class BoardServiceTests {
 
 	@Mock
 	private UserService userService;
+
+	@Mock
+	private TurnRepository turnRepository;
 
 	@InjectMocks
 	private BoardService boardService;
@@ -267,7 +277,16 @@ class BoardServiceTests {
 		Box start = grid[6][10];
 		Player player = createPlayer(1, CharacterType.RUBIO, start);
 		authenticate(player);
+		game.setStatus(GameStatus.STARTED);
+
+		Turn turn = new Turn();
+		turn.setPlayer(player);
+		turn.setDiceResult(1);
+		turn.setStatus(TurnStatus.ACTIVE);
+
 		when(gameRepository.findById(1)).thenReturn(Optional.of(game));
+		when(turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE))
+				.thenReturn(Optional.of(turn));
 
 		List<Box> reachable = boardService.getReachableBoxes("1", 1);
 
@@ -281,12 +300,22 @@ class BoardServiceTests {
 		Box target = grid[7][10];
 		Player player = createPlayer(1, CharacterType.RUBIO, start);
 		authenticate(player);
+		game.setStatus(GameStatus.STARTED);
+
+		Turn turn = new Turn();
+		turn.setPlayer(player);
+		turn.setDiceResult(1);
+		turn.setStatus(TurnStatus.ACTIVE);
+
 		when(gameRepository.findByCode("TEST01")).thenReturn(Optional.of(game));
+		when(turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE))
+				.thenReturn(Optional.of(turn));
 
 		Box moved = boardService.movePlayer("TEST01", target.getId(), 1);
 
 		assertEquals(target, moved);
 		assertEquals(target, player.getCurrentBox());
+		assertTrue(turn.isHasMoved());
 	}
 
 	@Test
@@ -299,19 +328,17 @@ class BoardServiceTests {
 	}
 
 	@Test
-	@DisplayName("Rechaza una partida que no existe ni por id ni por código")
+	@DisplayName("Rechaza con ResourceNotFoundException una partida que no existe ni por id ni por código")
 	void shouldRejectUnknownGame() {
 		when(gameRepository.findById(99)).thenReturn(Optional.empty());
 		when(gameRepository.findByCode("99")).thenReturn(Optional.empty());
 
-		IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+		assertThrows(ResourceNotFoundException.class,
 				() -> boardService.getReachableBoxes("99", 1));
-
-		assertEquals("Partida no encontrada con id/código: 99", exception.getMessage());
 	}
 
 	@Test
-	@DisplayName("Rechaza al usuario autenticado que no participa en la partida")
+	@DisplayName("Rechaza con AccessDeniedException al usuario autenticado que no participa en la partida")
 	void shouldRejectAuthenticatedUserWhoIsNotInTheGame() {
 		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
 		User other = new User();
@@ -324,9 +351,174 @@ class BoardServiceTests {
 		when(gameRepository.findById(1)).thenReturn(Optional.of(game));
 		when(userService.findCurrentUser()).thenReturn(current);
 
-		IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+		AccessDeniedException exception = assertThrows(AccessDeniedException.class,
 				() -> boardService.movePlayer("1", grid[7][10].getId(), 1));
 
 		assertEquals("El usuario autenticado no participa en esta partida", exception.getMessage());
+	}
+
+	@Test
+	@DisplayName("Rechaza el movimiento si la partida no está en curso")
+	void shouldRejectMovementWhenGameIsNotInProgress() {
+		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
+		authenticate(player);
+		game.setStatus(GameStatus.WAITING);
+		when(gameRepository.findById(1)).thenReturn(Optional.of(game));
+
+		IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+				() -> boardService.movePlayer("1", grid[7][10].getId(), 1));
+
+		assertEquals("La partida no está en curso", ex.getMessage());
+	}
+
+	@Test
+	@DisplayName("Rechaza el movimiento si no hay un turno activo")
+	void shouldRejectMovementWhenNoActiveTurnExists() {
+		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
+		authenticate(player);
+		game.setStatus(GameStatus.STARTED);
+		when(gameRepository.findById(1)).thenReturn(Optional.of(game));
+		when(turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE))
+				.thenReturn(Optional.empty());
+
+		IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+				() -> boardService.movePlayer("1", grid[7][10].getId(), 1));
+
+		assertEquals("No hay un turno activo en la partida", ex.getMessage());
+	}
+
+	@Test
+	@DisplayName("Rechaza con AccessDeniedException si no es el turno del jugador")
+	void shouldRejectMovementWhenNotCurrentUsersTurn() {
+		Player player1 = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
+		Player player2 = createPlayer(2, CharacterType.CELESTE, grid[5][10]);
+		authenticate(player1);
+		game.setStatus(GameStatus.STARTED);
+
+		Turn turnOfOtherPlayer = new Turn();
+		turnOfOtherPlayer.setPlayer(player2);
+		turnOfOtherPlayer.setDiceResult(2);
+		turnOfOtherPlayer.setStatus(TurnStatus.ACTIVE);
+
+		when(gameRepository.findById(1)).thenReturn(Optional.of(game));
+		when(turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE))
+				.thenReturn(Optional.of(turnOfOtherPlayer));
+
+		AccessDeniedException ex = assertThrows(AccessDeniedException.class,
+				() -> boardService.movePlayer("1", grid[7][10].getId(), 2));
+
+		assertEquals("No es tu turno para moverte", ex.getMessage());
+	}
+
+	@Test
+	@DisplayName("Rechaza el movimiento si el turno ha expirado")
+	void shouldRejectMovementWhenTurnHasExpired() {
+		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
+		authenticate(player);
+		game.setStatus(GameStatus.STARTED);
+
+		Turn turn = new Turn();
+		turn.setPlayer(player);
+		turn.setDiceResult(3);
+		turn.setStatus(TurnStatus.ACTIVE);
+		turn.setExpiresAt(Instant.now().minusSeconds(10));
+
+		when(gameRepository.findById(1)).thenReturn(Optional.of(game));
+		when(turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE))
+				.thenReturn(Optional.of(turn));
+
+		IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+				() -> boardService.movePlayer("1", grid[7][10].getId(), 3));
+
+		assertEquals("El tiempo del turno ha terminado", ex.getMessage());
+	}
+
+	@Test
+	@DisplayName("Rechaza el movimiento si aún no se han tirado los dados en el turno")
+	void shouldRejectMovementWhenDiceNotYetRolled() {
+		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
+		authenticate(player);
+		game.setStatus(GameStatus.STARTED);
+
+		Turn turn = new Turn();
+		turn.setPlayer(player);
+		turn.setDiceResult(null);
+		turn.setStatus(TurnStatus.ACTIVE);
+
+		when(gameRepository.findById(1)).thenReturn(Optional.of(game));
+		when(turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE))
+				.thenReturn(Optional.of(turn));
+
+		IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+				() -> boardService.movePlayer("1", grid[7][10].getId(), 3));
+
+		assertEquals("Debes tirar los dados antes de moverte", ex.getMessage());
+	}
+
+	@Test
+	@DisplayName("Rechaza el movimiento si la tirada enviada no coincide con el resultado de los dados del turno")
+	void shouldRejectMovementWhenDiceRollDoesNotMatchTurn() {
+		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
+		authenticate(player);
+		game.setStatus(GameStatus.STARTED);
+
+		Turn turn = new Turn();
+		turn.setPlayer(player);
+		turn.setDiceResult(4);
+		turn.setStatus(TurnStatus.ACTIVE);
+
+		when(gameRepository.findById(1)).thenReturn(Optional.of(game));
+		when(turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE))
+				.thenReturn(Optional.of(turn));
+
+		IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+				() -> boardService.movePlayer("1", grid[7][10].getId(), 6));
+
+		assertEquals("La tirada no coincide con los dados del turno", ex.getMessage());
+	}
+
+	@Test
+	@DisplayName("Rechaza el movimiento si el jugador ya se ha movido en este turno")
+	void shouldRejectMovementWhenPlayerHasAlreadyMoved() {
+		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
+		authenticate(player);
+		game.setStatus(GameStatus.STARTED);
+
+		Turn turn = new Turn();
+		turn.setPlayer(player);
+		turn.setDiceResult(2);
+		turn.setStatus(TurnStatus.ACTIVE);
+		turn.setHasMoved(true);
+
+		when(gameRepository.findById(1)).thenReturn(Optional.of(game));
+		when(turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE))
+				.thenReturn(Optional.of(turn));
+
+		IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+				() -> boardService.movePlayer("1", grid[7][10].getId(), 2));
+
+		assertEquals("Ya te has movido en este turno", ex.getMessage());
+	}
+
+	@Test
+	@DisplayName("Devuelve lista vacía de casillas alcanzables si el jugador ya se ha movido en este turno")
+	void shouldReturnEmptyReachableBoxesWhenPlayerHasAlreadyMoved() {
+		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
+		authenticate(player);
+		game.setStatus(GameStatus.STARTED);
+
+		Turn turn = new Turn();
+		turn.setPlayer(player);
+		turn.setDiceResult(2);
+		turn.setStatus(TurnStatus.ACTIVE);
+		turn.setHasMoved(true);
+
+		when(gameRepository.findById(1)).thenReturn(Optional.of(game));
+		when(turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE))
+				.thenReturn(Optional.of(turn));
+
+		List<Box> reachable = boardService.getReachableBoxes("1", 2);
+
+		assertTrue(reachable.isEmpty());
 	}
 }
