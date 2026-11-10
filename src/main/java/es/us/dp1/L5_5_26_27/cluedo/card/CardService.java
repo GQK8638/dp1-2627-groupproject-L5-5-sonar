@@ -9,17 +9,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
-import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardReveal;
-import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRevealRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRevealResponse;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardService;
-import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeckRepository;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
-import es.us.dp1.L5_5_26_27.cluedo.player.PlayerRepository;
 import es.us.dp1.L5_5_26_27.cluedo.weapon.WeaponType;
 
 @Service
@@ -36,31 +32,12 @@ public class CardService {
 	public CardService(
 			GameCardRepository gameCardRepository,
 			GameDeckRepository gameDeckRepository,
-			BonusCardRepository bonusCardRepository,
-			BonusDeckRepository bonusDeckRepository,
-			BonusCardRevealRepository bonusCardRevealRepository,
-			SolutionRepository solutionRepository,
-			PlayerRepository playerRepository,
 			GameCardDealer cardDealer,
 			BonusCardService bonusCardService) {
 		this.gameCardRepository = gameCardRepository;
 		this.gameDeckRepository = gameDeckRepository;
-		this.cardDealer = cardDealer != null ? cardDealer
-				: new GameCardDealer(gameDeckRepository, solutionRepository, gameCardRepository, playerRepository);
-		this.bonusCardService = bonusCardService != null ? bonusCardService
-				: new BonusCardService(bonusCardRepository, bonusDeckRepository, bonusCardRevealRepository, gameCardRepository);
-	}
-
-	public CardService(
-			GameCardRepository gameCardRepository,
-			GameDeckRepository gameDeckRepository,
-			BonusCardRepository bonusCardRepository,
-			BonusDeckRepository bonusDeckRepository,
-			BonusCardRevealRepository bonusCardRevealRepository,
-			SolutionRepository solutionRepository,
-			PlayerRepository playerRepository) {
-		this(gameCardRepository, gameDeckRepository, bonusCardRepository, bonusDeckRepository,
-				bonusCardRevealRepository, solutionRepository, playerRepository, null, null);
+		this.cardDealer = cardDealer;
+		this.bonusCardService = bonusCardService;
 	}
 
 	@Transactional
@@ -145,7 +122,8 @@ public class CardService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<GameCard> getMatchingCardsForPlayer(Player player, CharacterType character, WeaponType weapon, RoomType room) {
+	public List<GameCard> getMatchingCardsForPlayer(Player player, CharacterType character, WeaponType weapon,
+			RoomType room) {
 		return getHandForPlayer(player).stream()
 				.filter(card -> matchesSuggestion(card, character, weapon, room))
 				.toList();
