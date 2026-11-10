@@ -30,6 +30,7 @@ import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardEffect;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeckRepository;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.NotYourTurnException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.SuggestionAlreadyMadeException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
@@ -195,7 +196,8 @@ class SuggestionServiceTests {
 		asUser(activePlayer.getUser().getUsername());
 		SuggestionRequest request = new SuggestionRequest(CharacterType.RUBIO, WeaponType.PISTOLA, RoomType.CENTER);
 
-		assertThrows(SuggestionAlreadyMadeException.class, () -> suggestionService.suggest(code, request));
+		GameRuleException ex = assertThrows(GameRuleException.class, () -> suggestionService.suggest(code, request));
+		assertEquals("Solo puedes formular una sugerencia desde una habitación", ex.getMessage());
 	}
 
 	@Test

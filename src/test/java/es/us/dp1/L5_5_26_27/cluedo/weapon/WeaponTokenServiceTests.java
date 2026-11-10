@@ -23,6 +23,7 @@ import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardService;
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 
 @ExtendWith(MockitoExtension.class)
@@ -103,7 +104,7 @@ class WeaponTokenServiceTests {
 		when(boardService.findBox(any(Board.class), org.mockito.ArgumentMatchers.anyInt(),
 				org.mockito.ArgumentMatchers.anyInt())).thenReturn(new Box());
 		when(weaponTokenRepository.findByGameAndWeapon(game, WeaponType.values()[0])).thenReturn(Optional.empty());
-		assertThrows(IllegalArgumentException.class,
+		assertThrows(ResourceNotFoundException.class,
 				() -> weaponTokenService.teleportWeaponToRoom(game, WeaponType.values()[0], RoomType.KITCHEN));
 	}
 }

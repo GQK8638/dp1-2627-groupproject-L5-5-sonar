@@ -18,7 +18,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -29,6 +28,7 @@ import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRevealRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeck;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeckRepository;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardService;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
@@ -59,7 +59,6 @@ class CardServiceTests {
 	@Mock
 	private PlayerRepository playerRepository;
 
-	@InjectMocks
 	private CardService cardService;
 
 	private Game game;
@@ -72,6 +71,12 @@ class CardServiceTests {
 				.thenAnswer(invocation -> invocation.getArgument(0));
 		lenient().when(bonusDeckRepository.save(any(BonusDeck.class)))
 				.thenAnswer(invocation -> invocation.getArgument(0));
+
+		GameCardDealer dealer = new GameCardDealer(gameDeckRepository, solutionRepository,
+				gameCardRepository, playerRepository);
+		BonusCardService bonusSvc = new BonusCardService(bonusCardRepository, bonusDeckRepository,
+				bonusCardRevealRepository, gameCardRepository);
+		cardService = new CardService(gameCardRepository, gameDeckRepository, dealer, bonusSvc);
 	}
 
 	private List<Player> players(int count) {

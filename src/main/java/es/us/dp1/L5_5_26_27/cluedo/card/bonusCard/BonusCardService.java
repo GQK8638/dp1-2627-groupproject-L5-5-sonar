@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,7 @@ public class BonusCardService {
 	private final GameCardRepository gameCardRepository;
 	private final Random random;
 
+	@Autowired
 	public BonusCardService(
 			BonusCardRepository bonusCardRepository,
 			BonusDeckRepository bonusDeckRepository,

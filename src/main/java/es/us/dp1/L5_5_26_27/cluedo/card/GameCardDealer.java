@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
@@ -27,6 +28,7 @@ public class GameCardDealer {
 	private final PlayerRepository playerRepository;
 	private final Random random;
 
+	@Autowired
 	public GameCardDealer(
 			GameDeckRepository gameDeckRepository,
 			SolutionRepository solutionRepository,
