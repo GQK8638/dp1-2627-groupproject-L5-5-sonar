@@ -12,6 +12,8 @@ package "Capa de presentacion\nControladores" as Controllers {
   class TurnRestController <<controller>>
   class AccusationRestController <<controller>>
   class SuggestionRestController <<controller>>
+  class NotebookRestController <<controller>>
+  class BonusCardRevealRestController <<controller>>
   class BoardController <<controller>>
   class DevelopersController <<controller>>
   class ExceptionHandlerController <<controller advice>>
@@ -28,6 +30,8 @@ package "Capa de logica de negocio\nServicios" as Services {
   class SuggestionService <<service>>
   class BoardService <<service>>
   class CardService <<service>>
+  class BonusCardService <<service>>
+  class BonusCardRevealService <<service>>
   class NotebookService <<service>>
   class WeaponTokenService <<service>>
 }
@@ -42,6 +46,7 @@ package "Capa de persistencia\nRepositorios" as Repositories {
   class GameCardRepository <<repository>>
   class GameDeckRepository <<repository>>
   class BonusCardRepository <<repository>>
+  class BonusCardRevealRepository <<repository>>
   class BonusDeckRepository <<repository>>
   class SolutionRepository <<repository>>
   class NotebookMarkRepository <<repository>>
@@ -58,8 +63,8 @@ TurnRestController --> TurnService
 AccusationRestController --> AccusationService
 SuggestionRestController --> SuggestionService
 BoardController --> BoardService
-BoardController --> GameRepository
-BoardController --> UserService
+NotebookRestController --> NotebookService
+BonusCardRevealRestController --> BonusCardRevealService
 
 AuthService --> UserService
 AuthService --> AuthoritiesService
@@ -105,6 +110,9 @@ SuggestionService --> TurnService
 
 BoardService --> BoardRepository
 BoardService --> PlayerRepository
+BoardService --> GameRepository
+BoardService --> UserService
+BoardService --> TurnRepository
 
 CardService --> GameCardRepository
 CardService --> GameDeckRepository
@@ -113,7 +121,20 @@ CardService --> BonusDeckRepository
 CardService --> SolutionRepository
 CardService --> PlayerRepository
 
+BonusCardService --> BonusCardRepository
+BonusCardService --> BonusDeckRepository
+BonusCardService --> BonusCardRevealRepository
+BonusCardService --> GameCardRepository
+
+BonusCardRevealService --> GameRepository
+BonusCardRevealService --> PlayerRepository
+BonusCardRevealService --> UserService
+BonusCardRevealService --> CardService
+
 NotebookService --> NotebookMarkRepository
+NotebookService --> GameRepository
+NotebookService --> PlayerRepository
+NotebookService --> UserService
 WeaponTokenService --> WeaponTokenRepository
 WeaponTokenService --> BoardService
 @enduml
