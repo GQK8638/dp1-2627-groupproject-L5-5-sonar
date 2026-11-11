@@ -204,39 +204,98 @@ Como Jugador, quiero que al empezar la partida el sistema guarde en el sobre una
 En el momento en que el anfitrión pulsa el botón de "Iniciar Partida" desde el Lobby, el backend ejecuta de forma automática y aislada el algoritmo de preparación del juego. El servidor selecciona aleatoriamente una carta de cada categoría (Sospechoso, Arma y Habitación) y las asocia a una estructura de datos de acceso restringido que representa el "Sobre Confidencial", garantizando que ningún cliente del frontend pueda interceptar la solución de la partida. A continuación, el sistema agrupa y baraja virtualmente todas las cartas de pista sobrantes, asignándolas de manera equitativa a las entidades de cada participante. Si la sesión está configurada para 2 jugadores, el servidor aplicará la variante específica de la edición 2012 (RN-04), separando previamente 4 cartas neutrales que quedarán vinculadas a una zona pública del tablero. Una vez finalizado el reparto en la base de datos, el backend notifica a todos los clientes vía WebSockets para forzar la transición a la vista del tablero, donde el componente de React cargará instantáneamente las cartas asignadas en el panel privado de cada usuario.
 
 
-### HU-019: Consultar una carta neutral en una partida de dos jugadores
+### HU-019: Consultar una carta neutral en una partida de dos jugadores ([ISSUE#87](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/87))
+
+
 Como jugador en una partida de dos, quiero consultar en secreto una carta neutral cuando mi rival no puede refutar, para seguir obteniendo pistas.
 
+![Mockup](images/imagen_HU19.jpeg)
+
+En las partidas de dos jugadores, el sistema aplica la variante especial de las reglas del Cluedo de 2012 (RN-04), dejando cuatro cartas neutrales boca abajo en el tablero durante la preparación de la partida. Cuando un jugador formula una sugerencia y el otro participante no dispone de ninguna carta para refutarla, la aplicación le permitirá consultar una de estas cartas neutrales. Para ello, se mostrará una interfaz en la que podrá seleccionar una de las cartas disponibles y visualizar su contenido de forma privada. El otro jugador no podrá conocer qué carta se ha consultado, manteniendo así el secreto de la información. Una vez consultada, la carta quedará marcada como utilizada para evitar que vuelva a ser revelada por el mismo procedimiento.
+
 ### HU-020: Formular la acusación final en la casilla central. ([ISSUE#88](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/88))
+
 Como Jugador quiero seleccionar el trío definitivo de culpable, arma y lugar para poder intentar ganar la partida definitivamente.
-### HU-021: Detección del fin de partida y anuncio del ganador. 
+
+![Mockup](images/imagen_HU20.jpeg)
+
+Cuando el jugador considere que ha reunido suficientes pistas, podrá dirigirse a la casilla central del tablero para formular su acusación final. La aplicación mostrará una ventana en la que deberá seleccionar un sospechoso, un arma y una habitación entre las opciones disponibles. Antes de enviar la acusación, el sistema solicitará una confirmación para evitar que se realice por error. Una vez confirmada, el frontend enviará la combinación elegida al backend, que la comparará con las tres cartas guardadas en el sobre confidencial. Si la combinación es correcta, se iniciará el proceso de finalización de la partida y el jugador será declarado ganador. En caso contrario, el sistema lo eliminará de la posibilidad de seguir realizando movimientos y sugerencias, aunque conservará sus cartas para poder continuar refutando las teorías de los demás participantes.
+
+### HU-021: Detección del fin de partida y anuncio del ganador. ([ISSUE#186](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/186))
+
 Como Jugador quiero que el sistema detenga el juego al validarse una acusación para poder ver el anuncio oficial del ganador.
-### HU-022: Visualizar el listado de partidas en curso.
+
+![Mockup](images/imagen_HU21.jpeg)
+
+Cuando un jugador realice una acusación final y el servidor compruebe que coincide con las cartas del sobre confidencial, la partida finalizará automáticamente. El backend actualizará el estado de la sesión, registrando que ha terminado y guardando al jugador que ha conseguido resolver el misterio como ganador. A continuación, se notificará a todos los participantes para que sus pantallas se actualicen y dejen de permitir acciones propias de una partida en curso, como lanzar los dados, mover las fichas o formular sugerencias. La interfaz mostrará una pantalla de final de partida en la que aparecerá el nombre y el personaje del ganador, junto con un mensaje anunciando la resolución del misterio. De esta manera, todos los jugadores podrán conocer el resultado sin necesidad de actualizar manualmente la página.
+
+### HU-022: Visualizar el listado de partidas en curso. ([ISSUE#187](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/187))
+
 Como Administrador quiero ver un listado global de las partidas activas para poder supervisar qué salas se están jugando y sus participantes.
-### HU-023: Visualizar el listado de partidas jugadas por el usuario actual 
+
+![Mockup](images/imagen_HU22.jpeg)
+
+Al acceder al apartado de administración, el usuario con rol de Administrador dispondrá de una sección en la que podrá consultar todas las partidas que se encuentren actualmente en curso. La aplicación mostrará un listado con la información principal de cada sesión, incluyendo el nombre de la sala, el número de participantes, el límite de jugadores y los usuarios que están participando. El sistema obtendrá estos datos del backend y los presentará de forma organizada para facilitar su consulta. Además, el listado permitirá identificar rápidamente qué partidas continúan activas y cuáles han dejado de estar disponibles al finalizar. El acceso a esta funcionalidad estará restringido a los administradores, evitando que los jugadores normales puedan consultar el listado global de sesiones desde este apartado.
+
+### HU-023: Visualizar el listado de partidas jugadas por el usuario actual ([ISSUE#188](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/188))
 Como Jugador quiero acceder a mi historial para poder revisar las partidas que he creado y jugado anteriormente.
+
+Desde el menú principal, el jugador podrá acceder a un apartado de historial en el que aparecerán las partidas en las que haya participado con su cuenta. La aplicación solicitará al backend las sesiones asociadas al usuario autenticado y mostrará un listado con información relevante, como el nombre de la sala, la fecha de la partida, los participantes y el resultado obtenido. De esta manera, el usuario podrá consultar tanto las partidas que ha ganado como aquellas en las que no ha conseguido resolver el misterio. El sistema garantizará que cada jugador solo pueda acceder a su propio historial, evitando que pueda consultar los registros privados de otros usuarios. Si todavía no ha participado en ninguna partida, se mostrará un mensaje indicando que no existen partidas anteriores.
+
 ### Módulo 2 - Gestión de Usuarios y Administración
-### HU-024: Registro de un nuevo usuario en el sistema (Sign-up) 
+### HU-024: Registro de un nuevo usuario en el sistema (Sign-up) ([ISSUE#189](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/189))
 Como Jugador quiero rellenar un formulario con mis datos para poder crear una cuenta nueva y acceder a la plataforma.
-### HU-025: Inicio de sesión en la aplicación web (Login) 
+
+Desde la pantalla inicial, cualquier visitante podrá acceder a la opción de registro para crear una cuenta en la aplicación. Al seleccionarla, se mostrará un formulario en el que deberá introducir los datos necesarios para darse de alta, como el nombre de usuario, el correo electrónico y una contraseña, además de su confirmación. Cuando pulse el botón de registro, el frontend enviará la información al backend para comprobar que los campos obligatorios estén completos, que los datos tengan un formato válido y que el nombre de usuario y el correo electrónico no estén registrados previamente. Si alguna de estas comprobaciones falla, la aplicación mostrará un mensaje indicando el error para que el usuario pueda corregirlo. Si la validación es satisfactoria, el sistema almacenará la nueva cuenta en la base de datos y confirmará que el registro se ha realizado correctamente. Finalmente, el usuario podrá dirigirse a la pantalla de inicio de sesión para acceder a la plataforma con sus nuevas credenciales.
+
+### HU-025: Inicio de sesión en la aplicación web (Login) ([ISSUE#190](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/190))
 Como Jugador quiero introducir mis credenciales para poder autenticarse y entrar al sistema de juego.
-### HU-026: Cierre de sesión seguro (Logout) 
+
+Cuando un usuario acceda a la opción de iniciar sesión desde la pantalla principal, la aplicación mostrará un formulario en el que podrá introducir su nombre de usuario o correo electrónico y su contraseña. Al pulsar el botón de acceso, el frontend enviará las credenciales al backend, que comprobará si corresponden con una cuenta registrada y verificará que sean correctas. Si los datos introducidos no son válidos, el sistema mostrará un mensaje de error y permitirá volver a intentarlo sin abandonar el formulario. Si la autenticación se completa correctamente, el backend establecerá la sesión del usuario y la aplicación lo redirigirá al menú principal. A partir de ese momento, el jugador podrá acceder a las funcionalidades disponibles para su cuenta, como crear partidas, unirse a salas existentes, consultar su perfil o revisar su historial de partidas.
+
+### HU-026: Cierre de sesión seguro (Logout) ([ISSUE#191](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/191))
 Como Jugador quiero pulsar un botón de salida para poder cerrar mi sesión de forma segura.
-### HU-027: Visualización y edición del perfil personal del jugador 
+
+Una vez que el usuario haya iniciado sesión, la aplicación mostrará una opción para cerrar su sesión, normalmente accesible desde el menú principal o desde su perfil personal. Al pulsar el botón de «Cerrar sesión», el frontend enviará una petición al backend para finalizar la sesión activa del usuario. El servidor invalidará la autenticación correspondiente, evitando que otras personas puedan seguir accediendo a la cuenta utilizando la sesión anterior. Una vez completado el proceso, la aplicación eliminará la información de autenticación almacenada en el cliente y redirigirá automáticamente al usuario a la pantalla inicial. Desde ese momento, para volver a utilizar las funcionalidades privadas de la plataforma, será necesario introducir de nuevo las credenciales de acceso.
+
+### HU-027: Visualización y edición del perfil personal del jugador ([ISSUE#192](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/192))
+
 Como Jugador quiero acceder a mis ajustes para poder modificar mi información personal y avatar.
-### HU-028: Visualización del listado global de usuarios registrados 
+
+Desde el menú principal, el usuario podrá acceder a su perfil personal para consultar la información asociada a su cuenta. En esta pantalla aparecerán sus datos principales, como el nombre de usuario, el correo electrónico y el avatar que utiliza dentro de la plataforma. Además, dispondrá de una opción para editar su información y seleccionar una nueva imagen de perfil. Cuando realice alguna modificación y pulse el botón de guardar, el frontend enviará los cambios al backend, que comprobará que los nuevos datos sean válidos y que no entren en conflicto con los de otros usuarios registrados. Si la validación es correcta, se actualizará la información en la base de datos y los cambios aparecerán reflejados en la interfaz. En caso de producirse algún error, se mostrará un mensaje indicando el problema y se conservarán los datos anteriores.
+
+### HU-028: Visualización del listado global de usuarios registrados ([ISSUE#193](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/193))
+
 Como Jugador quiero ver un listado paginado para poder buscar y conocer a otros miembros registrados.
-### HU-029: Crear perfiles de usuario (Create) 
+
+Desde la aplicación, los jugadores podrán acceder a una sección en la que se mostrará un listado de los usuarios registrados en la plataforma. La interfaz presentará la información pública de cada perfil, como su nombre de usuario y avatar, permitiendo identificar a los distintos miembros de la comunidad. Para facilitar la consulta, el listado estará organizado en páginas, evitando tener que cargar todos los usuarios simultáneamente. Además, se incluirá una opción de búsqueda que permitirá localizar a otros jugadores introduciendo su nombre de usuario. El frontend solicitará al backend los resultados correspondientes y actualizará el listado según los criterios introducidos. De esta manera, los usuarios podrán encontrar fácilmente a otros miembros de la plataforma y acceder a la información pública de sus perfiles.
+
+### HU-029: Crear perfiles de usuario (Create) ([ISSUE#194](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/194)) 
 Como Administrador, quiero poder dar de alta nuevos perfiles de usuario en el sistema, para poder registrar manualmente a los usuarios cuando sea necesario.
-### HU-030: Consultar perfiles de usuario (Read) 
+
+Dentro del apartado de administración, el usuario con permisos de Administrador dispondrá de una opción para crear nuevas cuentas de usuario manualmente. Al acceder a ella, se mostrará un formulario con los campos necesarios para registrar un nuevo perfil, como el nombre de usuario, el correo electrónico y las credenciales correspondientes, además de los datos adicionales que permita gestionar el sistema. Cuando el administrador complete el formulario y pulse el botón de creación, el frontend enviará la información al backend para realizar las comprobaciones necesarias. El servidor verificará que los campos obligatorios estén cumplimentados y que no exista previamente otra cuenta con el mismo nombre de usuario o correo electrónico. Si todos los datos son correctos, se almacenará el nuevo perfil en la base de datos y se mostrará una notificación confirmando que el usuario se ha creado correctamente. En caso contrario, se informará al administrador de los errores detectados para que pueda corregirlos.
+
+### HU-030: Consultar perfiles de usuario (Read) ([ISSUE#195](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/195))
 Como Administrador, quiero poder ver el listado completo y acceder a los detalles de cualquier usuario de la base de datos, para poder revisar su información e identificar posibles perfiles problemáticos.
-### HU-031: Actualizar perfiles de usuario (Update) 
+
+Al acceder a la gestión de usuarios, el administrador dispondrá de un listado general con los perfiles registrados en la plataforma. La interfaz mostrará los datos principales de cada cuenta, como el nombre de usuario, el correo electrónico y su estado dentro del sistema. Para facilitar la consulta, se podrán utilizar las opciones de búsqueda y navegación disponibles en el listado. Cuando el administrador seleccione un usuario concreto, la aplicación mostrará una pantalla de detalle con toda la información del perfil que pueda consultar desde este apartado. El frontend solicitará estos datos al backend, que comprobará que el usuario autenticado dispone de permisos de administración antes de facilitar la información. De esta manera, se centraliza la consulta de las cuentas registradas y se permite al administrador supervisar los perfiles de la plataforma desde un único lugar.
+
+### HU-031: Actualizar perfiles de usuario (Update) ([ISSUE#196](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/196))
 Como Administrador, quiero poder editar y modificar la información de los perfiles de usuario existentes, para poder corregir datos erróneos, gestionar permisos o cambiar su estado (ej. suspender o bloquear temporalmente a un usuario problemático).
-### HU-032: Eliminar perfiles de usuario (Delete) 
+
+Desde el apartado de gestión de usuarios, el administrador podrá seleccionar cualquier perfil registrado y acceder a una opción para modificar sus datos. La aplicación mostrará un formulario con la información actual del usuario, permitiendo editar los campos que estén habilitados para su modificación, como el nombre de usuario, el correo electrónico, los permisos o el estado de la cuenta. Una vez realizados los cambios, el administrador deberá pulsar el botón de guardar para que el frontend envíe la información actualizada al backend. El servidor comprobará que los nuevos datos sean válidos y que el usuario que realiza la operación tenga los permisos necesarios. Si las comprobaciones se superan correctamente, se actualizará el perfil en la base de datos y se notificará al administrador de que los cambios se han guardado. Si se produce algún error, se mostrará el motivo y se mantendrá la información anterior del usuario.
+
+### HU-032: Eliminar perfiles de usuario (Delete) ([ISSUE#197](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/197))
 Como Administrador, quiero poder borrar perfiles de la base de datos de usuarios, para eliminar de forma definitiva del sistema a los usuarios que sean problemáticos o incumplan las normativas.
+
+Dentro del apartado de administración, el usuario con rol de Administrador podrá seleccionar un perfil y utilizar la opción de eliminar cuenta. Para evitar que se produzcan borrados accidentales, al pulsar esta opción se mostrará una ventana de confirmación con la información básica del usuario que se desea eliminar. Si el administrador confirma la operación, el frontend enviará una petición al backend para ejecutar el borrado. El servidor comprobará que la operación esté autorizada y gestionará las posibles relaciones del usuario con otros elementos de la aplicación, evitando que se generen referencias inconsistentes en la base de datos. Una vez completada la operación, el perfil dejará de aparecer en el listado de usuarios y la interfaz mostrará una notificación indicando que la eliminación se ha realizado correctamente. Si se produce algún problema durante el proceso, se informará al administrador y no se mostrará el borrado como completado.
+
 ### Módulo 3 - Social
-### HU-033: Enviar una invitación de amistad a otro usuario 
+### HU-033: Enviar una invitación de amistad a otro usuario ([ISSUE#198](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/198))
 Como Jugador quiero buscar a un usuario y pulsar "Añadir amigo" para poder conectarme con él.
+
+Desde el apartado social de la aplicación, el jugador podrá buscar a otros usuarios registrados para enviarles una invitación de amistad. Para ello, dispondrá de un buscador en el que podrá introducir el nombre de usuario de la persona a la que desea encontrar. Una vez localice el perfil correspondiente, la aplicación mostrará su información pública y un botón de «Añadir amigo» para enviar la solicitud. Al pulsarlo, el frontend enviará una petición al backend, que comprobará que el destinatario existe, que no se trata del propio usuario y que no existe ya una relación de amistad o una invitación pendiente entre ambos. Si todas las comprobaciones son correctas, el sistema registrará la invitación y notificará que ha sido enviada correctamente. El usuario que la recibe podrá consultar la solicitud desde su apartado de invitaciones, mientras que el emisor podrá identificar que su petición se encuentra pendiente de respuesta.
+
 ### HU-034: Gestión del listado de amistades 
 Como Jugador, quiero un panel social para poder aceptar, rechazar o eliminar a personas de mi lista de amigos.
 ### HU-035: Notificación de amigos en línea en el inicio 
