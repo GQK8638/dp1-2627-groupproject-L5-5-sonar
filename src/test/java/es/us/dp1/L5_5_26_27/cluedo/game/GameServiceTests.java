@@ -8,6 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EmptySource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -83,6 +88,58 @@ class GameServiceTests {
     void shouldNotCreateGameWithShortName() {
         assertThrows(InvalidGameNameException.class,
                 () -> gameService.createGame("AB", 4, CharacterType.RUBIO));
+    }
+
+    @ParameterizedTest(name = "accepts the name length {0} and player limit {1}")
+    @CsvSource({ "3,2", "40,6" })
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void shouldAcceptGameCreationAtInclusiveBoundaries(int nameLength, int maxPlayers) {
+        String name = "G".repeat(nameLength);
+
+        Game game = gameService.createGame(name, maxPlayers, CharacterType.RUBIO);
+
+        assertEquals(name, game.getName());
+        assertEquals(maxPlayers, game.getMaxPlayers());
+    }
+
+    @ParameterizedTest(name = "rejects player limit {0}")
+    @ValueSource(ints = { 1, 7 })
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void shouldRejectPlayerCountsOutsideInclusiveBoundaries(int maxPlayers) {
+        assertThrows(InvalidPlayerCountException.class,
+                () -> gameService.createGame("PartidaLimite", maxPlayers, CharacterType.RUBIO));
+    }
+
+    @ParameterizedTest(name = "rejects a game name with length {0}")
+    @ValueSource(ints = { 0, 2, 41 })
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void shouldRejectGameNamesOutsideInclusiveBoundaries(int nameLength) {
+        String name = "G".repeat(nameLength);
+
+        assertThrows(InvalidGameNameException.class,
+                () -> gameService.createGame(name, 4, CharacterType.RUBIO));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @EmptySource
+    @ValueSource(strings = { "  " })
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void shouldRejectMissingOrBlankGameNames(String name) {
+        assertThrows(InvalidGameNameException.class,
+                () -> gameService.createGame(name, 4, CharacterType.RUBIO));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void shouldRejectMissingPlayerLimit() {
+        assertThrows(InvalidPlayerCountException.class,
+                () -> gameService.createGame("PartidaLimite", null, CharacterType.RUBIO));
     }
 
     @Test
