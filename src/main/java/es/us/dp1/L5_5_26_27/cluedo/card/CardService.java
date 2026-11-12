@@ -117,6 +117,16 @@ public class CardService {
 	}
 
 	@Transactional(readOnly = true)
+	public List<GameCard> getHiddenCards(Game game) {
+		if (game.getPlayers().size() != TWO_PLAYERS_COUNT) {
+			return List.of();
+		}
+	GameDeck deck = gameDeckRepository.findByGame(game)
+				.orElseThrow(() -> new ResourceNotFoundException("Mazo", "partida", game.getCode()));
+		return gameCardRepository.findByDeckAndOwnerIsNullAndHiddenTrue(deck);
+	}
+
+	@Transactional(readOnly = true)
 	public Optional<GameCard> findCard(Integer cardId) {
 		return gameCardRepository.findById(cardId);
 	}
