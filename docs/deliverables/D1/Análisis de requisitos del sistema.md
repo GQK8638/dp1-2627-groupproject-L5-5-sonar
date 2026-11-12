@@ -240,16 +240,22 @@ Al acceder al apartado de administración, el usuario con rol de Administrador d
 ### HU-023: Visualizar el listado de partidas jugadas por el usuario actual ([ISSUE#188](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/188))
 Como Jugador quiero acceder a mi historial para poder revisar las partidas que he creado y jugado anteriormente.
 
+![Mockup](images/imagen_HU23.jpeg)
+
 Desde el menú principal, el jugador podrá acceder a un apartado de historial en el que aparecerán las partidas en las que haya participado con su cuenta. La aplicación solicitará al backend las sesiones asociadas al usuario autenticado y mostrará un listado con información relevante, como el nombre de la sala, la fecha de la partida, los participantes y el resultado obtenido. De esta manera, el usuario podrá consultar tanto las partidas que ha ganado como aquellas en las que no ha conseguido resolver el misterio. El sistema garantizará que cada jugador solo pueda acceder a su propio historial, evitando que pueda consultar los registros privados de otros usuarios. Si todavía no ha participado en ninguna partida, se mostrará un mensaje indicando que no existen partidas anteriores.
 
 ### Módulo 2 - Gestión de Usuarios y Administración
 ### HU-024: Registro de un nuevo usuario en el sistema (Sign-up) ([ISSUE#189](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/189))
 Como Jugador quiero rellenar un formulario con mis datos para poder crear una cuenta nueva y acceder a la plataforma.
 
+![Mockup](images/imagen_HU24.jpeg)
+
 Desde la pantalla inicial, cualquier visitante podrá acceder a la opción de registro para crear una cuenta en la aplicación. Al seleccionarla, se mostrará un formulario en el que deberá introducir los datos necesarios para darse de alta, como el nombre de usuario, el correo electrónico y una contraseña, además de su confirmación. Cuando pulse el botón de registro, el frontend enviará la información al backend para comprobar que los campos obligatorios estén completos, que los datos tengan un formato válido y que el nombre de usuario y el correo electrónico no estén registrados previamente. Si alguna de estas comprobaciones falla, la aplicación mostrará un mensaje indicando el error para que el usuario pueda corregirlo. Si la validación es satisfactoria, el sistema almacenará la nueva cuenta en la base de datos y confirmará que el registro se ha realizado correctamente. Finalmente, el usuario podrá dirigirse a la pantalla de inicio de sesión para acceder a la plataforma con sus nuevas credenciales.
 
 ### HU-025: Inicio de sesión en la aplicación web (Login) ([ISSUE#190](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/190))
 Como Jugador quiero introducir mis credenciales para poder autenticarse y entrar al sistema de juego.
+
+![Mockup](images/imagen_HU24.jpeg)
 
 Cuando un usuario acceda a la opción de iniciar sesión desde la pantalla principal, la aplicación mostrará un formulario en el que podrá introducir su nombre de usuario o correo electrónico y su contraseña. Al pulsar el botón de acceso, el frontend enviará las credenciales al backend, que comprobará si corresponden con una cuenta registrada y verificará que sean correctas. Si los datos introducidos no son válidos, el sistema mostrará un mensaje de error y permitirá volver a intentarlo sin abandonar el formulario. Si la autenticación se completa correctamente, el backend establecerá la sesión del usuario y la aplicación lo redirigirá al menú principal. A partir de ese momento, el jugador podrá acceder a las funcionalidades disponibles para su cuenta, como crear partidas, unirse a salas existentes, consultar su perfil o revisar su historial de partidas.
 
