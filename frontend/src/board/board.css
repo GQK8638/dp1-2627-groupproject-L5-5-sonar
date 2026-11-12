@@ -855,6 +855,142 @@
     color: #ffffff;
 }
 
+/* -------------------------------------------------------------
+   HU-013: DOCK DE CARTAS EN MANO (Estilo Mockup en Tablero)
+------------------------------------------------------------- */
+.board-hand-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 40;
+    pointer-events: auto;
+}
+
+.board-hand-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--cluedo-gold);
+    margin-bottom: 2px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    opacity: 0.9;
+}
+
+.board-hand-cards {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 2px;
+    perspective: 800px;
+}
+
+.board-hand-card {
+    position: relative;
+    width: clamp(62px, 5.8vw, 86px);
+    height: clamp(90px, 8.4vw, 126px);
+    margin: 0 -8px;
+    border-radius: 7px;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85), 0 0 1px rgba(255, 255, 255, 0.35);
+    border: 1.5px solid rgba(212, 175, 55, 0.4);
+    background: #12161f;
+    transform: rotate(var(--card-angle, 0deg)) translateY(var(--card-y, 0px));
+    transform-origin: bottom center;
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.3, 1),
+                box-shadow 0.28s ease,
+                border-color 0.25s ease,
+                z-index 0.05s step-end;
+    will-change: transform;
+}
+
+.board-hand-card:hover {
+    transform: translateY(-30px) scale(1.3) rotate(0deg) !important;
+    z-index: 60 !important;
+    box-shadow: 0 20px 36px rgba(0, 0, 0, 0.95), 0 0 18px rgba(212, 175, 55, 0.8) !important;
+    border-color: var(--cluedo-gold) !important;
+    filter: brightness(1.1);
+}
+
+.board-hand-card-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    user-select: none;
+    pointer-events: none;
+    border-radius: 5px;
+}
+
+.board-hand-card-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
+    text-align: center;
+    background: linear-gradient(135deg, #1e2430 0%, #11151c 100%);
+    color: #fff;
+}
+
+.card-fallback-type {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--cluedo-gold);
+    margin-bottom: 0.25rem;
+}
+
+.card-fallback-name {
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.board-hand-card-bonus {
+    border-color: rgba(168, 85, 247, 0.65);
+}
+
+.board-hand-card-bonus:hover {
+    box-shadow: 0 20px 36px rgba(0, 0, 0, 0.95), 0 0 20px rgba(168, 85, 247, 0.85) !important;
+    border-color: #c084fc !important;
+}
+
+.board-hand-bonus-pill {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: rgba(147, 51, 234, 0.92);
+    color: #ffffff;
+    font-size: 0.55rem;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+}
+
+.board-hand-counter {
+    background: rgba(16, 20, 26, 0.9);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    border-radius: 8px;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.85rem;
+    color: var(--cluedo-gold);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    letter-spacing: 0.5px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.board-hand-counter strong {
+    color: #ffffff;
+}
+
 @media (max-width: 900px) {
     .board-main-layout {
         grid-template-columns: 1fr;

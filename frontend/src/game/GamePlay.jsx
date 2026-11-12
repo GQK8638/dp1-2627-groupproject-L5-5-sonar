@@ -591,6 +591,8 @@ export default function GamePlay() {
                         isRollingInitial={rolling}
                         secondsLeft={secondsLeft}
                         animatingPlayer={animatingPlayer}
+                        myHand={myHand}
+                        myBonusCards={myBonusCards}
                     />
                 </section>
 

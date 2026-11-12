@@ -2,7 +2,17 @@ import { useState, useMemo } from 'react';
 import './board.css';
 import { CELL_TEXTURES } from './boardTextures';
 import { getGroupNameByCellId, UNCLICKABLE_CELL_IDS } from './boardRooms';
-import { CHARACTER_CLASSES, CHARACTER_NAMES, CHARACTER_TOKENS_3D, WEAPON_IMAGES, WEAPON_NAMES } from '../game/gameConstants';
+import {
+    CHARACTER_CLASSES,
+    CHARACTER_NAMES,
+    CHARACTER_TOKENS_3D,
+    WEAPON_IMAGES,
+    WEAPON_NAMES,
+    getCardImage,
+    getCardDisplayName,
+    getCardTypeName,
+    getBonusCardInfo,
+} from '../game/gameConstants';
 
 const SLOT_POSITIONS = {
     1: ['one'],
@@ -34,6 +44,8 @@ export default function Board({
     isRollingInitial = false,
     secondsLeft = null,
     animatingPlayer = null,
+    myHand = [],
+    myBonusCards = [],
 }) {
     const [selectedCell, setSelectedCell] = useState(null);
     const [hoveredGroup, setHoveredGroup] = useState(null);
@@ -501,7 +513,7 @@ export default function Board({
             </div>
 
             <footer className="board-margin-bottom">
-                <div className="bottom-bar-center">
+                <div className="bottom-bar-left">
                     {selectedCell ? (
                         <div className="cell-info-badge" role="status">
                             Casilla seleccionada: <strong>ID #{selectedCell.id}</strong>
@@ -510,6 +522,101 @@ export default function Board({
                     ) : (
                         <div className="cell-info-badge" style={{ opacity: 0.7 }}>
                             Haz clic en cualquier casilla para ver su ID y coordenadas
+                        </div>
+                    )}
+                </div>
+
+                <div className="bottom-bar-center">
+                    {(myHand.length > 0 || myBonusCards.length > 0) && (
+                        <div className="board-hand-container" aria-label="Cartas en mi mano">
+                            <span className="board-hand-label">Mis Cartas</span>
+                            <div className="board-hand-cards">
+                                {myHand.map((card, idx) => {
+                                    const total = myHand.length + myBonusCards.length;
+                                    const mid = (total - 1) / 2;
+                                    const diff = idx - mid;
+                                    const angle = diff * 3.5;
+                                    const yOffset = Math.abs(diff) * 2.5;
+                                    const image = getCardImage(card);
+                                    const name = getCardDisplayName(card);
+                                    const typeName = getCardTypeName(card);
+
+                                    return (
+                                        <div
+                                            key={`board-card-${card.id || idx}`}
+                                            className="board-hand-card"
+                                            style={{
+                                                '--card-angle': `${angle}deg`,
+                                                '--card-y': `${yOffset}px`,
+                                                zIndex: idx + 1,
+                                            }}
+                                            title={`${name} (${typeName})`}
+                                            aria-label={`Carta: ${name}, ${typeName}`}
+                                        >
+                                            {image ? (
+                                                <img
+                                                    src={image}
+                                                    alt={name}
+                                                    className="board-hand-card-img"
+                                                    draggable={false}
+                                                />
+                                            ) : (
+                                                <div className="board-hand-card-fallback">
+                                                    <span className="card-fallback-type">{typeName}</span>
+                                                    <strong className="card-fallback-name">{name}</strong>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+
+                                {myBonusCards.map((card, idx) => {
+                                    const offsetIdx = myHand.length + idx;
+                                    const total = myHand.length + myBonusCards.length;
+                                    const mid = (total - 1) / 2;
+                                    const diff = offsetIdx - mid;
+                                    const angle = diff * 3.5;
+                                    const yOffset = Math.abs(diff) * 2.5;
+                                    const info = getBonusCardInfo(card);
+
+                                    return (
+                                        <div
+                                            key={`board-bonus-card-${card.id || idx}`}
+                                            className="board-hand-card board-hand-card-bonus"
+                                            style={{
+                                                '--card-angle': `${angle}deg`,
+                                                '--card-y': `${yOffset}px`,
+                                                zIndex: offsetIdx + 1,
+                                            }}
+                                            title={`Carta Bonus: ${info.name}`}
+                                            aria-label={`Carta Bonus: ${info.name}`}
+                                        >
+                                            {info.image ? (
+                                                <img
+                                                    src={info.image}
+                                                    alt={info.name}
+                                                    className="board-hand-card-img"
+                                                    draggable={false}
+                                                />
+                                            ) : (
+                                                <div className="board-hand-card-fallback bonus-fallback">
+                                                    <span className="card-fallback-type">BONUS</span>
+                                                    <strong className="card-fallback-name">{info.name}</strong>
+                                                </div>
+                                            )}
+                                            <span className="board-hand-bonus-pill">BONUS</span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                <div className="bottom-bar-right">
+                    {(myHand.length > 0 || myBonusCards.length > 0) && (
+                        <div className="board-hand-counter" title="Total de cartas en tu mano">
+                            🃏 <strong>{myHand.length + myBonusCards.length}</strong>
                         </div>
                     )}
                 </div>
