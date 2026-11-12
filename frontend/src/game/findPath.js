@@ -1,91 +1,157 @@
-import { UNCLICKABLE_CELL_IDS } from '../board/boardRooms';
+import { BOARD_WIDTH, BOARD_HEIGHT, UNCLICKABLE_CELL_IDS } from '../board/boardRooms';
 
+const ORTHOGONAL_DELTAS = [
+    [0, 1],
+    [0, -1],
+    [1, 0],
+    [-1, 0],
+];
+
+/**
+ * Finds a tile-by-tile contiguous path between startBox and targetBox.
+ * Guarantees every consecutive element in the returned path has Manhattan distance = 1.
+ *
+ * @param {Object} startBox - The origin box (current player position)
+ * @param {Object} targetBox - The destination box
+ * @param {Array<Object>} allBoxes - List of all board boxes with x, y, type, room
+ * @param {Set<number>} blockedBoxIds - Set of box IDs currently occupied by other players
+ * @returns {Array<Object>} Sequence of contiguous boxes from startBox to targetBox
+ */
 export default function findPath(startBox, targetBox, allBoxes, blockedBoxIds = new Set()) {
     if (!startBox || !targetBox) return [];
-    if (startBox.id === targetBox.id) return [startBox];
-
-    const boxByCoord = new Map();
-    allBoxes.forEach((b) => boxByCoord.set(`${b.x},${b.y}`, b));
-
-    const queue = [];
-    const parentMap = new Map();
-    const visited = new Set();
-
-    const startingRoom = startBox.room;
-    if (startingRoom) {
-        const doors = allBoxes.filter(
-            (b) => b.type === 'DOOR' && b.room === startingRoom && !blockedBoxIds.has(b.id)
-        );
-        for (const door of doors) {
-            const doorKey = `${door.x},${door.y}`;
-            visited.add(doorKey);
-            parentMap.set(doorKey, null);
-            queue.push(door);
-        }
-    } else {
-        const startKey = `${startBox.x},${startBox.y}`;
-        visited.add(startKey);
-        queue.push(startBox);
+    if (startBox.id === targetBox.id || (startBox.x === targetBox.x && startBox.y === targetBox.y)) {
+        return [startBox];
     }
 
-    const deltas = [
-        [0, 1],
-        [0, -1],
-        [1, 0],
-        [-1, 0],
-    ];
+    const boxById = new Map();
+    const boxByCoord = new Map();
+    for (const box of allBoxes) {
+        if (box.id != null) boxById.set(box.id, box);
+        if (box.x != null && box.y != null) boxByCoord.set(`${box.x},${box.y}`, box);
+    }
+
+    const sBox = (startBox.id != null ? boxById.get(startBox.id) : null)
+        || (startBox.x != null ? boxByCoord.get(`${startBox.x},${startBox.y}`) : null)
+        || startBox;
+    const tBox = (targetBox.id != null ? boxById.get(targetBox.id) : null)
+        || (targetBox.x != null ? boxByCoord.get(`${targetBox.x},${targetBox.y}`) : null)
+        || targetBox;
+
+    if (sBox.x == null || sBox.y == null || tBox.x == null || tBox.y == null) {
+        return [sBox, tBox];
+    }
+
+    const startKey = `${sBox.x},${sBox.y}`;
+    const targetKey = `${tBox.x},${tBox.y}`;
+    const startingRoom = sBox.room || null;
+
+    const queue = [{ box: sBox, hasLeftStartingRoom: false }];
+    const parentMap = new Map();
+    const visited = new Set([startKey]);
+
+    let reachedTargetKey = null;
 
     while (queue.length > 0) {
-        const current = queue.shift();
+        const { box: current, hasLeftStartingRoom } = queue.shift();
         const currentKey = `${current.x},${current.y}`;
 
-        if (current.id === targetBox.id || (targetBox.room && current.room === targetBox.room)) {
-            const path = [];
-            let currKey = currentKey;
-            while (currKey) {
-                const b = boxByCoord.get(currKey);
-                if (b) path.unshift(b);
-                currKey = parentMap.get(currKey);
-            }
-            if (!startingRoom && path[0]?.id !== startBox.id) {
-                path.unshift(startBox);
-            }
-            if (path[path.length - 1]?.id !== targetBox.id) {
-                path.push(targetBox);
-            }
-            return path;
+        if (currentKey === targetKey) {
+            reachedTargetKey = currentKey;
+            break;
         }
 
-        for (const [dx, dy] of deltas) {
+        for (const [dx, dy] of ORTHOGONAL_DELTAS) {
             const nx = current.x + dx;
             const ny = current.y + dy;
-            const neighbor = boxByCoord.get(`${nx},${ny}`);
-            if (!neighbor) continue;
+            if (nx < 0 || nx >= BOARD_WIDTH || ny < 0 || ny >= BOARD_HEIGHT) continue;
+
+            const seqId = ny * BOARD_WIDTH + nx + 1;
+            if (UNCLICKABLE_CELL_IDS.has(seqId)) continue;
 
             const nKey = `${nx},${ny}`;
             if (visited.has(nKey)) continue;
-            if (neighbor.type === 'OUT_OF_BOUNDS') continue;
-            if (blockedBoxIds.has(neighbor.id)) continue;
 
-            const seqId = ny * 21 + nx + 1;
-            if (UNCLICKABLE_CELL_IDS.has(seqId) || UNCLICKABLE_CELL_IDS.has(neighbor.id)) continue;
+            const neighbor = boxByCoord.get(nKey);
+            if (!neighbor || neighbor.type === 'OUT_OF_BOUNDS') continue;
 
-            if (startingRoom && neighbor.room === startingRoom) continue;
+            if (blockedBoxIds.has(neighbor.id) && nKey !== targetKey) continue;
 
-            if (neighbor.type === 'ROOM') {
-                if (current.type === 'DOOR' && current.room === neighbor.room) {
-                    visited.add(nKey);
-                    parentMap.set(nKey, currentKey);
-                    queue.push(neighbor);
+            const nextHasLeft = hasLeftStartingRoom || (Boolean(startingRoom) && current.room !== startingRoom);
+
+            let isMoveAllowed = false;
+
+            // 1. Moving within same room
+            if (current.room && neighbor.room && current.room === neighbor.room) {
+                if (!(nextHasLeft && neighbor.room === startingRoom)) {
+                    isMoveAllowed = true;
                 }
-                continue;
             }
+            // 2. Moving within corridors (hallways/bonus)
+            else if (!current.room && !neighbor.room) {
+                isMoveAllowed = true;
+            }
+            // 3. Hallway -> Room: neighbor MUST be DOOR
+            else if (!current.room && neighbor.room) {
+                if (neighbor.type === 'DOOR' && !(nextHasLeft && neighbor.room === startingRoom)) {
+                    isMoveAllowed = true;
+                }
+            }
+            // 4. Room -> Hallway: current MUST be DOOR
+            else if (current.room && !neighbor.room) {
+                if (current.type === 'DOOR') {
+                    isMoveAllowed = true;
+                }
+            }
+            // 5. Room A -> Room B: connecting doors
+            else if (current.room && neighbor.room && current.room !== neighbor.room) {
+                if (current.type === 'DOOR' && neighbor.type === 'DOOR') {
+                    isMoveAllowed = true;
+                }
+            }
+
+            if (!isMoveAllowed) continue;
 
             visited.add(nKey);
             parentMap.set(nKey, currentKey);
-            queue.push(neighbor);
+
+            if (nKey === targetKey) {
+                reachedTargetKey = nKey;
+                break;
+            }
+
+            queue.push({ box: neighbor, hasLeftStartingRoom: nextHasLeft });
         }
+
+        if (reachedTargetKey) break;
     }
 
-    return [startBox, targetBox];
+    if (reachedTargetKey) {
+        const path = [];
+        let currKey = reachedTargetKey;
+        while (currKey) {
+            const b = boxByCoord.get(currKey);
+            if (b) path.unshift(b);
+            currKey = parentMap.get(currKey);
+        }
+        return path;
+    }
+
+    // Fallback: Manhattan orthogonal step generator.
+    // Guarantees every step is adjacent so the token animation never teleports or breaks.
+    const fallbackPath = [sBox];
+    let cx = sBox.x;
+    let cy = sBox.y;
+
+    while (cx !== tBox.x || cy !== tBox.y) {
+        if (cx !== tBox.x) {
+            cx += Math.sign(tBox.x - cx);
+        } else if (cy !== tBox.y) {
+            cy += Math.sign(tBox.y - cy);
+        }
+        const coordKey = `${cx},${cy}`;
+        const b = boxByCoord.get(coordKey) || { id: `synth-${coordKey}`, x: cx, y: cy };
+        fallbackPath.push(b);
+    }
+
+    return fallbackPath;
 }

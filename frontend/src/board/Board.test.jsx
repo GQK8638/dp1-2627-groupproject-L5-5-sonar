@@ -344,6 +344,109 @@ describe('Board Component', () => {
         expect(screen.getByText('5')).toBeInTheDocument();
     });
 
+    test('renders dice action button for active player during normal turn when not rolled yet', () => {
+        const handleRollTurn = vi.fn();
+        render(
+            <Board
+                players={[
+                    {
+                        id: 1,
+                        character: 'AMAPOLA',
+                        user: { username: 'PlayerOne' },
+                        initialDiceResult: 5,
+                    },
+                    {
+                        id: 2,
+                        character: 'RUBIO',
+                        user: { username: 'PlayerTwo' },
+                        initialDiceResult: 4,
+                    },
+                ]}
+                activeTurn={{
+                    id: 10,
+                    player: { id: 1 },
+                    diceResult: null,
+                    diceOne: null,
+                    diceTwo: null,
+                    hasMoved: false,
+                }}
+                currentUsername="PlayerOne"
+                onRollTurn={handleRollTurn}
+            />
+        );
+
+        const rollButton = screen.getByRole('button', { name: /pulse para tirar los dados/i });
+        expect(rollButton).toBeInTheDocument();
+        fireEvent.click(rollButton);
+        expect(handleRollTurn).toHaveBeenCalledTimes(1);
+    });
+
+    test('renders waiting state for other players active turn when not rolled yet', () => {
+        render(
+            <Board
+                players={[
+                    {
+                        id: 1,
+                        character: 'AMAPOLA',
+                        user: { username: 'PlayerOne' },
+                        initialDiceResult: 5,
+                    },
+                    {
+                        id: 2,
+                        character: 'RUBIO',
+                        user: { username: 'PlayerTwo' },
+                        initialDiceResult: 4,
+                    },
+                ]}
+                activeTurn={{
+                    id: 10,
+                    player: { id: 2 },
+                    diceResult: null,
+                    diceOne: null,
+                    diceTwo: null,
+                    hasMoved: false,
+                }}
+                currentUsername="PlayerOne"
+            />
+        );
+
+        expect(screen.getByText(/esperando tirada\.\.\./i)).toBeInTheDocument();
+    });
+
+    test('renders dice result and total for active player during turn when rolled', () => {
+        render(
+            <Board
+                players={[
+                    {
+                        id: 1,
+                        character: 'AMAPOLA',
+                        user: { username: 'PlayerOne' },
+                        initialDiceResult: 5,
+                    },
+                    {
+                        id: 2,
+                        character: 'RUBIO',
+                        user: { username: 'PlayerTwo' },
+                        initialDiceResult: 4,
+                    },
+                ]}
+                activeTurn={{
+                    id: 10,
+                    player: { id: 1 },
+                    diceResult: 7,
+                    diceOne: 3,
+                    diceTwo: 4,
+                    hasMoved: false,
+                }}
+                currentUsername="PlayerOne"
+            />
+        );
+
+        expect(screen.getByText('Total: 7')).toBeInTheDocument();
+        expect(screen.getByText('3')).toBeInTheDocument();
+        expect(screen.getByText('4')).toBeInTheDocument();
+    });
+
     test('positions 4 players in the 4 corner slots of the board', () => {
         render(
             <Board
@@ -459,5 +562,7 @@ describe('Board Component', () => {
         expect(screen.getByLabelText('Carta: Dormitorio, Habitación')).toBeInTheDocument();
         expect(screen.getByLabelText('Carta: Pistola, Arma')).toBeInTheDocument();
         expect(document.querySelectorAll('.board-hand-card')).toHaveLength(3);
+        expect(document.querySelector('.board-hand-counter')).not.toBeInTheDocument();
+        expect(screen.queryByTitle(/total de cartas/i)).not.toBeInTheDocument();
     });
 });

@@ -42,6 +42,9 @@ export default function Board({
     onNotebookOpen,
     onInitialRoll,
     isRollingInitial = false,
+    onRollTurn,
+    isRollingTurn = false,
+    isMoving = false,
     secondsLeft = null,
     animatingPlayer = null,
     myHand = [],
@@ -178,6 +181,7 @@ export default function Board({
         const hasRolledInitial = player.initialDiceResult != null;
         const hasActiveTurn = Boolean(activeTurn?.player?.id);
         const isActiveTurn = activeTurn?.player?.id === player.id;
+        const hasRolledTurn = Boolean(activeTurn?.diceResult != null || activeTurn?.hasMoved);
         const isDimmed = hasActiveTurn && !isActiveTurn;
         const isTurnWarning = isActiveTurn && secondsLeft !== null && secondsLeft <= 10;
 
@@ -263,18 +267,48 @@ export default function Board({
                             </div>
                         )}
                     </div>
-                ) : (
-                    < div className="player-slot-turn-area">
-                        {renderDice(player)}
-                        {isActiveTurn && secondsLeft !== null && (
+                ) : isActiveTurn ? (
+                    <div className="player-slot-dice-area">
+                        {!hasRolledTurn ? (
+                            isMe ? (
+                                <button
+                                    type="button"
+                                    className="player-dice-action-btn"
+                                    onClick={onRollTurn}
+                                    disabled={isRollingTurn || isMoving}
+                                    title="Pulse para tirar los dados"
+                                >
+                                    <img src="/images/dice.svg" alt="Dados" className="player-dice-img" />
+                                    <span className="player-dice-action-text">
+                                        {isRollingTurn ? 'Lanzando...' : 'Pulse para tirar los dados'}
+                                    </span>
+                                </button>
+                            ) : (
+                                <div className="player-dice-waiting">
+                                    <img src="/images/dice.svg" alt="Dados" className="player-dice-img-small" />
+                                    <span className="player-dice-waiting-text">Esperando tirada...</span>
+                                </div>
+                            )
+                        ) : (
+                            <div className="player-dice-result-container">
+                                {renderDice(player)}
+                                {activeTurn?.diceResult != null && (
+                                    <span className="player-dice-total">Total: {activeTurn.diceResult}</span>
+                                )}
+                            </div>
+                        )}
+                        {secondsLeft !== null && (
                             <span className={`player-slot-timer ${secondsLeft <= 10 ? 'is-warning' : ''}`} title="Tiempo restante del turno">
                                 {secondsLeft}s
                             </span>
                         )}
                     </div>
-                )
-                }
-            </div >
+                ) : (
+                    <div className="player-slot-turn-area">
+                        {renderDice(player)}
+                    </div>
+                )}
+            </div>
         );
     };
 
@@ -613,13 +647,7 @@ export default function Board({
                     )}
                 </div>
 
-                <div className="bottom-bar-right">
-                    {(myHand.length > 0 || myBonusCards.length > 0) && (
-                        <div className="board-hand-counter" title="Total de cartas en tu mano">
-                            🃏 <strong>{myHand.length + myBonusCards.length}</strong>
-                        </div>
-                    )}
-                </div>
+                <div className="bottom-bar-right" />
             </footer>
         </div>
     );
