@@ -441,4 +441,23 @@ describe('Board Component', () => {
         expect(activePiece).toBeInTheDocument();
         expect(activePiece).toHaveClass('color-amapola');
     });
+
+    test('renders hand of cards at the bottom of the board as in HU-013 mockup', () => {
+        render(
+            <Board
+                myHand={[
+                    { id: 1, cardType: 'CHARACTER', character: 'MORA' },
+                    { id: 2, cardType: 'ROOM', room: 'BEDROOM' },
+                    { id: 3, cardType: 'WEAPON', weapon: 'PISTOLA' },
+                ]}
+            />
+        );
+
+        const handContainer = screen.getByLabelText('Cartas en mi mano');
+        expect(handContainer).toBeInTheDocument();
+        expect(screen.getByLabelText('Carta: Mora, Sospechoso')).toBeInTheDocument();
+        expect(screen.getByLabelText('Carta: Dormitorio, Habitación')).toBeInTheDocument();
+        expect(screen.getByLabelText('Carta: Pistola, Arma')).toBeInTheDocument();
+        expect(document.querySelectorAll('.board-hand-card')).toHaveLength(3);
+    });
 });
