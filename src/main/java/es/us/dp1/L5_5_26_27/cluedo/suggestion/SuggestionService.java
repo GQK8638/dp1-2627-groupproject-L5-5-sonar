@@ -51,6 +51,7 @@ public class SuggestionService {
 	private final CardService cardService;
 	private final UserService userService;
 	private final TurnService turnService;
+	private final NeutralCardConsultationRepository neutralCardConsultationRepository;
 
 	public SuggestionService(
 			GameRepository gameRepository,
@@ -61,7 +62,8 @@ public class SuggestionService {
 			WeaponTokenService weaponTokenService,
 			CardService cardService,
 			UserService userService,
-			TurnService turnService) {
+			TurnService turnService,
+			NeutralCardConsultationRepository neutralCardConsultationRepository) {
 		this.gameRepository = gameRepository;
 		this.playerRepository = playerRepository;
 		this.turnRepository = turnRepository;
@@ -71,6 +73,59 @@ public class SuggestionService {
 		this.cardService = cardService;
 		this.userService = userService;
 		this.turnService = turnService;
+		this.neutralCardConsultationRepository = neutralCardConsultationRepository;
+	}
+
+	@Transactional(readOnly = true)
+	public List<NeutralCardResponse> getNeutralCards(String code) {
+		Game game = findGame(code);
+		Player player = findCurrentPlayer(game);
+		Turn currentTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+				.orElse(null);
+		boolean hasConsultedThisTurn = currentTurn != null
+				&& neutralCardConsultationRepository.findByPlayerAndTurn(player, currentTurn).isPresent();
+		List<GameCard> hiddenCards = cardService.getHiddenCards(game);
+		return hiddenCards.stream().map(card -> neutralCardConsultationRepository.findByPlayerAndCard(player, card)
+				.map(consultation -> new NeutralCardResponse(card.getId(), consultation.getCard(), false))
+				.orElseGet(() -> new NeutralCardResponse(card.getId(), null, !hasConsultedThisTurn))).toList();
+	}
+
+	@Transactional
+	public NeutralCardResponse consultNeutralCard(String code, Integer cardId) {
+		Game game = findGame(code);
+		Player player = findCurrentPlayer(game);
+		Turn turn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+				.orElseThrow(NoActiveTurnException::new);
+		Suggestion suggestion = suggestionRepository.findByTurn(turn)
+				.orElseThrow(() -> new GameRuleException("No hay ninguna sugerencia sin refutar"));
+		if (game.getPlayers().size() != 2 || suggestion.getStatus() != SuggestionStatus.NOT_REFUTED
+				|| !turn.getPlayer().getId().equals(player.getId())) {
+			throw new GameRuleException("Solo quien formula una sugerencia sin refutar en una partida de dos puede consultar una carta neutral");
+		}
+		GameCard card = cardService.findCard(cardId)
+				.orElseThrow(() -> new ResourceNotFoundException("Carta neutral", "id", cardId));
+		if (card.getDeck() == null || !card.getDeck().getGame().getId().equals(game.getId())
+				|| card.getOwner() != null || !card.isHidden()) {
+			throw new GameRuleException("La carta seleccionada no es una carta neutral de esta partida");
+		}
+		Optional<NeutralCardConsultation> currentTurnConsultation = neutralCardConsultationRepository
+				.findByPlayerAndTurn(player, turn);
+		if (currentTurnConsultation.isPresent()) {
+			NeutralCardConsultation consultation = currentTurnConsultation.get();
+			if (!consultation.getCard().getId().equals(card.getId())) {
+				throw new GameRuleException("Solo puedes consultar una carta neutral por turno");
+			}
+			return new NeutralCardResponse(card.getId(), consultation.getCard(), false);
+		}
+		if (neutralCardConsultationRepository.findByPlayerAndCard(player, card).isPresent()) {
+			throw new GameRuleException("Ya habías consultado esta carta neutral en un turno anterior");
+		}
+		NeutralCardConsultation consultation = new NeutralCardConsultation();
+		consultation.setPlayer(player);
+		consultation.setCard(card);
+		consultation.setTurn(turn);
+		consultation = neutralCardConsultationRepository.save(consultation);
+		return new NeutralCardResponse(card.getId(), consultation.getCard(), false);
 	}
 
 	@Transactional
@@ -386,5 +441,20 @@ public class SuggestionService {
 			normalized = normalized.substring(1);
 		}
 		return normalized;
+	}
+
+	private Game findGame(String code) {
+		String normalizedCode = normalizeCode(code);
+		Game game = gameRepository.findByCode(normalizedCode)
+				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalizedCode));
+		if (game.getStatus() != GameStatus.STARTED) {
+			throw new GameNotStartedException("La partida no está en curso");
+		}
+		return game;
+	}
+
+	private Player findCurrentPlayer(Game game) {
+		User currentUser = userService.findCurrentUser();
+		return playerRepository.findByGameAndUser(game, currentUser).orElseThrow(PlayerNotInGameException::new);
 	}
 }

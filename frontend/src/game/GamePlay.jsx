@@ -6,6 +6,7 @@ import Board from '../board/Board';
 import InvestigationNotebook from './InvestigationNotebook';
 import BonusCardEventModal from './BonusCardEventModal';
 import BonusRevealNotice from './BonusRevealNotice';
+import NeutralCardsModal from './NeutralCardsModal';
 import findPath from './findPath';
 import GamePlayTopBar from './GamePlayTopBar';
 import PlayerHand from './PlayerHand';
@@ -62,9 +63,15 @@ export default function GamePlay() {
     const [selectedRefuteCardId, setSelectedRefuteCardId] = useState('');
     const [isRefuting, setIsRefuting] = useState(false);
     const [lastResolvedSuggestion, setLastResolvedSuggestion] = useState(null);
+    const [neutralCards, setNeutralCards] = useState([]);
+    const [neutralModalOpen, setNeutralModalOpen] = useState(false);
+    const [neutralCardsLoading, setNeutralCardsLoading] = useState(false);
+    const [neutralCardBusy, setNeutralCardBusy] = useState(false);
+    const [neutralCardsError, setNeutralCardsError] = useState('');
     const hasShownSolutionNotice = useRef(false);
     const playedImmediateBonusCardIds = useRef(new Set());
     const autoFinishedTurnId = useRef(null);
+    const neutralPromptedSuggestionId = useRef(null);
 
     const fetchGameState = useCallback(async () => {
         try {
@@ -214,6 +221,7 @@ export default function GamePlay() {
         if (!isMyTurn || !isMySuggestion || !suggestion) return;
         const isResolved = suggestion.status === 'REFUTED' || suggestion.status === 'NOT_REFUTED';
         if (!isResolved) return;
+        if (gameState?.players?.length === 2 && suggestion.status === 'NOT_REFUTED') return;
         if (autoFinishedTurnId.current === turn?.id) return;
 
         setLastResolvedSuggestion(suggestion);
@@ -229,6 +237,44 @@ export default function GamePlay() {
         gameState?.activeTurn?.player?.user?.username,
         gameState?.activeTurn?.suggestion,
         gameState?.activeSuggestion,
+        gameState?.players,
+        username,
+    ]);
+
+    useEffect(() => {
+        const suggestion = gameState?.activeSuggestion || gameState?.activeTurn?.suggestion;
+        const myPlayer = gameState?.players?.find((player) => player.user?.username === username);
+        const isMySuggestion = Boolean(
+            (suggestion?.suggestedByPlayerId && suggestion.suggestedByPlayerId === myPlayer?.id)
+            || gameState?.activeTurn?.player?.id === myPlayer?.id
+        );
+        if (gameState?.players?.length !== 2 || suggestion?.status !== 'NOT_REFUTED' || !isMySuggestion) return;
+        if (neutralPromptedSuggestionId.current === suggestion.id) return;
+
+        let ignore = false;
+        neutralPromptedSuggestionId.current = suggestion.id;
+        setNeutralModalOpen(true);
+        setNeutralCardsLoading(true);
+        setNeutralCardsError('');
+        api.get(`/games/${encodeURIComponent(gameCode)}/suggestions/neutral-cards`)
+            .then((response) => {
+                if (!ignore) setNeutralCards(response.data || []);
+            })
+            .catch((cardsError) => {
+                if (!ignore) setNeutralCardsError(getErrorMessage(cardsError, 'No se pudieron cargar las cartas neutrales.'));
+            })
+            .finally(() => {
+                if (!ignore) setNeutralCardsLoading(false);
+            });
+        return () => { ignore = true; };
+    }, [
+        gameCode,
+        gameState?.players?.length,
+        gameState?.activeSuggestion?.id,
+        gameState?.activeSuggestion?.status,
+        gameState?.activeTurn?.suggestion?.id,
+        gameState?.activeTurn?.suggestion?.status,
+        gameState?.activeTurn?.player?.id,
         gameState?.players,
         username,
     ]);
@@ -356,6 +402,27 @@ export default function GamePlay() {
         } finally {
             setUsingBonusCardId(null);
         }
+    };
+
+    const handleNeutralCardSelect = async (cardId) => {
+        try {
+            setNeutralCardBusy(true);
+            setNeutralCardsError('');
+            await api.post(`/games/${encodeURIComponent(gameCode)}/suggestions/neutral-cards/${cardId}/consult`);
+            const response = await api.get(`/games/${encodeURIComponent(gameCode)}/suggestions/neutral-cards`);
+            setNeutralCards(response.data || []);
+        } catch (consultError) {
+            setNeutralCardsError(getErrorMessage(consultError, 'No se pudo consultar la carta neutral.'));
+        } finally {
+            setNeutralCardBusy(false);
+        }
+    };
+
+    const handleCloseNeutralCards = async () => {
+        setNeutralModalOpen(false);
+        const suggestion = gameState?.activeSuggestion || gameState?.activeTurn?.suggestion;
+        neutralPromptedSuggestionId.current = suggestion?.id ?? neutralPromptedSuggestionId.current;
+        await finishCurrentTurn();
     };
 
     const handleRevealSelectedCard = async () => {
@@ -777,6 +844,16 @@ export default function GamePlay() {
                         onPeek={handlePeekCard}
                     />
                 </section>
+                {neutralModalOpen && (
+                    <NeutralCardsModal
+                        cards={neutralCards}
+                        loading={neutralCardsLoading}
+                        error={neutralCardsError}
+                        busy={neutralCardBusy}
+                        onSelect={handleNeutralCardSelect}
+                        onClose={handleCloseNeutralCards}
+                    />
+                )}
             </main>
         </div>
     );

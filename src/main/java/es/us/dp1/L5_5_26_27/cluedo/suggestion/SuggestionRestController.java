@@ -64,4 +64,16 @@ public class SuggestionRestController {
 				.map(ResponseEntity::ok)
 				.orElseGet(() -> ResponseEntity.noContent().build());
 	}
+
+	@GetMapping("/{code}/suggestions/neutral-cards")
+	public ResponseEntity<java.util.List<NeutralCardResponse>> getNeutralCards(@PathVariable String code) {
+		return ResponseEntity.ok(suggestionService.getNeutralCards(code));
+	}
+
+	@PostMapping("/{code}/suggestions/neutral-cards/{cardId}/consult")
+	public ResponseEntity<NeutralCardResponse> consultNeutralCard(
+			@PathVariable String code,
+			@PathVariable Integer cardId) {
+		return ResponseEntity.ok(suggestionService.consultNeutralCard(code, cardId));
+	}
 }
