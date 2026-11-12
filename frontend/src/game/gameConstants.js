@@ -34,6 +34,15 @@ export const CHARACTER_IMAGES = {
     MORA: '/images/personajes/Mora.png',
 };
 
+export const CHARACTER_TOKENS_3D = {
+    AMAPOLA: '/images/fichas/amapola-3d.png',
+    RUBIO: '/images/fichas/rubio-3d.png',
+    BLANCO: '/images/fichas/blanco-3d.png',
+    PRADO: '/images/fichas/prado-3d.png',
+    CELESTE: '/images/fichas/celeste-3d.png',
+    MORA: '/images/fichas/mora-3d.png',
+};
+
 export const WEAPON_NAMES = {
     CANDELABRO: 'Candelabro',
     CUCHILLO: 'Cuchillo',

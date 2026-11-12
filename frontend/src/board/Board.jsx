@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import './board.css';
 import { CELL_TEXTURES } from './boardTextures';
 import { getGroupNameByCellId, UNCLICKABLE_CELL_IDS } from './boardRooms';
-import { CHARACTER_CLASSES, CHARACTER_NAMES, WEAPON_IMAGES, WEAPON_NAMES } from '../game/gameConstants';
+import { CHARACTER_CLASSES, CHARACTER_NAMES, CHARACTER_TOKENS_3D, WEAPON_IMAGES, WEAPON_NAMES } from '../game/gameConstants';
 
 const SLOT_POSITIONS = {
     1: ['one'],
@@ -421,13 +421,46 @@ export default function Board({
                                     <span className="cell-pieces" aria-label="Fichas en esta casilla">
                                         {playersOnCell.map((player) => {
                                             const character = String(player.character ?? '').toUpperCase();
-
                                             const isTurnPlayer = activeTurn?.player?.id === player.id;
+                                            const isShared = (playersOnCell.length + weaponsOnCell.length) > 1;
+                                            const token3d = CHARACTER_TOKENS_3D?.[character];
+                                            const isAnimating = animatingPlayer?.id === player.id;
+                                            const moveDx = isAnimating && animatingPlayer?.fromX != null
+                                                ? animatingPlayer.fromX - animatingPlayer.x
+                                                : 0;
+                                            const moveDy = isAnimating && animatingPlayer?.fromY != null
+                                                ? animatingPlayer.fromY - animatingPlayer.y
+                                                : 0;
+                                            const hoppingStyle = isAnimating && (moveDx !== 0 || moveDy !== 0) ? {
+                                                '--move-from-x': moveDx,
+                                                '--move-from-y': moveDy,
+                                            } : undefined;
+
+                                            if (token3d) {
+                                                return (
+                                                    <span
+                                                        key={`player-${player.id}`}
+                                                        className={`cell-piece cell-piece-player cell-piece-3d ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
+                                                        style={hoppingStyle}
+                                                        title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                        aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                        role="img"
+                                                    >
+                                                        <img
+                                                            src={token3d}
+                                                            alt=""
+                                                            className="piece-3d-img"
+                                                            draggable={false}
+                                                        />
+                                                    </span>
+                                                );
+                                            }
 
                                             return (
                                                 <span
                                                     key={`player-${player.id}`}
-                                                    className={`cell-piece cell-piece-player ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''}`}
+                                                    className={`cell-piece cell-piece-player ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
+                                                    style={hoppingStyle}
                                                     title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
                                                     aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
                                                     role="img"
