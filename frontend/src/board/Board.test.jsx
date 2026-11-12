@@ -74,7 +74,10 @@ describe('Board Component', () => {
             'src',
             '/images/armas/Cuerda.png'
         );
-        expect(cell.querySelector('[aria-label="Jugador: Amapola"]')).toBeEmptyDOMElement();
+        expect(cell.querySelector('[aria-label="Jugador: Amapola"] img')).toHaveAttribute(
+            'src',
+            '/images/fichas/amapola-3d.png'
+        );
         expect(document.getElementById('cell-45').querySelector('.cell-pieces')).toBeNull();
     });
 

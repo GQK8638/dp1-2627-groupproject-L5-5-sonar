@@ -434,13 +434,18 @@ export default function GamePlay() {
             if (path.length > 1) {
                 for (let i = 1; i < path.length; i++) {
                     const step = path[i];
+                    const prevStep = path[i - 1];
                     setAnimatingPlayer({
                         id: turnPlayer.id,
                         x: step.x,
                         y: step.y,
                         boxId: step.id,
+                        fromX: prevStep.x,
+                        fromY: prevStep.y,
+                        stepIndex: i,
+                        totalSteps: path.length - 1,
                     });
-                    await new Promise((resolve) => setTimeout(resolve, 110));
+                    await new Promise((resolve) => setTimeout(resolve, 190));
                 }
             }
 
