@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import GamePlay from './GamePlay';
@@ -9,16 +9,38 @@ vi.mock('../hooks/useAuth', () => ({
 }));
 
 vi.mock('../board/Board', () => ({
-    default: ({ onCellClick, reachableBoxIds }) => {
+    default: ({ onCellClick, reachableBoxIds, onRollTurn, activeTurn }) => {
         const bonusBox = { id: 181, x: 12, y: 8, type: 'BONUS', room: null };
+        const normalBox = { id: 182, x: 12, y: 8, type: 'PATH', room: null };
         return (
-            <button
-                type="button"
-                disabled={!reachableBoxIds.includes(bonusBox.id)}
-                onClick={() => onCellClick(bonusBox)}
-            >
-                Mover a casilla bonus
-            </button>
+            <div>
+                <button
+                    type="button"
+                    disabled={!reachableBoxIds.includes(bonusBox.id)}
+                    onClick={() => onCellClick(bonusBox)}
+                >
+                    Mover a casilla bonus
+                </button>
+                <button
+                    type="button"
+                    disabled={!reachableBoxIds.includes(normalBox.id)}
+                    onClick={() => onCellClick(normalBox)}
+                >
+                    Mover a casilla normal
+                </button>
+                {onRollTurn && (
+                    <button
+                        type="button"
+                        disabled={activeTurn?.diceResult != null || activeTurn?.hasMoved}
+                        onClick={onRollTurn}
+                    >
+                        Pulse para tirar los dados
+                    </button>
+                )}
+                {activeTurn?.diceResult != null && (
+                    <span>Resultado: {activeTurn.diceResult}</span>
+                )}
+            </div>
         );
     },
 }));
@@ -90,6 +112,9 @@ describe('GamePlay bonus card flow', () => {
                     data: { landedOnBonus: true, drawnBonusCard: bonusCard },
                 });
             }
+            if (url === '/turns/51/finish') {
+                return Promise.resolve({ data: {} });
+            }
             throw new Error(`Unexpected POST ${url}`);
         });
 
@@ -111,7 +136,10 @@ describe('GamePlay bonus card flow', () => {
         expect(screen.getAllByRole('button', { name: 'Jugar ahora' })[0]).toBeEnabled();
         fireEvent.click(screen.getByRole('button', { name: 'Guardar carta' }));
 
-        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        await waitFor(() => {
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+            expect(api.post).toHaveBeenCalledWith('/turns/51/finish');
+        });
         expect(screen.getByText('Suma 6')).toBeInTheDocument();
         expect(document.querySelector('.gameplay-bonus-card img')).toHaveAttribute(
             'src',
@@ -202,7 +230,7 @@ describe('GamePlay bonus card flow', () => {
         await waitFor(() => {
             expect(api.post).toHaveBeenCalledWith('/turns/51/bonus-cards/905/use', null, undefined);
             expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-            expect(screen.getByRole('button', { name: 'Resultado: 6' })).toBeInTheDocument();
+            expect(screen.getByText('Resultado: 6')).toBeInTheDocument();
             expect(screen.getByRole('button', { name: 'Mover a casilla bonus' })).toBeEnabled();
         });
     });
@@ -270,7 +298,7 @@ describe('GamePlay bonus card flow', () => {
 
         await waitFor(() => {
             expect(api.post).toHaveBeenCalledWith('/turns/51/finish');
-            expect(screen.getByRole('button', { name: '🎲 Lanzar dados' })).toBeEnabled();
+            expect(screen.getByRole('button', { name: /pulse para tirar los dados/i })).toBeEnabled();
         });
         expect(api.post.mock.invocationCallOrder[1]).toBeGreaterThan(api.post.mock.invocationCallOrder[0]);
     });
@@ -356,5 +384,144 @@ describe('GamePlay bonus card flow', () => {
             }
             expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         });
+    });
+
+    it('automatically finishes the turn after moving to a normal path cell', async () => {
+        const player = {
+            id: 1,
+            character: 'AMAPOLA',
+            initialDiceResult: 6,
+            user: { username: 'player1' },
+            currentBox: { id: 180, x: 11, y: 8, type: 'PATH', room: null },
+        };
+        const normalBox = { id: 182, x: 12, y: 8, type: 'PATH', room: null };
+        const initialState = {
+            name: 'Test',
+            code: 'TEST01',
+            maxPlayers: 3,
+            status: 'STARTED',
+            players: [player],
+            board: { boxes: [player.currentBox, normalBox] },
+            activeTurn: {
+                id: 51,
+                turnNumber: 1,
+                status: 'ACTIVE',
+                player,
+                diceResult: 1,
+                hasMoved: false,
+                expiresAt: null,
+            },
+            myHand: [],
+            myBonusCards: [],
+            faceUpCards: [],
+            weaponTokens: [],
+            solutionSaved: false,
+        };
+        let moved = false;
+        api.get.mockImplementation((url) => {
+            if (url === '/games/TEST01') {
+                return Promise.resolve({
+                    data: moved ? { ...initialState, activeTurn: { ...initialState.activeTurn, hasMoved: true } } : initialState,
+                });
+            }
+            if (url === '/turns/51/reachable-boxes') {
+                return Promise.resolve({ data: [normalBox] });
+            }
+            throw new Error(`Unexpected GET ${url}`);
+        });
+        api.post.mockImplementation((url) => {
+            if (url === '/turns/51/move') {
+                moved = true;
+                return Promise.resolve({ data: { landedOnBonus: false } });
+            }
+            if (url === '/turns/51/finish') {
+                return Promise.resolve({ data: {} });
+            }
+            throw new Error(`Unexpected POST ${url}`);
+        });
+
+        render(
+            <MemoryRouter initialEntries={['/games/TEST01']}>
+                <Routes>
+                    <Route path="/games/:gameCode" element={<GamePlay />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+
+        const moveBtn = await screen.findByRole('button', { name: 'Mover a casilla normal' });
+        fireEvent.click(moveBtn);
+
+        await waitFor(() => {
+            expect(api.post).toHaveBeenCalledWith('/turns/51/move', null, { params: { boxId: 182 } });
+            expect(api.post).toHaveBeenCalledWith('/turns/51/finish');
+        });
+    });
+
+    it('automatically finishes the turn after a suggestion is resolved', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        const player = {
+            id: 1,
+            character: 'AMAPOLA',
+            initialDiceResult: 6,
+            user: { username: 'player1' },
+            currentBox: { id: 100, x: 5, y: 5, type: 'ROOM', room: 'LOUNGE' },
+        };
+        const resolvedSuggestion = {
+            id: 42,
+            character: 'AMAPOLA',
+            weapon: 'PISTOLA',
+            room: 'LOUNGE',
+            status: 'REFUTED',
+            suggestedByPlayerId: 1,
+            refutedByPlayerName: 'player2',
+            shownCard: { id: 10, name: 'PISTOLA', type: 'WEAPON' },
+        };
+        const resolvedState = {
+            name: 'Test',
+            code: 'TEST01',
+            maxPlayers: 3,
+            status: 'STARTED',
+            players: [player],
+            board: { boxes: [player.currentBox] },
+            activeTurn: {
+                id: 51,
+                turnNumber: 1,
+                status: 'ACTIVE',
+                player,
+                diceResult: 4,
+                hasMoved: true,
+                expiresAt: null,
+                suggestion: resolvedSuggestion,
+            },
+            activeSuggestion: resolvedSuggestion,
+            myHand: [],
+            myBonusCards: [],
+            faceUpCards: [],
+            weaponTokens: [],
+            solutionSaved: false,
+        };
+        api.get.mockResolvedValue({ data: resolvedState });
+        api.post.mockResolvedValue({ data: {} });
+
+        render(
+            <MemoryRouter initialEntries={['/games/TEST01']}>
+                <Routes>
+                    <Route path="/games/:gameCode" element={<GamePlay />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText(/Tu hipótesis ha sido refutada:/i)).toBeInTheDocument();
+        });
+
+        await act(async () => {
+            vi.advanceTimersByTime(2600);
+        });
+
+        await waitFor(() => {
+            expect(api.post).toHaveBeenCalledWith('/turns/51/finish');
+        });
+        vi.useRealTimers();
     });
 });

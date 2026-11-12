@@ -21,6 +21,8 @@ import {
     ROOM_NAMES,
     WEAPON_NAMES,
     cardMatchesSuggestion,
+    getCardDisplayName,
+    getCardTypeName,
 } from './gameConstants';
 
 const getErrorMessage = (error, fallback) =>
@@ -29,6 +31,8 @@ const getErrorMessage = (error, fallback) =>
         : typeof error.response?.data === 'string' ? error.response.data : fallback;
 
 const REFRESH_INTERVAL = 2000;
+const STEP_ANIMATION_MS = 190;
+const AUTO_FINISH_SUGGESTION_DELAY_MS = 2500;
 
 export default function GamePlay() {
     const { gameCode } = useParams();
@@ -57,8 +61,10 @@ export default function GamePlay() {
     const [isSuggesting, setIsSuggesting] = useState(false);
     const [selectedRefuteCardId, setSelectedRefuteCardId] = useState('');
     const [isRefuting, setIsRefuting] = useState(false);
+    const [lastResolvedSuggestion, setLastResolvedSuggestion] = useState(null);
     const hasShownSolutionNotice = useRef(false);
     const playedImmediateBonusCardIds = useRef(new Set());
+    const autoFinishedTurnId = useRef(null);
 
     const fetchGameState = useCallback(async () => {
         try {
@@ -105,12 +111,15 @@ export default function GamePlay() {
 
     const finishCurrentTurn = async () => {
         if (!gameState?.activeTurn?.id) return;
+        if (autoFinishedTurnId.current === gameState.activeTurn.id) return;
+        autoFinishedTurnId.current = gameState.activeTurn.id;
         try {
             setFinishingTurn(true);
             setError('');
             await api.post(`/turns/${gameState.activeTurn.id}/finish`);
             await fetchGameState();
         } catch (finishError) {
+            autoFinishedTurnId.current = null;
             setError(getErrorMessage(finishError, 'No se ha podido finalizar el turno.'));
         } finally {
             setFinishingTurn(false);
@@ -192,6 +201,38 @@ export default function GamePlay() {
         username,
     ]);
 
+    useEffect(() => {
+        const turn = gameState?.activeTurn;
+        const suggestion = gameState?.activeSuggestion || turn?.suggestion;
+        const myPlayer = gameState?.players?.find((player) => player.user?.username === username);
+        const isMyTurn = turn?.player?.user?.username === username;
+        const isMySuggestion = Boolean(
+            (suggestion?.suggestedByPlayerId && suggestion.suggestedByPlayerId === myPlayer?.id) ||
+            (turn?.player?.id && turn.player.id === myPlayer?.id)
+        );
+
+        if (!isMyTurn || !isMySuggestion || !suggestion) return;
+        const isResolved = suggestion.status === 'REFUTED' || suggestion.status === 'NOT_REFUTED';
+        if (!isResolved) return;
+        if (autoFinishedTurnId.current === turn?.id) return;
+
+        setLastResolvedSuggestion(suggestion);
+
+        const timer = window.setTimeout(() => {
+            finishCurrentTurn();
+        }, AUTO_FINISH_SUGGESTION_DELAY_MS);
+
+        return () => window.clearTimeout(timer);
+    }, [
+        gameState?.activeTurn?.id,
+        gameState?.activeTurn?.player?.id,
+        gameState?.activeTurn?.player?.user?.username,
+        gameState?.activeTurn?.suggestion,
+        gameState?.activeSuggestion,
+        gameState?.players,
+        username,
+    ]);
+
     const useSecretPassage = async () => {
         if (!gameState?.activeTurn?.id) return;
         try {
@@ -252,6 +293,11 @@ export default function GamePlay() {
         }
     };
 
+    const handleDismissBonusModal = async () => {
+        setBonusCardEvent(null);
+        await finishCurrentTurn();
+    };
+
     const playDrawnBonusCard = async () => {
         if (!bonusCardEvent?.id || !gameState?.activeTurn?.id) return;
         if (bonusCardEvent.effect === 'EXTRA_QUESTION') {
@@ -281,6 +327,7 @@ export default function GamePlay() {
         }
         if (bonusCardEvent.effect === 'REVEAL_CARD') {
             await useBonusCard(bonusCardEvent, { targetPlayerId: Number(selectedRevealTarget) });
+            await finishCurrentTurn();
             return;
         }
         if (bonusCardEvent.effect === 'TELEPORT_ANY_ROOM') {
@@ -408,16 +455,32 @@ export default function GamePlay() {
         if (isMoving) return;
         if (!gameState?.activeTurn?.id) return;
 
+        const turnPlayer = gameState.activeTurn.player;
+        const allBoxes = gameState.board?.boxes || [];
+        const boxById = new Map(allBoxes.map((box) => [box.id, box]));
+
+        const rawStartBox = turnPlayer?.currentBox;
+        const startBox = (rawStartBox?.id != null ? boxById.get(rawStartBox.id) : null) || rawStartBox;
+
         let targetBox = reachableBoxes.find((box) => box.id === cell.id);
         if (!targetBox && (cell.room || cell.group)) {
             const roomName = cell.room || cell.group;
-            targetBox = reachableBoxes.find((box) => box.room === roomName);
+            const roomMatches = reachableBoxes.filter((box) => box.room === roomName);
+            if (roomMatches.length > 0 && startBox?.x != null && startBox?.y != null) {
+                targetBox = roomMatches.reduce((closest, curr) => {
+                    const distCurr = Math.abs(curr.x - startBox.x) + Math.abs(curr.y - startBox.y);
+                    const distClosest = Math.abs(closest.x - startBox.x) + Math.abs(closest.y - startBox.y);
+                    return distCurr < distClosest ? curr : closest;
+                }, roomMatches[0]);
+            } else {
+                targetBox = roomMatches[0];
+            }
         }
         if (!targetBox) return;
 
-        const turnPlayer = gameState.activeTurn.player;
-        const startBox = turnPlayer?.currentBox;
-        const allBoxes = gameState.board?.boxes || [];
+        if (targetBox.id != null && boxById.has(targetBox.id)) {
+            targetBox = { ...boxById.get(targetBox.id), ...targetBox };
+        }
 
         const blockedIds = new Set(
             (gameState.players || [])
@@ -427,6 +490,7 @@ export default function GamePlay() {
 
         const path = findPath(startBox, targetBox, allBoxes, blockedIds);
 
+        let shouldAutoFinish = false;
         try {
             setIsMoving(true);
             setError('');
@@ -445,7 +509,7 @@ export default function GamePlay() {
                         stepIndex: i,
                         totalSteps: path.length - 1,
                     });
-                    await new Promise((resolve) => setTimeout(resolve, 190));
+                    await new Promise((resolve) => setTimeout(resolve, STEP_ANIMATION_MS));
                 }
             }
 
@@ -467,12 +531,18 @@ export default function GamePlay() {
                         || newlyAddedCard
                         || { unavailable: true },
                 );
+            } else if (!targetBox.room) {
+                shouldAutoFinish = true;
             }
         } catch (moveError) {
             setError(getErrorMessage(moveError, 'No se ha podido confirmar el movimiento.'));
         } finally {
             setAnimatingPlayer(null);
             setIsMoving(false);
+        }
+
+        if (shouldAutoFinish) {
+            await finishCurrentTurn();
         }
     };
 
@@ -481,6 +551,7 @@ export default function GamePlay() {
         try {
             setIsSuggesting(true);
             setError('');
+            setLastResolvedSuggestion(null);
             await api.post(`/games/${encodeURIComponent(gameCode)}/suggestions`, {
                 character: suggestSuspect,
                 weapon: suggestWeapon,
@@ -534,7 +605,7 @@ export default function GamePlay() {
             <BonusCardEventModal
                 card={bonusCardEvent}
                 onPlay={playDrawnBonusCard}
-                onWait={() => setBonusCardEvent(null)}
+                onWait={handleDismissBonusModal}
                 isPlaying={usingBonusCardId === bonusCardEvent?.id}
                 canPlay={canPlayDrawnBonusCard}
                 rooms={bonusRoomOptions}
@@ -589,6 +660,9 @@ export default function GamePlay() {
                         onNotebookOpen={() => setNotebookOpen(true)}
                         onInitialRoll={rollInitialDice}
                         isRollingInitial={rolling}
+                        onRollTurn={rollTurnDice}
+                        isRollingTurn={rolling}
+                        isMoving={isMoving}
                         secondsLeft={secondsLeft}
                         animatingPlayer={animatingPlayer}
                         myHand={myHand}
@@ -651,6 +725,34 @@ export default function GamePlay() {
                         hasPeekCard={Boolean(peekCard)}
                         onPeek={() => handlePeekCard(peekCard)}
                     />
+                    {lastResolvedSuggestion && !activeSuggestion && (
+                        <div className="gameplay-suggestion-summary gameplay-resolved-banner" role="status">
+                            {lastResolvedSuggestion.status === 'REFUTED' ? (
+                                <span>
+                                    <strong>Tu hipótesis ha sido refutada:</strong>{' '}
+                                    {lastResolvedSuggestion.refutedByPlayerName || 'Un jugador'} te ha mostrado la carta{' '}
+                                    <strong>
+                                        {lastResolvedSuggestion.shownCard
+                                            ? `${getCardTypeName(lastResolvedSuggestion.shownCard)}: ${getCardDisplayName(lastResolvedSuggestion.shownCard)}`
+                                            : 'una carta'}
+                                    </strong>{' '}
+                                    en secreto.
+                                </span>
+                            ) : (
+                                <span>
+                                    <strong>Nadie ha podido refutar tu hipótesis.</strong>
+                                </span>
+                            )}
+                            <button
+                                type="button"
+                                className="gameplay-dismiss-btn"
+                                onClick={() => setLastResolvedSuggestion(null)}
+                                title="Cerrar aviso de hipótesis"
+                            >
+                                ✕ Cerrar
+                            </button>
+                        </div>
+                    )}
                 </TurnActions>
 
                 <section className="gameplay-bottom-panel">

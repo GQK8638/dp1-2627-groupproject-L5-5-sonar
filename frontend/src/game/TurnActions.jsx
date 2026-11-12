@@ -37,12 +37,7 @@ export default function TurnActions({
                 <>
                     <strong>Ronda inicial · Determinando primer turno</strong>
                     {canRollInitial ? (
-                        <>
-                            <span>Lanza los dados para competir por el primer turno:</span>
-                            <button className="gameplay-roll-button" onClick={onRollInitial} disabled={rolling}>
-                                {rolling ? 'Lanzando...' : '🎲 Pulse para tirar los dados'}
-                            </button>
-                        </>
+                        <span>Lanza los dados en tu ficha para competir por el primer turno.</span>
                     ) : myInitialDiceResult != null ? (
                         <span>Tu resultado: <b>{myInitialDiceResult}</b>. Esperando al resto de jugadores...</span>
                     ) : (
@@ -62,13 +57,6 @@ export default function TurnActions({
                             </div>
                         )}
                     </div>
-                    <button
-                        className="gameplay-roll-button"
-                        onClick={onRollTurn}
-                        disabled={!isMyTurn || rolling || isMoving || activeTurn?.diceResult != null || activeTurn?.hasMoved}
-                    >
-                        {rolling ? 'Lanzando...' : activeTurn?.diceResult != null ? `Resultado: ${activeTurn.diceResult}` : '🎲 Lanzar dados'}
-                    </button>
                     {showPassage && (
                         <button
                             type="button"
@@ -79,6 +67,9 @@ export default function TurnActions({
                         >
                             {isUsingPassage ? 'Entrando al pasadizo...' : `Pasadizo secreto a ${passage.targetName}`}
                         </button>
+                    )}
+                    {isMyTurn && !rolling && activeTurn?.diceResult == null && !activeTurn?.hasMoved && (
+                        <span className="gameplay-roll-hint">Lanza los dados en tu ficha antes de que se agote el tiempo.</span>
                     )}
                     {isMyTurn && activeTurn?.diceResult != null && !activeTurn?.hasMoved && reachableBoxCount > 0 && (
                         <span className="gameplay-roll-hint">Selecciona una casilla iluminada para confirmar tu movimiento.</span>
@@ -95,9 +86,6 @@ export default function TurnActions({
                     )}
                     {isMyTurn && isHypothesisPending && (
                         <span className="gameplay-roll-hint">Esperando a que se resuelva la hipótesis para poder finalizar el turno.</span>
-                    )}
-                    {isMyTurn && !rolling && activeTurn?.diceResult == null && (
-                        <span className="gameplay-roll-hint">Pulsa para tirar los dados antes de que se agote el tiempo.</span>
                     )}
                     {children}
                 </>

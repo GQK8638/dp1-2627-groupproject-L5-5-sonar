@@ -1,3 +1,6 @@
+export const BOARD_WIDTH = 21;
+export const BOARD_HEIGHT = 19;
+
 export const CELL_GROUPS_MAP = {
     BEDROOM: [
         [3, 5], [24, 26], [44, 48], [65, 69], [86, 90], [107, 112], [128, 133]
@@ -38,7 +41,7 @@ export const UNCLICKABLE_CELL_IDS = new Set([
     22, 23, 27, 42, 63, 84, 105, 126, 147, 273, 294, 315, 336, 357, 378, 358, 359,
     43, 64, 85, 106, 127, 148, 149, 169, 190, 211, 232, 253, 254,
     115, 136,
-    ...Array.from({ length: 21 }, (_, i) => 379 + i)
+    ...Array.from({ length: BOARD_WIDTH }, (_, i) => 379 + i)
 ]);
 
 export function getGroupNameByCellId(cellId) {

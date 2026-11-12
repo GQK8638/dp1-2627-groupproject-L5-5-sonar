@@ -254,12 +254,14 @@
     font-weight: 700;
 }
 
-/* Área de dados de tirada inicial */
+/* Área de dados de tirada inicial y turno */
 .player-slot-dice-area {
     width: 100%;
     margin-top: 0.35rem;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
 }
 
 .player-dice-action-btn {
@@ -973,23 +975,7 @@
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
 }
 
-.board-hand-counter {
-    background: rgba(16, 20, 26, 0.9);
-    border: 1px solid rgba(212, 175, 55, 0.4);
-    border-radius: 8px;
-    padding: 0.4rem 0.85rem;
-    font-size: 0.85rem;
-    color: var(--cluedo-gold);
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    letter-spacing: 0.5px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-}
 
-.board-hand-counter strong {
-    color: #ffffff;
-}
 
 @media (max-width: 900px) {
     .board-main-layout {
