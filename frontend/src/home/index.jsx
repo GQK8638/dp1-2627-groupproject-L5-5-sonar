@@ -7,10 +7,9 @@ import { Link } from 'react-router-dom';
 export default function Home() {
     return (
         <div className="home-page-container">
-            <div className="hero-div">
-                <img src={logoCluedo} />
-
-
+            <div className="home-menu">
+                <img className="home-logo" src={logoCluedo} alt="Cluedo" />
+                <div className="hero-div">
                 <Link to="/create-game">
                     <button className="create-game-btn">
                         Crear una partida
@@ -21,7 +20,7 @@ export default function Home() {
                         Unirse a una partida
                     </button>
                 </Link>
-
+                </div>
             </div>
         </div>
     );
