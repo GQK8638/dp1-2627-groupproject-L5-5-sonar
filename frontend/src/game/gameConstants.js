@@ -43,6 +43,15 @@ export const CHARACTER_TOKENS_3D = {
     MORA: '/images/fichas/mora-3d.png',
 };
 
+export const CHARACTER_SELECT_CARDS = {
+    AMAPOLA: '/images/personajes/amapola-card.png',
+    RUBIO: '/images/personajes/rubio-card.png',
+    BLANCO: '/images/personajes/blanco-card.png',
+    PRADO: '/images/personajes/prado-card.png',
+    CELESTE: '/images/personajes/celeste-card.png',
+    MORA: '/images/personajes/mora-card.png',
+};
+
 export const WEAPON_NAMES = {
     CANDELABRO: 'Candelabro',
     CUCHILLO: 'Cuchillo',
@@ -59,6 +68,15 @@ export const WEAPON_IMAGES = {
     PISTOLA: '/images/armas/Pistola.png',
     CUERDA: '/images/armas/Cuerda.png',
     LLAVE_INGLESA: '/images/armas/Herramienta.png',
+};
+
+export const WEAPON_TOKENS_3D = {
+    PISTOLA: '/images/armas/pistola-3d.png',
+    CANDELABRO: '/images/armas/candelabro-3d.png',
+    CUCHILLO: '/images/armas/cuchillo-3d.png',
+    TUBERIA_PLOMO: '/images/armas/tuberia-plomo-3d.png',
+    CUERDA: '/images/armas/cuerda-3d.png',
+    LLAVE_INGLESA: '/images/armas/herramienta-3d.png',
 };
 
 export const ROOM_NAMES = {

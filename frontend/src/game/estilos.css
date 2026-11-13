@@ -24,8 +24,9 @@
 }
 
 .cluedo-title h1 span {
-    color: #fdfdfd; 
+    color: #fdfdfd;
 }
+
 .cluedo-title h1 span.red-u {
     color: #d34026;
 }
@@ -86,7 +87,8 @@
     text-transform: uppercase;
 }
 
-.form-group input, .form-group select {
+.form-group input,
+.form-group select {
     background-color: #0d0d0e;
     border: 1px solid #2a2a2a;
     color: white;
@@ -96,7 +98,8 @@
     outline: none;
 }
 
-.form-group input:focus, .form-group select:focus {
+.form-group input:focus,
+.form-group select:focus {
     border-color: #d34026;
 }
 
@@ -133,6 +136,9 @@
 }
 
 .character-card {
+    --char-card-color: #555;
+    --char-card-glow: rgba(255, 255, 255, 0.15);
+    --char-card-glow-diffuse: rgba(255, 255, 255, 0.08);
     background-color: #232428;
     border: 2px solid transparent;
     border-radius: 8px;
@@ -140,18 +146,77 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.2s ease;
+    box-sizing: border-box;
+    aspect-ratio: 4 / 5;
+    position: relative;
+}
+
+.character-card.char-amapola {
+    --char-card-color: #ef4444;
+    --char-card-glow: rgba(239, 68, 68, 0.55);
+    --char-card-glow-diffuse: rgba(239, 68, 68, 0.28);
+}
+
+.character-card.char-rubio {
+    --char-card-color: #f59e0b;
+    --char-card-glow: rgba(245, 158, 11, 0.55);
+    --char-card-glow-diffuse: rgba(245, 158, 11, 0.28);
+}
+
+.character-card.char-blanco {
+    --char-card-color: #e2e8f0;
+    --char-card-glow: rgba(226, 232, 240, 0.6);
+    --char-card-glow-diffuse: rgba(226, 232, 240, 0.3);
+}
+
+.character-card.char-prado {
+    --char-card-color: #22c55e;
+    --char-card-glow: rgba(34, 197, 94, 0.6);
+    --char-card-glow-diffuse: rgba(34, 197, 94, 0.3);
+}
+
+.character-card.char-celeste {
+    --char-card-color: #0ea5e9;
+    --char-card-glow: rgba(14, 165, 233, 0.55);
+    --char-card-glow-diffuse: rgba(14, 165, 233, 0.28);
+}
+
+.character-card.char-mora {
+    --char-card-color: #a855f7;
+    --char-card-glow: rgba(168, 85, 247, 0.55);
+    --char-card-glow-diffuse: rgba(168, 85, 247, 0.28);
 }
 
 .character-card:hover {
     background-color: #2a2b30;
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 0 12px var(--char-card-glow-diffuse);
+    transform: translateY(-2px);
 }
 
 .character-card.selected {
-    border-color: #555;
-    background-color: #333;
-    box-shadow: 0 0 15px rgba(255,255,255,0.05);
+    border-color: var(--char-card-color);
+    background-color: #2a2b30;
+    box-shadow: 0 0 20px var(--char-card-glow), 0 0 35px var(--char-card-glow-diffuse);
+    transform: translateY(-2px);
+}
+
+.character-card.has-card-image {
+    padding: 0;
+    overflow: hidden;
+    background-color: #17181c;
+}
+
+.character-card-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    user-select: none;
+    pointer-events: none;
 }
 
 .character-color {
@@ -412,6 +477,7 @@
 }
 
 @media (max-width: 640px) {
+
     .create-game-card,
     .lobby-card {
         padding: 1.5rem;
@@ -440,9 +506,26 @@
 }
 
 /* Character Colors matching the image */
-.color-amapola { background-color: #d81b60; }
-.color-rubio { background-color: #f39c12; }
-.color-blanco { background-color: #bdc3c7; }
-.color-prado { background-color: #27ae60; }
-.color-celeste { background-color: #2980b9; }
-.color-mora { background-color: #8e44ad; }
+.color-amapola {
+    background-color: #d81b60;
+}
+
+.color-rubio {
+    background-color: #f39c12;
+}
+
+.color-blanco {
+    background-color: #bdc3c7;
+}
+
+.color-prado {
+    background-color: #27ae60;
+}
+
+.color-celeste {
+    background-color: #2980b9;
+}
+
+.color-mora {
+    background-color: #8e44ad;
+}

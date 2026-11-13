@@ -72,13 +72,31 @@ describe('Board Component', () => {
         expect(cell.querySelector('[aria-label="Arma: Cuerda"]')).toBeInTheDocument();
         expect(cell.querySelector('[aria-label="Arma: Cuerda"] img')).toHaveAttribute(
             'src',
-            '/images/armas/Cuerda.png'
+            '/images/armas/cuerda-3d.png'
         );
         expect(cell.querySelector('[aria-label="Jugador: Amapola"] img')).toHaveAttribute(
             'src',
             '/images/fichas/amapola-3d.png'
         );
         expect(document.getElementById('cell-45').querySelector('.cell-pieces')).toBeNull();
+    });
+
+    test('renders 3D weapon token for PISTOLA', () => {
+        render(
+            <Board
+                weapons={[
+                    { id: 4, weapon: 'PISTOLA', currentBox: { x: 3, y: 1 } },
+                ]}
+            />
+        );
+
+        const cell = document.getElementById('cell-25');
+        expect(cell.querySelector('[aria-label="Arma: Pistola"]')).toBeInTheDocument();
+        expect(cell.querySelector('.cell-piece-weapon-3d')).toBeInTheDocument();
+        expect(cell.querySelector('[aria-label="Arma: Pistola"] img')).toHaveAttribute(
+            'src',
+            '/images/armas/pistola-3d.png'
+        );
     });
 
     test('shows each player character color in the player slots', () => {
