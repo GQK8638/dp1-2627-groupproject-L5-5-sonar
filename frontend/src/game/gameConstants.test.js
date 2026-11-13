@@ -6,6 +6,8 @@ import {
     getBonusCardInfo,
     ROOM_IMAGES,
     WEAPON_IMAGES,
+    WEAPON_TOKENS_3D,
+    CHARACTER_SELECT_CARDS,
 } from './gameConstants';
 
 describe('getCardImage', () => {
@@ -34,5 +36,25 @@ describe('getCardImage', () => {
             image: '/images/cartasbonus/suma6.png',
         });
         expect(getBonusCardInfo({ effect: 'SKIP_REFUTATION' }).description).toContain('refutación');
+    });
+
+    test('defines 3D miniature tokens for all 6 weapons', () => {
+        expect(Object.keys(WEAPON_TOKENS_3D)).toHaveLength(6);
+        expect(WEAPON_TOKENS_3D.PISTOLA).toBe('/images/armas/pistola-3d.png');
+        expect(WEAPON_TOKENS_3D.CANDELABRO).toBe('/images/armas/candelabro-3d.png');
+        expect(WEAPON_TOKENS_3D.CUCHILLO).toBe('/images/armas/cuchillo-3d.png');
+        expect(WEAPON_TOKENS_3D.TUBERIA_PLOMO).toBe('/images/armas/tuberia-plomo-3d.png');
+        expect(WEAPON_TOKENS_3D.CUERDA).toBe('/images/armas/cuerda-3d.png');
+        expect(WEAPON_TOKENS_3D.LLAVE_INGLESA).toBe('/images/armas/herramienta-3d.png');
+    });
+
+    test('defines character select portrait cards for all 6 characters', () => {
+        expect(Object.keys(CHARACTER_SELECT_CARDS)).toHaveLength(6);
+        expect(CHARACTER_SELECT_CARDS.AMAPOLA).toBe('/images/personajes/amapola-card.png');
+        expect(CHARACTER_SELECT_CARDS.RUBIO).toBe('/images/personajes/rubio-card.png');
+        expect(CHARACTER_SELECT_CARDS.BLANCO).toBe('/images/personajes/blanco-card.png');
+        expect(CHARACTER_SELECT_CARDS.PRADO).toBe('/images/personajes/prado-card.png');
+        expect(CHARACTER_SELECT_CARDS.CELESTE).toBe('/images/personajes/celeste-card.png');
+        expect(CHARACTER_SELECT_CARDS.MORA).toBe('/images/personajes/mora-card.png');
     });
 });

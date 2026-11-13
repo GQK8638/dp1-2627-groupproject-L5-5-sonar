@@ -5,6 +5,10 @@
     --board-bg-dark: #12151a;
     --board-cell-bg: rgba(255, 255, 255, 0.06);
     --board-cell-border: rgba(255, 255, 255, 0.12);
+    --piece-token-size: clamp(22px, 2.3vw, 28px);
+    --piece-token-size-shared: clamp(14px, 1.4vw, 18px);
+    --weapon-token-size: clamp(25px, 2.6vw, 32px);
+    --weapon-token-size-shared: clamp(16px, 1.6vw, 20px);
 }
 
 .board-page-container {
@@ -513,8 +517,8 @@
    FICHAS DE JUGADOR 3D (Miniaturas vistas desde arriba)
 ------------------------------------------------------------- */
 .cell-piece.cell-piece-3d {
-    width: clamp(22px, 2.3vw, 28px);
-    height: clamp(22px, 2.3vw, 28px);
+    width: var(--piece-token-size);
+    height: var(--piece-token-size);
     border: none !important;
     border-radius: 0 !important;
     background: transparent !important;
@@ -531,8 +535,8 @@
 }
 
 .cell-piece.cell-piece-3d.is-shared-cell {
-    width: clamp(14px, 1.4vw, 18px);
-    height: clamp(14px, 1.4vw, 18px);
+    width: var(--piece-token-size-shared);
+    height: var(--piece-token-size-shared);
 }
 
 .piece-3d-img {
@@ -545,6 +549,30 @@
     filter: drop-shadow(0 2.5px 3.5px rgba(0, 0, 0, 0.85));
     transition: filter 0.25s ease, transform 0.25s ease;
     will-change: transform, filter;
+}
+
+/* -------------------------------------------------------------
+   ARMAS 3D (Miniaturas de armas en el tablero)
+------------------------------------------------------------- */
+.cell-piece.cell-piece-weapon-3d {
+    width: var(--weapon-token-size);
+    height: var(--weapon-token-size);
+    z-index: 14;
+}
+
+.cell-piece.cell-piece-weapon-3d.is-shared-cell {
+    width: var(--weapon-token-size-shared);
+    height: var(--weapon-token-size-shared);
+}
+
+.cell-piece-weapon-3d .piece-3d-weapon-img {
+    filter: drop-shadow(0 2.5px 3.5px rgba(0, 0, 0, 0.85));
+}
+
+.cell-piece-weapon-3d:hover .piece-3d-weapon-img {
+    transform: scale(1.18) translateY(-2px);
+    filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.95))
+            drop-shadow(0 0 8px rgba(34, 197, 94, 0.6));
 }
 
 /* Colores personalizados de aura para cada personaje */

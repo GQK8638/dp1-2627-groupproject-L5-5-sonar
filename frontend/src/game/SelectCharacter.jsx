@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import './estilos.css';
 import logoCluedo from '../static/images/Cluedo_logo.png'
 import api from '../services/api';
-import { CHARACTERS as characters } from './gameConstants';
+import { CHARACTERS as characters, CHARACTER_SELECT_CARDS } from './gameConstants';
 
 const getErrorMessage = (error, fallback) =>
     typeof error.response?.data?.message === 'string'
@@ -59,16 +59,41 @@ export default function SelectCharacter() {
                             <span>Solo puedes elegir los que no estén ya ocupados</span>
                         </div>
                         <div className="characters-grid">
-                            {characters.map((char) => (
-                                <div
-                                    key={char.id}
-                                    className={`character-card ${selectedCharacter === char.id ? 'selected' : ''}`}
-                                    onClick={() => setSelectedCharacter(char.id)}
-                                >
-                                    <div className={`character-color ${char.colorClass}`}></div>
-                                    <p>{char.name}</p>
-                                </div>
-                            ))}
+                            {characters.map((char) => {
+                                const selectCard = CHARACTER_SELECT_CARDS?.[char.apiValue];
+                                const isSelected = selectedCharacter === char.id;
+                                return (
+                                    <div
+                                        key={char.id}
+                                        className={`character-card char-${char.id} ${selectCard ? 'has-card-image' : ''} ${isSelected ? 'selected' : ''}`}
+                                        onClick={() => setSelectedCharacter(char.id)}
+                                        title={char.name}
+                                        aria-label={`Seleccionar ${char.name}`}
+                                        role="button"
+                                        tabIndex={0}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault();
+                                                setSelectedCharacter(char.id);
+                                            }
+                                        }}
+                                    >
+                                        {selectCard ? (
+                                            <img
+                                                src={selectCard}
+                                                alt={char.name}
+                                                className="character-card-img"
+                                                draggable={false}
+                                            />
+                                        ) : (
+                                            <>
+                                                <div className={`character-color ${char.colorClass}`}></div>
+                                                <p>{char.name}</p>
+                                            </>
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
 

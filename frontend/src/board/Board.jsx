@@ -8,6 +8,7 @@ import {
     CHARACTER_TOKENS_3D,
     WEAPON_IMAGES,
     WEAPON_NAMES,
+    WEAPON_TOKENS_3D,
     getCardImage,
     getCardDisplayName,
     getCardTypeName,
@@ -465,71 +466,98 @@ export default function Board({
                                 {!isInRoom && isReachable && <span className="reachable-step-indicator" aria-hidden="true" />}
                                 {(playersOnCell.length > 0 || weaponsOnCell.length > 0) && (
                                     <span className="cell-pieces" aria-label="Fichas en esta casilla">
-                                        {playersOnCell.map((player) => {
-                                            const character = String(player.character ?? '').toUpperCase();
-                                            const isTurnPlayer = activeTurn?.player?.id === player.id;
+                                        {(() => {
                                             const isShared = (playersOnCell.length + weaponsOnCell.length) > 1;
-                                            const token3d = CHARACTER_TOKENS_3D?.[character];
-                                            const isAnimating = animatingPlayer?.id === player.id;
-                                            const moveDx = isAnimating && animatingPlayer?.fromX != null
-                                                ? animatingPlayer.fromX - animatingPlayer.x
-                                                : 0;
-                                            const moveDy = isAnimating && animatingPlayer?.fromY != null
-                                                ? animatingPlayer.fromY - animatingPlayer.y
-                                                : 0;
-                                            const hoppingStyle = isAnimating && (moveDx !== 0 || moveDy !== 0) ? {
-                                                '--move-from-x': moveDx,
-                                                '--move-from-y': moveDy,
-                                            } : undefined;
-
-                                            if (token3d) {
-                                                return (
-                                                    <span
-                                                        key={`player-${player.id}`}
-                                                        className={`cell-piece cell-piece-player cell-piece-3d ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
-                                                        style={hoppingStyle}
-                                                        title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
-                                                        aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
-                                                        role="img"
-                                                    >
-                                                        <img
-                                                            src={token3d}
-                                                            alt=""
-                                                            className="piece-3d-img"
-                                                            draggable={false}
-                                                        />
-                                                    </span>
-                                                );
-                                            }
-
                                             return (
-                                                <span
-                                                    key={`player-${player.id}`}
-                                                    className={`cell-piece cell-piece-player ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
-                                                    style={hoppingStyle}
-                                                    title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
-                                                    aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
-                                                    role="img"
-                                                />
+                                                <>
+                                                    {playersOnCell.map((player) => {
+                                                        const character = String(player.character ?? '').toUpperCase();
+                                                        const isTurnPlayer = activeTurn?.player?.id === player.id;
+                                                        const token3d = CHARACTER_TOKENS_3D?.[character];
+                                                        const isAnimating = animatingPlayer?.id === player.id;
+                                                        const moveDx = isAnimating && animatingPlayer?.fromX != null
+                                                            ? animatingPlayer.fromX - animatingPlayer.x
+                                                            : 0;
+                                                        const moveDy = isAnimating && animatingPlayer?.fromY != null
+                                                            ? animatingPlayer.fromY - animatingPlayer.y
+                                                            : 0;
+                                                        const hoppingStyle = isAnimating && (moveDx !== 0 || moveDy !== 0) ? {
+                                                            '--move-from-x': moveDx,
+                                                            '--move-from-y': moveDy,
+                                                        } : undefined;
+
+                                                        if (token3d) {
+                                                            return (
+                                                                <span
+                                                                    key={`player-${player.id}`}
+                                                                    className={`cell-piece cell-piece-player cell-piece-3d ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
+                                                                    style={hoppingStyle}
+                                                                    title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                                    aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                                    role="img"
+                                                                >
+                                                                    <img
+                                                                        src={token3d}
+                                                                        alt=""
+                                                                        className="piece-3d-img"
+                                                                        draggable={false}
+                                                                    />
+                                                                </span>
+                                                            );
+                                                        }
+
+                                                        return (
+                                                            <span
+                                                                key={`player-${player.id}`}
+                                                                className={`cell-piece cell-piece-player ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
+                                                                style={hoppingStyle}
+                                                                title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                                aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                                role="img"
+                                                            />
+                                                        );
+                                                    })}
+                                                    {weaponsOnCell.map((weapon) => {
+                                                        const weaponName = WEAPON_NAMES[weapon.weapon] ?? weapon.weapon;
+                                                        const weaponImage = WEAPON_IMAGES[weapon.weapon];
+                                                        const weaponToken3d = WEAPON_TOKENS_3D?.[weapon.weapon];
+
+                                                        if (weaponToken3d) {
+                                                            return (
+                                                                <span
+                                                                    key={`weapon-${weapon.id}`}
+                                                                    className={`cell-piece cell-piece-weapon cell-piece-3d cell-piece-weapon-3d ${isShared ? 'is-shared-cell' : ''}`}
+                                                                    title={`Arma: ${weaponName}`}
+                                                                    aria-label={`Arma: ${weaponName}`}
+                                                                    role="img"
+                                                                >
+                                                                    <img
+                                                                        src={weaponToken3d}
+                                                                        alt=""
+                                                                        className="piece-3d-img piece-3d-weapon-img"
+                                                                        draggable={false}
+                                                                    />
+                                                                </span>
+                                                            );
+                                                        }
+
+                                                        return (
+                                                            <span
+                                                                key={`weapon-${weapon.id}`}
+                                                                className="cell-piece cell-piece-weapon"
+                                                                title={`Arma: ${weaponName}`}
+                                                                aria-label={`Arma: ${weaponName}`}
+                                                                role="img"
+                                                            >
+                                                                {weaponImage
+                                                                    ? <img src={weaponImage} alt="" />
+                                                                    : weaponName?.charAt(0) ?? '?'}
+                                                            </span>
+                                                        );
+                                                    })}
+                                                </>
                                             );
-                                        })}
-                                        {weaponsOnCell.map((weapon) => {
-                                            const weaponName = WEAPON_NAMES[weapon.weapon] ?? weapon.weapon;
-                                            const weaponImage = WEAPON_IMAGES[weapon.weapon];
-                                            return (
-                                                <span
-                                                    key={`weapon-${weapon.id}`}
-                                                    className="cell-piece cell-piece-weapon"
-                                                    title={`Arma: ${weaponName}`}
-                                                    aria-label={`Arma: ${weaponName}`}
-                                                    role="img"
-                                                >
-                                                    {weaponImage
-                                                        ? <img src={weaponImage} alt="" />
-                                                        : weaponName?.charAt(0) ?? '?'}
-                                                </span>
-                                            );
-                                        })}
+                                        })()}
                                     </span>
                                 )}
                             </button>
