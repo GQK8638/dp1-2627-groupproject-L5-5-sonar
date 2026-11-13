@@ -43,6 +43,7 @@ describe('AppNavbar', () => {
         render(<AppNavbar />);
 
         expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Lista de Partidas' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Logout' })).toBeInTheDocument();
         expect(screen.getByText('admin')).toBeInTheDocument();

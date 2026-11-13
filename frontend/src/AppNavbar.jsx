@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navbar, NavbarBrand, NavLink, NavItem, Nav, NavbarText, NavbarToggler, Collapse } from 'reactstrap';
 import { Link } from 'react-router-dom';
 import useAuth from './hooks/useAuth';
+import logoCluedo from './static/images/Cluedo_logo.png';
 
 function AppNavbar() {
     const { jwt, roles, username } = useAuth();
@@ -50,6 +51,9 @@ function AppNavbar() {
                 <NavItem>
                     <NavLink className="nav-link-white" tag={Link} to="/dashboard">Dashboard</NavLink>
                 </NavItem>
+                        <NavItem>
+                            <NavLink className="nav-link-white" tag={Link} to="/games/active">Lista de Partidas</NavLink>
+                        </NavItem>
             </>
         )
         userLogout = (
@@ -71,9 +75,9 @@ function AppNavbar() {
 
     return (
         <div>
-            <Navbar expand="md" dark color="dark">
+            <Navbar expand="md" dark color="dark" className="app-navbar">
                 <NavbarBrand href="/" aria-label="Your Game">
-                    <img alt="logo" src="..\src\static\images\Cluedo_logo.png" style={{ height: 40, width: 80 }} />
+                    <img className="app-navbar-logo" alt="Cluedo" src={logoCluedo} />
                 </NavbarBrand>
                 <NavbarToggler onClick={toggleNavbar} className="ms-2" />
                 <Collapse isOpen={!collapsed} navbar>

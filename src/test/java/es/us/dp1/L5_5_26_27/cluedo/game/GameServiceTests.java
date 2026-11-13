@@ -2,6 +2,7 @@ package es.us.dp1.L5_5_26_27.cluedo.game;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -254,6 +255,41 @@ class GameServiceTests {
 
         assertEquals(7, state.myHand().size());
         assertTrue(state.faceUpCards().isEmpty());
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    void getGameState_revealsSolutionOnlyAfterGameEnds() {
+        Game game = gameService.createGame("SolucionFinal", 2, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
+
+        asUser("player1");
+        Game started = gameService.startGame(code);
+        GameSolutionResponse expectedSolution = GameSolutionResponse.from(started.getSolution());
+        GameStateResponse activeState = gameService.getGameState(code);
+
+        assertEquals(GameStatus.STARTED, activeState.status());
+        assertTrue(activeState.solutionSaved());
+        assertNull(activeState.solution());
+
+        started.setWinner(started.getPlayers().get(0));
+        started.setStatus(GameStatus.ENDED);
+
+        GameStateResponse finishedState = gameService.getGameState(code);
+
+        assertEquals(GameStatus.ENDED, finishedState.status());
+        assertEquals(started.getWinner(), finishedState.winner());
+        assertEquals(expectedSolution, finishedState.solution());
+        assertNull(finishedState.activeTurn());
+
+        asUser("player2");
+        GameStateResponse otherPlayerState = gameService.getGameState(code);
+        assertEquals(expectedSolution, otherPlayerState.solution());
+        assertEquals(started.getWinner(), otherPlayerState.winner());
     }
 
     @Test

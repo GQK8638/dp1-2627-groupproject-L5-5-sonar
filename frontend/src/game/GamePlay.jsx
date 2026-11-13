@@ -5,6 +5,7 @@ import api from '../services/api';
 import Board from '../board/Board';
 import InvestigationNotebook from './InvestigationNotebook';
 import AccusationPanel from './AccusationPanel';
+import AccusationResultModal from './AccusationResultModal';
 import BonusCardEventModal from './BonusCardEventModal';
 import BonusRevealNotice from './BonusRevealNotice';
 import NeutralCardsModal from './NeutralCardsModal';
@@ -518,8 +519,17 @@ export default function GamePlay() {
         && !rolling
         && !isInitialRoll
         && gameState.status === 'STARTED';
-    const winnerName = gameState.winner?.user?.username;
-    const winnerCharacter = CHARACTER_NAMES[gameState.winner?.character] || gameState.winner?.character;
+    const finalWinner = gameState.winner || accusationResult?.winner;
+    const finalSolution = gameState.solution || accusationResult?.solution;
+    const gameEnded = gameState.status === 'ENDED' || accusationResult?.gameStatus === 'ENDED';
+    const resultMode = gameEnded
+        ? finalWinner
+            ? finalWinner.user?.username === username ? 'victory' : 'spectator-winner'
+            : 'no-winner'
+        : accusationResult?.correct === false ? 'defeat' : null;
+    const resultPlayer = resultMode === 'victory' || resultMode === 'spectator-winner' ? finalWinner : myPlayer;
+    const resultPlayerName = resultPlayer?.user?.username;
+    const resultPlayerCharacter = CHARACTER_NAMES[resultPlayer?.character] || resultPlayer?.character;
     const canPlayDrawnBonusCard = Boolean(
         bonusCardEvent?.id
         && isMyTurn
@@ -740,6 +750,14 @@ export default function GamePlay() {
                 isOpen={solutionNoticeOpen && gameState.solutionSaved}
                 onClose={() => setSolutionNoticeOpen(false)}
             />
+            <AccusationResultModal
+                mode={resultMode}
+                playerName={resultPlayerName}
+                playerCharacter={resultPlayerCharacter}
+                solution={finalSolution}
+                onClose={() => setAccusationResult(null)}
+                onReturnToMenu={() => navigate('/')}
+            />
             <GamePlayTopBar
                 gameName={gameState.name}
                 gameCode={gameCode}
@@ -814,40 +832,6 @@ export default function GamePlay() {
                         onRoomChange={setAccusationRoom}
                         onAccuse={handleAccuse}
                     />
-                    {accusationResult && !accusationResult.correct && (
-                        <div className="gameplay-suggestion-summary gameplay-resolved-banner" role="status">
-                            <span>
-                                <strong>La acusación no coincide con el sobre.</strong> Quedas eliminado: no puedes
-                                moverte ni formular hipótesis, pero tus cartas siguen sirviendo para refutar.
-                                {accusationResult.revealedHiddenCards?.length > 0 && (
-                                    <>
-                                        {' '}Cartas neutrales que coinciden:{' '}
-                                        {accusationResult.revealedHiddenCards
-                                            .map((card) => getCardDisplayName(card))
-                                            .join(', ')}
-                                        .
-                                    </>
-                                )}
-                            </span>
-                            <button
-                                type="button"
-                                className="gameplay-dismiss-btn"
-                                onClick={() => setAccusationResult(null)}
-                                title="Cerrar aviso de acusación"
-                            >
-                                ✕ Cerrar
-                            </button>
-                        </div>
-                    )}
-                    {gameState.status === 'ENDED' && gameState.winner && (
-                        <div className="gameplay-suggestion-summary gameplay-resolved-banner" role="status">
-                            <span>
-                                <strong>La partida ha terminado.</strong>{' '}
-                                {winnerName || 'Un jugador'}
-                                {winnerCharacter ? ` (${winnerCharacter})` : ''} ha resuelto el misterio.
-                            </span>
-                        </div>
-                    )}
                     <SuggestionPanel
                         canSuggest={canSuggest}
                         currentRoom={currentRoom}
