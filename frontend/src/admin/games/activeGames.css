@@ -2,7 +2,7 @@
     min-height: calc(100vh - 56px);
     margin: 0;
     padding: 2rem 1rem;
-    background-image: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2)), url('../../static/images/background1.jpg');
+    background-image: linear-gradient(180deg, rgba(2, 12, 30, 0.24), rgba(2, 9, 22, 0.48)), url('../../static/images/fondo_mansion.png');
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
