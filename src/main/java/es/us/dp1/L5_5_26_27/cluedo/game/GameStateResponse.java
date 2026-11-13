@@ -31,7 +31,8 @@ public record GameStateResponse(
 		Player winner,
 		SuggestionResponse activeSuggestion,
 		List<BonusCardRevealResponse> pendingBonusReveals,
-		List<BonusCardRevealResponse> publicBonusReveals) {
+		List<BonusCardRevealResponse> publicBonusReveals,
+		GameSolutionResponse solution) {
 
 	public static GameStateResponse from(
 			Game game,
@@ -83,6 +84,9 @@ public record GameStateResponse(
 				game.getWinner(),
 				activeSuggestion,
 				pendingBonusReveals,
-				publicBonusReveals);
+				publicBonusReveals,
+				game.getStatus() == GameStatus.ENDED && game.getSolution() != null
+						? GameSolutionResponse.from(game.getSolution())
+						: null);
 	}
 }

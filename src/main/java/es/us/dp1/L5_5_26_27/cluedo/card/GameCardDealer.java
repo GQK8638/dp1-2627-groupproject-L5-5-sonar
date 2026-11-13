@@ -73,6 +73,7 @@ public class GameCardDealer {
 		solution.setWeaponSolution(secretWeapon.getWeapon());
 		solution.setRoomSolution(secretRoom.getRoom());
 		solutionRepository.save(solution);
+		game.setSolution(solution);
 
 		List<GameCard> cardsToDeal = new ArrayList<>();
 		cardsToDeal.addAll(characterCards);

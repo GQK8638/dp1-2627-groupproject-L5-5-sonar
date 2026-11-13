@@ -580,12 +580,17 @@ describe('GamePlay accusation', () => {
                 gameStatus: 'STARTED',
                 winner: null,
                 revealedHiddenCards: [{ character: 'RUBIO' }],
+                solution: {
+                    character: 'RUBIO',
+                    weapon: 'CANDELABRO',
+                    room: 'STUDY',
+                },
             },
         });
 
         renderGame();
 
-        const accuseButton = await screen.findByRole('button', { name: 'Formular acusación' });
+        const accuseButton = await screen.findByRole('button', { name: 'Formular acusación final' });
         expect(accuseButton).toBeDisabled();
 
         fireEvent.change(screen.getByLabelText('Seleccionar sospechoso de la acusación'), {
@@ -606,7 +611,7 @@ describe('GamePlay accusation', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Corregir' }));
         expect(screen.queryByRole('dialog', { name: 'Confirmar acusación' })).not.toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Formular acusación' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Formular acusación final' }));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar acusación' }));
 
         await waitFor(() => {
@@ -616,11 +621,20 @@ describe('GamePlay accusation', () => {
                 room: 'KITCHEN',
             });
         });
-        expect(await screen.findByText(/La acusación no coincide con el sobre/i)).toBeInTheDocument();
-        expect(screen.getByText(/Rubio/)).toBeInTheDocument();
+        expect(await screen.findByRole('dialog', { name: 'Derrota' })).toBeInTheDocument();
+        expect(screen.getByText(/tu acusación final era incorrecta/i)).toBeInTheDocument();
+        const resultDialog = screen.getByRole('dialog', { name: 'Derrota' });
+        expect(resultDialog.textContent.replace(/\s+/g, ' ')).toContain(
+            'ha fallado la acusación y queda eliminado. No podrá volver a jugar.',
+        );
+        expect(resultDialog).toHaveTextContent('Candelabro');
+        expect(resultDialog).toHaveTextContent('Estudio');
+        expect(resultDialog.querySelector('.accusation-result-card img'))
+            .toHaveAttribute('src', '/images/personajes/Rubio.png');
+        expect(screen.getByRole('button', { name: 'Continuar viendo la partida' })).toBeInTheDocument();
     });
 
-    it('announces the winner when the game has already ended', async () => {
+    it('announces the winner to a spectator without showing a victory screen', async () => {
         api.get.mockResolvedValue({
             data: {
                 ...startedState,
@@ -632,12 +646,78 @@ describe('GamePlay accusation', () => {
                     eliminated: false,
                     user: { username: 'player2' },
                 },
+                solution: {
+                    character: 'BLANCO',
+                    weapon: 'CANDELABRO',
+                    room: 'STUDY',
+                },
             },
         });
 
         renderGame();
 
-        expect(await screen.findByText(/player2 \(Rubio\) ha resuelto el misterio/i)).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Formular acusación' })).not.toBeInTheDocument();
+        expect(await screen.findByRole('dialog', { name: 'Partida finalizada' })).toBeInTheDocument();
+        expect(screen.getByRole('dialog').textContent).toContain(
+            'player2 (Rubio) ha ganado la partida. Tú estabas viendo la partida.',
+        );
+        expect(screen.getByText('Blanco')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Volver al menú' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Formular acusación final' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: '¡Victoria!' })).not.toBeInTheDocument();
+    });
+
+    it('shows a victory screen only to the player who won', async () => {
+        api.get.mockResolvedValue({
+            data: {
+                ...startedState,
+                status: 'ENDED',
+                activeTurn: null,
+                winner: {
+                    ...player,
+                    eliminated: false,
+                },
+                solution: {
+                    character: 'AMAPOLA',
+                    weapon: 'CANDELABRO',
+                    room: 'STUDY',
+                },
+            },
+        });
+
+        renderGame();
+
+        expect(await screen.findByRole('dialog', { name: '¡Victoria!' })).toBeInTheDocument();
+        expect(screen.getByRole('dialog').textContent).toContain(
+            'player1 (Amapola) ha ganado la partida al resolver el misterio.',
+        );
+    });
+
+    it('shows no winner and the solution when every player has been eliminated', async () => {
+        api.get.mockResolvedValue({
+            data: {
+                ...startedState,
+                status: 'ENDED',
+                players: [
+                    { ...player, eliminated: true },
+                    { id: 2, eliminated: true, character: 'RUBIO', user: { username: 'player2' } },
+                ],
+                activeTurn: null,
+                winner: null,
+                solution: {
+                    character: 'BLANCO',
+                    weapon: 'CANDELABRO',
+                    room: 'STUDY',
+                },
+            },
+        });
+
+        renderGame();
+
+        expect(await screen.findByRole('dialog', { name: 'Derrota' })).toBeInTheDocument();
+        expect(screen.getByText(/nadie ha resuelto el misterio/i)).toBeInTheDocument();
+        expect(screen.getByText(/no ha ganado nadie/i)).toBeInTheDocument();
+        expect(screen.getByText('Blanco')).toBeInTheDocument();
+        expect(screen.getByText('Candelabro')).toBeInTheDocument();
+        expect(screen.getByText('Estudio')).toBeInTheDocument();
     });
 });

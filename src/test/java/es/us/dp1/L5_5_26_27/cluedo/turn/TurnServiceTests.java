@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameStateResponse;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameService;
+import es.us.dp1.L5_5_26_27.cluedo.game.GameStatus;
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.BoxType;
@@ -170,6 +171,60 @@ class TurnServiceTests {
                 assertNotNull(activeTurn.getExpiresAt());
                 assertTrue(activeTurn.getExpiresAt().isAfter(Instant.now()));
                 assertTrue(activeTurn.getRemainingSeconds() > 0);
+        }
+
+        @Test
+        @Transactional
+        void shouldSkipEliminatedPlayerAndContinueWithTheRemainingPlayers() {
+                Game game = createAndStartGame("TurnoTrasAcusacionFallida");
+                turnService.initialRoll(game.getCode());
+                asUser("player2");
+                turnService.initialRoll(game.getCode());
+                asUser("player3");
+                turnService.initialRoll(game.getCode());
+
+                Turn activeTurn = turnRepository
+                                .findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                                .orElseThrow();
+                Player eliminatedPlayer = activeTurn.getPlayer();
+                eliminatedPlayer.setEliminated(true);
+                playerRepository.save(eliminatedPlayer);
+
+                asUser(eliminatedPlayer.getUser().getUsername());
+                Turn nextTurn = turnService.finishTurn(activeTurn.getId());
+
+                assertEquals(TurnStatus.FINISHED, activeTurn.getStatus());
+                assertFalse(nextTurn.getPlayer().isEliminated());
+                assertFalse(nextTurn.getPlayer().getId().equals(eliminatedPlayer.getId()));
+                assertEquals(GameStatus.STARTED, game.getStatus());
+        }
+
+        @Test
+        @Transactional
+        void shouldEndGameWithoutWinnerAndExposeSolutionWhenEveryPlayerIsEliminated() {
+                Game game = createAndStartGame("TodosEliminados");
+                turnService.initialRoll(game.getCode());
+                asUser("player2");
+                turnService.initialRoll(game.getCode());
+                asUser("player3");
+                turnService.initialRoll(game.getCode());
+
+                Turn activeTurn = turnRepository
+                                .findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+                                .orElseThrow();
+                List<Player> players = playerRepository.findByGameOrderByIdAsc(game);
+                players.forEach(player -> player.setEliminated(true));
+                playerRepository.saveAll(players);
+
+                asUser(activeTurn.getPlayer().getUser().getUsername());
+                turnService.finishTurn(activeTurn.getId());
+
+                GameStateResponse finalState = gameService.getGameState(game.getCode());
+
+                assertEquals(GameStatus.ENDED, finalState.status());
+                assertNull(finalState.winner());
+                assertNull(finalState.activeTurn());
+                assertNotNull(finalState.solution());
         }
 
         @Test
