@@ -10,8 +10,9 @@ import es.us.dp1.L5_5_26_27.cluedo.card.CardService;
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.Solution;
 import es.us.dp1.L5_5_26_27.cluedo.card.SolutionRepository;
-import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccusationOutsideCenterException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameNotStartedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidGameCodeException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.NoActiveTurnException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.NotYourTurnException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.PlayerEliminatedException;
@@ -54,8 +55,9 @@ public class AccusationService {
 
 	@Transactional
 	public AccusationResponse accuse(String code, AccusationRequest request) {
-		Game game = gameRepository.findByCode(code.trim().toUpperCase())
-				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", code.trim().toUpperCase()));
+		String normalizedCode = normalizeCode(code);
+		Game game = gameRepository.findByCode(normalizedCode)
+				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalizedCode));
 		if (game.getStatus() != GameStatus.STARTED) {
 			throw new GameNotStartedException("La partida no está en curso");
 		}
@@ -74,7 +76,7 @@ public class AccusationService {
 		}
 		turnService.validateAction(turn);
 		if (!BoardLayout.isInAccusationRoom(player.getCurrentBox())) {
-			throw new GameRuleException("Solo puedes acusar desde la casilla central");
+			throw new AccusationOutsideCenterException();
 		}
 
 		Solution solution = solutionRepository.findByGame(game)
@@ -99,5 +101,16 @@ public class AccusationService {
 		playerRepository.save(player);
 		turnService.finishTurn(turn.getId());
 		return new AccusationResponse(false, game.getStatus(), null, revealed);
+	}
+
+	private String normalizeCode(String code) {
+		if (code == null || code.isBlank()) {
+			throw new InvalidGameCodeException();
+		}
+		String normalized = code.trim().toUpperCase();
+		if (normalized.startsWith("#")) {
+			normalized = normalized.substring(1);
+		}
+		return normalized;
 	}
 }

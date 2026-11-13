@@ -28,6 +28,7 @@ import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
 import es.us.dp1.L5_5_26_27.cluedo.configuration.SecurityConfiguration;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameStatus;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
+import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 import es.us.dp1.L5_5_26_27.cluedo.weapon.WeaponType;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
@@ -66,6 +67,27 @@ class AccusationRestControllerTests {
 				.andExpect(jsonPath("$.gameStatus").value("ENDED"));
 
 		verify(accusationService).accuse(eq(code), any(AccusationRequest.class));
+	}
+
+	@Test
+	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	void shouldReturnTheWinnerWhenTheAccusationIsCorrect() throws Exception {
+		String code = "TEST01";
+		AccusationRequest request = new AccusationRequest(CharacterType.AMAPOLA, WeaponType.PISTOLA, RoomType.KITCHEN);
+		Player winner = new Player();
+		winner.setId(4);
+		AccusationResponse response = new AccusationResponse(true, GameStatus.ENDED, winner, List.of());
+
+		when(accusationService.accuse(eq(code), any(AccusationRequest.class))).thenReturn(response);
+
+		mockMvc.perform(post("/api/v1/games/{code}/accusations", code)
+				.with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.correct").value(true))
+				.andExpect(jsonPath("$.gameStatus").value("ENDED"))
+				.andExpect(jsonPath("$.winner.id").value(4));
 	}
 
 	@Test

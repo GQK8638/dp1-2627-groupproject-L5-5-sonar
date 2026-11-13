@@ -493,4 +493,34 @@ class SuggestionServiceTests {
 		asUser(responder.getUser().getUsername());
 		assertThrows(IllegalArgumentException.class, () -> suggestionService.pass(code, null));
 	}
+
+	@Test
+	@Transactional
+	void shouldAskAnEliminatedPlayerToRefute() {
+		Game game = createAndStartGameWithTurn("SalaAcusacionEliminado");
+		String code = game.getCode();
+
+		Turn activeTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
+				.orElseThrow();
+		Player activePlayer = activeTurn.getPlayer();
+		Player nextInOrder = playerRepository.findByGameOrderByIdAsc(game).stream()
+				.filter(p -> p.getTurnOrder() != null && !p.getId().equals(activePlayer.getId()))
+				.sorted(java.util.Comparator.comparing(Player::getTurnOrder))
+				.filter(p -> p.getTurnOrder() > activePlayer.getTurnOrder())
+				.findFirst()
+				.orElseGet(() -> playerRepository.findByGameOrderByIdAsc(game).stream()
+						.filter(p -> p.getTurnOrder() != null && !p.getId().equals(activePlayer.getId()))
+						.sorted(java.util.Comparator.comparing(Player::getTurnOrder))
+						.findFirst()
+						.orElseThrow());
+		nextInOrder.setEliminated(true);
+		playerRepository.save(nextInOrder);
+
+		boardService.teleportPlayerToRoom(activePlayer, RoomType.KITCHEN);
+		asUser(activePlayer.getUser().getUsername());
+		SuggestionResponse response = suggestionService.suggest(code,
+				new SuggestionRequest(CharacterType.RUBIO, WeaponType.PISTOLA, RoomType.KITCHEN));
+
+		assertEquals(nextInOrder.getId(), response.currentResponderId());
+	}
 }

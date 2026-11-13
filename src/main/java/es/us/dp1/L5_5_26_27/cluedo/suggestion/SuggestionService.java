@@ -228,16 +228,13 @@ public class SuggestionService {
 					.ifPresent(suspectPlayer -> boardService.teleportPlayerToRoom(suspectPlayer, room));
 		}
 
-		List<Player> activePlayers = playerRepository.findByGameOrderByIdAsc(game).stream()
-				.filter(p -> !p.isEliminated() && p.getTurnOrder() != null)
-				.sorted(Comparator.comparing(Player::getTurnOrder))
-				.toList();
+		List<Player> responders = playersWhoCanRefute(game);
 
-		int currentIndex = activePlayers.indexOf(player);
+		int currentIndex = responders.indexOf(player);
 		Player firstResponder = null;
 		SuggestionStatus status = SuggestionStatus.NOT_REFUTED;
-		if (activePlayers.size() > 1 && currentIndex >= 0) {
-			firstResponder = activePlayers.get((currentIndex + 1) % activePlayers.size());
+		if (responders.size() > 1 && currentIndex >= 0) {
+			firstResponder = responders.get((currentIndex + 1) % responders.size());
 			status = SuggestionStatus.PENDING;
 			turn.setExpiresAt(Instant.now().plusSeconds(25));
 		} else {
@@ -396,13 +393,10 @@ public class SuggestionService {
 			}
 		}
 
-		List<Player> activePlayers = playerRepository.findByGameOrderByIdAsc(game).stream()
-				.filter(p -> !p.isEliminated() && p.getTurnOrder() != null)
-				.sorted(Comparator.comparing(Player::getTurnOrder))
-				.toList();
+		List<Player> responders = playersWhoCanRefute(game);
 
-		int currentIndex = activePlayers.indexOf(player);
-		Player nextResponder = activePlayers.get((currentIndex + 1) % activePlayers.size());
+		int currentIndex = responders.indexOf(player);
+		Player nextResponder = responders.get((currentIndex + 1) % responders.size());
 
 		if (nextResponder.getId().equals(turn.getPlayer().getId())) {
 			suggestion.setStatus(SuggestionStatus.NOT_REFUTED);
@@ -430,6 +424,14 @@ public class SuggestionService {
 		return turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
 				.flatMap(suggestionRepository::findByTurn)
 				.map(suggestion -> SuggestionResponse.from(suggestion, currentUser.getId()));
+	}
+
+	private List<Player> playersWhoCanRefute(Game game) {
+		// RN-9: el eliminado no se mueve ni sugiere, pero sus cartas siguen refutando.
+		return playerRepository.findByGameOrderByIdAsc(game).stream()
+				.filter(p -> p.getTurnOrder() != null)
+				.sorted(Comparator.comparing(Player::getTurnOrder))
+				.toList();
 	}
 
 	private String normalizeCode(String code) {
