@@ -4,6 +4,7 @@ import useAuth from '../hooks/useAuth';
 import api from '../services/api';
 import Board from '../board/Board';
 import InvestigationNotebook from './InvestigationNotebook';
+import AccusationPanel from './AccusationPanel';
 import BonusCardEventModal from './BonusCardEventModal';
 import BonusRevealNotice from './BonusRevealNotice';
 import NeutralCardsModal from './NeutralCardsModal';
@@ -59,6 +60,11 @@ export default function GamePlay() {
     const [isUsingPassage, setIsUsingPassage] = useState(false);
     const [suggestSuspect, setSuggestSuspect] = useState('');
     const [suggestWeapon, setSuggestWeapon] = useState('');
+    const [accusationCharacter, setAccusationCharacter] = useState('');
+    const [accusationWeapon, setAccusationWeapon] = useState('');
+    const [accusationRoom, setAccusationRoom] = useState('');
+    const [isAccusing, setIsAccusing] = useState(false);
+    const [accusationResult, setAccusationResult] = useState(null);
     const [isSuggesting, setIsSuggesting] = useState(false);
     const [selectedRefuteCardId, setSelectedRefuteCardId] = useState('');
     const [isRefuting, setIsRefuting] = useState(false);
@@ -503,7 +509,17 @@ export default function GamePlay() {
     const matchingCards = (isMyTurnToRefute && activeSuggestion)
         ? myHand.filter((card) => cardMatchesSuggestion(card, activeSuggestion))
         : [];
-    const canSuggest = isMyTurn && isInCardRoom && !hasSuggested && !isMoving && !rolling;
+    const canSuggest = isMyTurn && isInCardRoom && !hasSuggested && !isMoving && !rolling && !myPlayer?.eliminated;
+    const canAccuse = isMyTurn
+        && currentRoom === 'CENTER'
+        && !myPlayer?.eliminated
+        && !hasSuggested
+        && !isMoving
+        && !rolling
+        && !isInitialRoll
+        && gameState.status === 'STARTED';
+    const winnerName = gameState.winner?.user?.username;
+    const winnerCharacter = CHARACTER_NAMES[gameState.winner?.character] || gameState.winner?.character;
     const canPlayDrawnBonusCard = Boolean(
         bonusCardEvent?.id
         && isMyTurn
@@ -610,6 +626,28 @@ export default function GamePlay() {
 
         if (shouldAutoFinish) {
             await finishCurrentTurn();
+        }
+    };
+
+    const handleAccuse = async () => {
+        if (!accusationCharacter || !accusationWeapon || !accusationRoom) return;
+        try {
+            setIsAccusing(true);
+            setError('');
+            const response = await api.post(`/games/${encodeURIComponent(gameCode)}/accusations`, {
+                character: accusationCharacter,
+                weapon: accusationWeapon,
+                room: accusationRoom,
+            });
+            setAccusationResult(response.data);
+            setAccusationCharacter('');
+            setAccusationWeapon('');
+            setAccusationRoom('');
+            await fetchGameState();
+        } catch (accusationError) {
+            setError(getErrorMessage(accusationError, 'No se ha podido formular la acusación.'));
+        } finally {
+            setIsAccusing(false);
         }
     };
 
@@ -765,6 +803,51 @@ export default function GamePlay() {
                     onSecretPassage={useSecretPassage}
                     onFinishTurn={finishCurrentTurn}
                 >
+                    <AccusationPanel
+                        canAccuse={canAccuse}
+                        character={accusationCharacter}
+                        weapon={accusationWeapon}
+                        room={accusationRoom}
+                        isAccusing={isAccusing}
+                        onCharacterChange={setAccusationCharacter}
+                        onWeaponChange={setAccusationWeapon}
+                        onRoomChange={setAccusationRoom}
+                        onAccuse={handleAccuse}
+                    />
+                    {accusationResult && !accusationResult.correct && (
+                        <div className="gameplay-suggestion-summary gameplay-resolved-banner" role="status">
+                            <span>
+                                <strong>La acusación no coincide con el sobre.</strong> Quedas eliminado: no puedes
+                                moverte ni formular hipótesis, pero tus cartas siguen sirviendo para refutar.
+                                {accusationResult.revealedHiddenCards?.length > 0 && (
+                                    <>
+                                        {' '}Cartas neutrales que coinciden:{' '}
+                                        {accusationResult.revealedHiddenCards
+                                            .map((card) => getCardDisplayName(card))
+                                            .join(', ')}
+                                        .
+                                    </>
+                                )}
+                            </span>
+                            <button
+                                type="button"
+                                className="gameplay-dismiss-btn"
+                                onClick={() => setAccusationResult(null)}
+                                title="Cerrar aviso de acusación"
+                            >
+                                ✕ Cerrar
+                            </button>
+                        </div>
+                    )}
+                    {gameState.status === 'ENDED' && gameState.winner && (
+                        <div className="gameplay-suggestion-summary gameplay-resolved-banner" role="status">
+                            <span>
+                                <strong>La partida ha terminado.</strong>{' '}
+                                {winnerName || 'Un jugador'}
+                                {winnerCharacter ? ` (${winnerCharacter})` : ''} ha resuelto el misterio.
+                            </span>
+                        </div>
+                    )}
                     <SuggestionPanel
                         canSuggest={canSuggest}
                         currentRoom={currentRoom}

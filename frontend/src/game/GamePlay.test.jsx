@@ -525,3 +525,119 @@ describe('GamePlay bonus card flow', () => {
         vi.useRealTimers();
     });
 });
+
+describe('GamePlay accusation', () => {
+    const player = {
+        id: 1,
+        character: 'AMAPOLA',
+        initialDiceResult: 6,
+        eliminated: false,
+        user: { username: 'player1' },
+        currentBox: { id: 10, x: 10, y: 10, type: 'ROOM', room: 'CENTER' },
+    };
+
+    const startedState = {
+        name: 'Test',
+        code: 'TEST01',
+        maxPlayers: 3,
+        status: 'STARTED',
+        players: [player],
+        board: { boxes: [player.currentBox] },
+        activeTurn: {
+            id: 51,
+            turnNumber: 1,
+            status: 'ACTIVE',
+            player,
+            diceResult: null,
+            hasMoved: false,
+            expiresAt: null,
+        },
+        myHand: [],
+        myBonusCards: [],
+        faceUpCards: [],
+        weaponTokens: [],
+        solutionSaved: false,
+        winner: null,
+    };
+
+    const renderGame = () => render(
+        <MemoryRouter initialEntries={['/games/TEST01']}>
+            <Routes>
+                <Route path="/games/:gameCode" element={<GamePlay />} />
+            </Routes>
+        </MemoryRouter>,
+    );
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('asks for confirmation before sending the accusation and shows a wrong result', async () => {
+        api.get.mockResolvedValue({ data: startedState });
+        api.post.mockResolvedValue({
+            data: {
+                correct: false,
+                gameStatus: 'STARTED',
+                winner: null,
+                revealedHiddenCards: [{ character: 'RUBIO' }],
+            },
+        });
+
+        renderGame();
+
+        const accuseButton = await screen.findByRole('button', { name: 'Formular acusación' });
+        expect(accuseButton).toBeDisabled();
+
+        fireEvent.change(screen.getByLabelText('Seleccionar sospechoso de la acusación'), {
+            target: { value: 'AMAPOLA' },
+        });
+        fireEvent.change(screen.getByLabelText('Seleccionar arma de la acusación'), {
+            target: { value: 'PISTOLA' },
+        });
+        fireEvent.change(screen.getByLabelText('Seleccionar habitación de la acusación'), {
+            target: { value: 'KITCHEN' },
+        });
+        expect(accuseButton).toBeEnabled();
+
+        fireEvent.click(accuseButton);
+        expect(screen.getByRole('dialog', { name: 'Confirmar acusación' })).toBeInTheDocument();
+        expect(api.post).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Corregir' }));
+        expect(screen.queryByRole('dialog', { name: 'Confirmar acusación' })).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Formular acusación' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar acusación' }));
+
+        await waitFor(() => {
+            expect(api.post).toHaveBeenCalledWith('/games/TEST01/accusations', {
+                character: 'AMAPOLA',
+                weapon: 'PISTOLA',
+                room: 'KITCHEN',
+            });
+        });
+        expect(await screen.findByText(/La acusación no coincide con el sobre/i)).toBeInTheDocument();
+        expect(screen.getByText(/Rubio/)).toBeInTheDocument();
+    });
+
+    it('announces the winner when the game has already ended', async () => {
+        api.get.mockResolvedValue({
+            data: {
+                ...startedState,
+                status: 'ENDED',
+                activeTurn: null,
+                winner: {
+                    id: 2,
+                    character: 'RUBIO',
+                    eliminated: false,
+                    user: { username: 'player2' },
+                },
+            },
+        });
+
+        renderGame();
+
+        expect(await screen.findByText(/player2 \(Rubio\) ha resuelto el misterio/i)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Formular acusación' })).not.toBeInTheDocument();
+    });
+});

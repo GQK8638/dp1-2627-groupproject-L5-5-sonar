@@ -32,7 +32,8 @@ export default function PlayersPanel({ players, maxPlayers, activePlayerId, user
                                     {CHARACTER_NAMES[character] ?? character}
                                 </span>
                             </div>
-                            {isCurrentTurn && <span className="gameplay-panel-badge">Turno</span>}
+                            {player.eliminated && <span className="gameplay-panel-badge">Eliminado</span>}
+                            {isCurrentTurn && !player.eliminated && <span className="gameplay-panel-badge">Turno</span>}
                         </div>
                     );
                 })}
