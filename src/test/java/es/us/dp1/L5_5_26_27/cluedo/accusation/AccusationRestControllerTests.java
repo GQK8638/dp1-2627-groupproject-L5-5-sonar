@@ -26,6 +26,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
 import es.us.dp1.L5_5_26_27.cluedo.configuration.SecurityConfiguration;
+import es.us.dp1.L5_5_26_27.cluedo.game.GameSolutionResponse;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameStatus;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
@@ -54,7 +55,8 @@ class AccusationRestControllerTests {
 	void shouldAccuseSuccessfullyAndDelegateTheRequest() throws Exception {
 		String code = "TEST01";
 		AccusationRequest request = new AccusationRequest(CharacterType.AMAPOLA, WeaponType.PISTOLA, RoomType.KITCHEN);
-		AccusationResponse response = new AccusationResponse(false, GameStatus.ENDED, null, List.of());
+		AccusationResponse response = new AccusationResponse(false, GameStatus.STARTED, null, List.of(),
+				new GameSolutionResponse(CharacterType.RUBIO, WeaponType.CANDELABRO, RoomType.STUDY));
 
 		when(accusationService.accuse(eq(code), any(AccusationRequest.class))).thenReturn(response);
 
@@ -64,7 +66,10 @@ class AccusationRestControllerTests {
 				.content(objectMapper.writeValueAsString(request)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.correct").value(false))
-				.andExpect(jsonPath("$.gameStatus").value("ENDED"));
+				.andExpect(jsonPath("$.gameStatus").value("STARTED"))
+				.andExpect(jsonPath("$.solution.character").value("RUBIO"))
+				.andExpect(jsonPath("$.solution.weapon").value("CANDELABRO"))
+				.andExpect(jsonPath("$.solution.room").value("STUDY"));
 
 		verify(accusationService).accuse(eq(code), any(AccusationRequest.class));
 	}
@@ -76,7 +81,8 @@ class AccusationRestControllerTests {
 		AccusationRequest request = new AccusationRequest(CharacterType.AMAPOLA, WeaponType.PISTOLA, RoomType.KITCHEN);
 		Player winner = new Player();
 		winner.setId(4);
-		AccusationResponse response = new AccusationResponse(true, GameStatus.ENDED, winner, List.of());
+		AccusationResponse response = new AccusationResponse(true, GameStatus.ENDED, winner, List.of(),
+				new GameSolutionResponse(CharacterType.AMAPOLA, WeaponType.PISTOLA, RoomType.KITCHEN));
 
 		when(accusationService.accuse(eq(code), any(AccusationRequest.class))).thenReturn(response);
 
@@ -87,7 +93,8 @@ class AccusationRestControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.correct").value(true))
 				.andExpect(jsonPath("$.gameStatus").value("ENDED"))
-				.andExpect(jsonPath("$.winner.id").value(4));
+				.andExpect(jsonPath("$.winner.id").value(4))
+				.andExpect(jsonPath("$.solution.character").value("AMAPOLA"));
 	}
 
 	@Test

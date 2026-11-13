@@ -40,6 +40,7 @@ import es.us.dp1.L5_5_26_27.cluedo.exceptions.PlayerNotInGameException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameRepository;
+import es.us.dp1.L5_5_26_27.cluedo.game.GameSolutionResponse;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameStatus;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
@@ -129,6 +130,7 @@ class AccusationServiceTests {
 		assertEquals(GameStatus.ENDED, response.gameStatus());
 		assertEquals(player, response.winner());
 		assertTrue(response.revealedHiddenCards().isEmpty());
+		assertEquals(GameSolutionResponse.from(solution), response.solution());
 		assertEquals(player, game.getWinner());
 		assertEquals(GameStatus.ENDED, game.getStatus());
 		assertEquals(TurnStatus.FINISHED, turn.getStatus());
@@ -157,6 +159,7 @@ class AccusationServiceTests {
 		assertEquals(GameStatus.STARTED, response.gameStatus());
 		assertNull(response.winner());
 		assertEquals(List.of(hiddenMatch), response.revealedHiddenCards());
+		assertEquals(GameSolutionResponse.from(solution), response.solution());
 		assertTrue(player.isEliminated());
 		assertSame(hand, player.getHand());
 		verify(playerRepository).save(player);

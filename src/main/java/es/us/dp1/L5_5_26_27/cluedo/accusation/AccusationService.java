@@ -20,6 +20,7 @@ import es.us.dp1.L5_5_26_27.cluedo.exceptions.PlayerNotInGameException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameRepository;
+import es.us.dp1.L5_5_26_27.cluedo.game.GameSolutionResponse;
 import es.us.dp1.L5_5_26_27.cluedo.game.GameStatus;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 import es.us.dp1.L5_5_26_27.cluedo.player.PlayerRepository;
@@ -92,7 +93,8 @@ public class AccusationService {
 			turn.setStatus(TurnStatus.FINISHED);
 			turnRepository.save(turn);
 			gameRepository.save(game);
-			return new AccusationResponse(true, game.getStatus(), player, List.of());
+			return new AccusationResponse(true, game.getStatus(), player, List.of(),
+					GameSolutionResponse.from(solution));
 		}
 
 		List<GameCard> revealed = cardService.getHiddenCardsMatching(game, request.character(), request.weapon(),
@@ -100,7 +102,8 @@ public class AccusationService {
 		player.setEliminated(true);
 		playerRepository.save(player);
 		turnService.finishTurn(turn.getId());
-		return new AccusationResponse(false, game.getStatus(), null, revealed);
+		return new AccusationResponse(false, game.getStatus(), null, revealed,
+				GameSolutionResponse.from(solution));
 	}
 
 	private String normalizeCode(String code) {

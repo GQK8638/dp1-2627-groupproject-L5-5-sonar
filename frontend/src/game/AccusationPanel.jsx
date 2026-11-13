@@ -30,10 +30,16 @@ export default function AccusationPanel({
         setConfirming(false);
     };
 
+    const submitAccusation = () => {
+        if (isAccusing) return;
+        setConfirming(false);
+        onAccuse();
+    };
+
     return (
         <div className="gameplay-suggestion-panel">
             <div className="gameplay-suggestion-header">
-                <strong>Formular acusación</strong>
+                <strong>Acusación final</strong>
                 <span className="gameplay-suggestion-room">
                     Estás en el <b>Centro</b>
                 </span>
@@ -49,7 +55,7 @@ export default function AccusationPanel({
                         <button
                             type="button"
                             className="gameplay-roll-button"
-                            onClick={onAccuse}
+                            onClick={submitAccusation}
                             disabled={isAccusing}
                         >
                             {isAccusing ? 'Acusando...' : 'Confirmar acusación'}
@@ -105,7 +111,7 @@ export default function AccusationPanel({
                         onClick={reviewAccusation}
                         disabled={!selectionComplete || isAccusing}
                     >
-                        Formular acusación
+                        Formular acusación final
                     </button>
                 </div>
             )}
