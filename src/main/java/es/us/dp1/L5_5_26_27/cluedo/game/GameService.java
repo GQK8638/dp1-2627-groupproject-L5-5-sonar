@@ -118,6 +118,15 @@ public class GameService {
 	}
 
 	@Transactional(readOnly = true)
+	public List<ActiveGameResponse> getAllGamesForAdministration() {
+		User current = userService.findCurrentUser();
+		if (!current.hasAuthority("ADMIN")) {
+			throw new AccessDeniedException("Necesitas el Rol de Administrador para consultar la lista de partidas");
+		}
+		return gameRepository.findAll().stream().map(ActiveGameResponse::from).toList();
+	}
+
+	@Transactional(readOnly = true)
 	public Game validateAccess(String code) {
 		Game game = findWaitingGame(code);
 		User current = userService.findCurrentUser();
