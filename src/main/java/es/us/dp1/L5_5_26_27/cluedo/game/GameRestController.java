@@ -35,6 +35,11 @@ class GameRestController {
 		return new ResponseEntity<>(created, HttpStatus.CREATED);
 	}
 
+	@GetMapping("/active")
+	public ResponseEntity<java.util.List<ActiveGameResponse>> allGames() {
+		return new ResponseEntity<>(gameService.getAllGamesForAdministration(), HttpStatus.OK);
+	}
+
 	@GetMapping("{code}/join")
 	public ResponseEntity<Game> validateAccess(@PathVariable("code") String code) {
 		return new ResponseEntity<>(gameService.validateAccess(code), HttpStatus.OK);
