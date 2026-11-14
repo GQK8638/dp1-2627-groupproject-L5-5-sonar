@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react';
+import SuggestionModal from './SuggestionModal';
+import RefutationModal from './RefutationModal';
 import {
-    CHARACTERS,
     CHARACTER_NAMES,
     CHARACTER_IMAGES,
     CHARACTER_SELECT_CARDS,
     ROOM_NAMES,
-    ROOM_IMAGES,
     WEAPON_NAMES,
-    WEAPON_IMAGES,
     getCardDisplayName,
     getCardTypeName,
 } from './gameConstants';
@@ -26,7 +25,7 @@ export default function SuggestionPanel({
     isHypothesisPending,
     isMyTurnToRefute,
     isMySuggestion,
-    matchingCards,
+    matchingCards = [],
     selectedRefuteCardId,
     isRefuting,
     onRefuteCardChange,
@@ -38,159 +37,76 @@ export default function SuggestionPanel({
     usingBonusCardId,
     hasPeekCard,
     onPeek,
+    myHand = [],
+    players = [],
+    hasMoved = false,
+    diceResult = null,
 }) {
-    const [isModalOpen, setIsModalOpen] = useState(true);
+    const isChoosingAfterRoll = Boolean(diceResult != null && !hasMoved);
+    const [isModalOpen, setIsModalOpen] = useState(!isChoosingAfterRoll);
+    const [isRefuteModalOpen, setIsRefuteModalOpen] = useState(true);
 
     useEffect(() => {
         if (canSuggest) {
-            setIsModalOpen(true);
+            if (hasMoved || diceResult == null) {
+                setIsModalOpen(true);
+            } else {
+                setIsModalOpen(false);
+            }
         }
-    }, [canSuggest, currentRoom]);
+    }, [canSuggest, currentRoom, hasMoved, diceResult]);
+
+    useEffect(() => {
+        if (isHypothesisPending && isMyTurnToRefute) {
+            setIsRefuteModalOpen(true);
+            if (matchingCards.length === 1 && !selectedRefuteCardId) {
+                onRefuteCardChange?.(matchingCards[0].id);
+            }
+        }
+    }, [isHypothesisPending, isMyTurnToRefute, activeSuggestion?.id]);
 
     if (!canSuggest && !(hasSuggested && activeSuggestion)) return null;
 
     const suggesterName = activeSuggestion?.suggestedByPlayerName || activePlayerName;
     const roomName = ROOM_NAMES[currentRoom] || currentRoom;
-    const roomImage = ROOM_IMAGES[currentRoom];
+
+    // Suggester info for HU-017 refutation modal header
+    const suggesterPlayer = players.find(
+        (p) => p.id === activeSuggestion?.suggestedByPlayerId || p.user?.username === suggesterName
+    );
+    const suggesterCharKey = suggesterPlayer?.character;
+    const charKeyUpper = String(suggesterCharKey || '').toUpperCase();
+    const suggesterAvatarImg = CHARACTER_SELECT_CARDS[charKeyUpper] || CHARACTER_IMAGES[charKeyUpper] || null;
 
     return (
         <>
-            {canSuggest && isModalOpen && (
-                <div
-                    className="suggestion-modal-overlay"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="suggestion-modal-title"
-                    onClick={(e) => {
-                        if (e.target === e.currentTarget) {
-                            setIsModalOpen(false);
-                        }
-                    }}
-                >
-                    <div className="suggestion-modal-card">
-                        <button
-                            type="button"
-                            className="suggestion-modal-close"
-                            onClick={() => setIsModalOpen(false)}
-                            aria-label="Cerrar sugerencia"
-                            title="Cerrar ventana para ver el tablero"
-                        >
-                            ✕
-                        </button>
+            {/* HU-016 Suggestion Formulation Modal */}
+            <SuggestionModal
+                isOpen={Boolean(canSuggest && isModalOpen)}
+                onClose={() => setIsModalOpen(false)}
+                currentRoom={currentRoom}
+                suggestSuspect={suggestSuspect}
+                suggestWeapon={suggestWeapon}
+                isSuggesting={isSuggesting}
+                onSuspectChange={onSuspectChange}
+                onWeaponChange={onWeaponChange}
+                onSuggest={onSuggest}
+            />
 
-                        <div className="suggestion-modal-header">
-                            <div className="suggestion-room-thumbnail">
-                                {roomImage ? (
-                                    <img src={roomImage} alt={roomName} />
-                                ) : (
-                                    <div className="suggestion-room-fallback">🚪</div>
-                                )}
-                            </div>
-                            <div className="suggestion-header-text">
-                                <h2 id="suggestion-modal-title">Sugerencia</h2>
-                                <p>
-                                    Estás en el <span className="suggestion-room-highlight">{roomName}</span>. Selecciona un sospechoso y un arma para formular tu sugerencia.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="suggestion-section">
-                            <h3 className="suggestion-section-title">Sospechoso</h3>
-                            <div className="suggestion-choices-container">
-                                <div className="suggestion-choices-grid">
-                                    {CHARACTERS.map((char) => {
-                                        const isSelected = suggestSuspect === char.apiValue;
-                                        const charImg = CHARACTER_SELECT_CARDS?.[char.apiValue] || CHARACTER_IMAGES[char.apiValue];
-                                        return (
-                                            <button
-                                                key={char.id}
-                                                type="button"
-                                                className={`suggestion-choice-card is-character ${isSelected ? 'selected' : ''}`}
-                                                onClick={() => onSuspectChange(char.apiValue)}
-                                                aria-label={`Sospechoso: ${char.name}`}
-                                                aria-pressed={isSelected}
-                                                title={`Sospechoso: ${char.name}`}
-                                                disabled={isSuggesting}
-                                            >
-                                                <div className="suggestion-choice-img-wrap">
-                                                    {charImg && (
-                                                        <img src={charImg} alt="" draggable={false} />
-                                                    )}
-                                                </div>
-                                                <span className="suggestion-choice-label">{char.name}</span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="suggestion-section">
-                            <h3 className="suggestion-section-title">Arma</h3>
-                            <div className="suggestion-choices-container">
-                                <div className="suggestion-choices-grid">
-                                    {Object.entries(WEAPON_NAMES).map(([weapKey, weapName]) => {
-                                        const isSelected = suggestWeapon === weapKey;
-                                        const weapImg = WEAPON_IMAGES[weapKey];
-                                        return (
-                                            <button
-                                                key={weapKey}
-                                                type="button"
-                                                className={`suggestion-choice-card is-weapon ${isSelected ? 'selected' : ''}`}
-                                                onClick={() => onWeaponChange(weapKey)}
-                                                aria-label={`Arma: ${weapName}`}
-                                                aria-pressed={isSelected}
-                                                title={`Arma: ${weapName}`}
-                                                disabled={isSuggesting}
-                                            >
-                                                <div className="suggestion-choice-img-wrap">
-                                                    {weapImg && (
-                                                        <img src={weapImg} alt="" draggable={false} />
-                                                    )}
-                                                </div>
-                                                <span className="suggestion-choice-label">{weapName}</span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="suggestion-modal-footer">
-                            <button
-                                type="button"
-                                className="suggestion-submit-button"
-                                onClick={onSuggest}
-                                disabled={!suggestSuspect || !suggestWeapon || isSuggesting}
-                            >
-                                <svg
-                                    className="suggestion-submit-icon"
-                                    viewBox="0 0 24 24"
-                                    width="20"
-                                    height="20"
-                                    stroke="currentColor"
-                                    strokeWidth="2.5"
-                                    fill="none"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <circle cx="11" cy="11" r="8"></circle>
-                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                </svg>
-                                <span>{isSuggesting ? 'Sugiriendo...' : 'Sugerir'}</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
+            {/* Minimized button when suggestion modal is closed */}
             {canSuggest && !isModalOpen && (
-                <div className="gameplay-suggestion-panel">
+                <div className="gameplay-suggestion-panel gameplay-choice-panel">
                     <div className="gameplay-suggestion-header">
-                        <strong>Formular Hipótesis</strong>
+                        <strong>
+                            {isChoosingAfterRoll
+                                ? '¿Qué deseas hacer en tu turno?'
+                                : 'Formular Hipótesis'}
+                        </strong>
                         <span className="gameplay-suggestion-room">
                             Habitación: <b>{roomName}</b>
+                            {diceResult != null && (
+                                <> · Tirada: <b>{diceResult}</b></>
+                            )}
                         </span>
                     </div>
                     <div className="gameplay-suggestion-controls">
@@ -199,11 +115,17 @@ export default function SuggestionPanel({
                             className="gameplay-roll-button"
                             onClick={() => setIsModalOpen(true)}
                         >
-                            Abrir ventana de sugerencia ({roomName})
+                            🔍 Formular hipótesis en {roomName}
                         </button>
+                        {isChoosingAfterRoll && (
+                            <span className="gameplay-roll-hint">
+                                O pulsa una casilla iluminada en el tablero para moverte ({diceResult} casillas).
+                            </span>
+                        )}
                     </div>
                 </div>
             )}
+
             {hasSuggested && activeSuggestion && (
                 <>
                     <div className="gameplay-suggestion-summary">
@@ -212,7 +134,25 @@ export default function SuggestionPanel({
                         </span>
                     </div>
 
-                    {isHypothesisPending && isMyTurnToRefute && (
+                    {/* HU-017 Refutation Modal */}
+                    <RefutationModal
+                        isOpen={Boolean(isHypothesisPending && isMyTurnToRefute && isRefuteModalOpen)}
+                        onClose={() => setIsRefuteModalOpen(false)}
+                        activeSuggestion={activeSuggestion}
+                        matchingCards={matchingCards}
+                        selectedRefuteCardId={selectedRefuteCardId}
+                        isRefuting={isRefuting}
+                        onRefuteCardChange={onRefuteCardChange}
+                        onRefute={onRefute}
+                        skipRefutationBonusCard={skipRefutationBonusCard}
+                        onPass={onPass}
+                        myHand={myHand}
+                        suggesterName={suggesterName}
+                        suggesterAvatarImg={suggesterAvatarImg}
+                    />
+
+                    {/* Minimized button when refutation modal is closed */}
+                    {isHypothesisPending && isMyTurnToRefute && !isRefuteModalOpen && (
                         <div className="gameplay-suggestion-panel">
                             <div className="gameplay-suggestion-header">
                                 <strong>Tu turno para refutar</strong>
@@ -220,54 +160,15 @@ export default function SuggestionPanel({
                                     Hipótesis de: <b>{suggesterName || 'Jugador activo'}</b>
                                 </span>
                             </div>
-                            {matchingCards.length > 0 ? (
-                                <div className="gameplay-suggestion-controls">
-                                    <select
-                                        aria-label="Seleccionar carta para refutar"
-                                        value={selectedRefuteCardId || (matchingCards.length === 1 ? matchingCards[0].id : '')}
-                                        onChange={(event) => onRefuteCardChange(event.target.value ? Number(event.target.value) : '')}
-                                        disabled={isRefuting}
-                                    >
-                                        {matchingCards.length > 1 && <option value="">Elige carta para mostrar...</option>}
-                                        {matchingCards.map((card) => (
-                                            <option key={card.id} value={card.id}>
-                                                {getCardTypeName(card)}: {getCardDisplayName(card)}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <button
-                                        type="button"
-                                        className="gameplay-roll-button"
-                                        onClick={onRefute}
-                                        disabled={(!selectedRefuteCardId && matchingCards.length !== 1) || isRefuting}
-                                    >
-                                        {isRefuting ? 'Mostrando...' : 'Mostrar carta'}
-                                    </button>
-                                    {skipRefutationBonusCard && (
-                                        <button
-                                            type="button"
-                                            className="gameplay-secret-passage-button"
-                                            onClick={() => onPass(true)}
-                                            disabled={isRefuting}
-                                            title="Usar carta bonus para pasar sin refutar"
-                                        >
-                                            {isRefuting ? 'Usando bonus...' : 'Usar carta bonus (Pasar)'}
-                                        </button>
-                                    )}
-                                </div>
-                            ) : (
-                                <div className="gameplay-suggestion-controls">
-                                    <span className="gameplay-roll-hint">No tienes cartas que coincidan con la hipótesis.</span>
-                                    <button
-                                        type="button"
-                                        className="gameplay-roll-button"
-                                        onClick={() => onPass(false)}
-                                        disabled={isRefuting}
-                                    >
-                                        {isRefuting ? 'Pasando...' : 'No puedo refutar (Pasar)'}
-                                    </button>
-                                </div>
-                            )}
+                            <div className="gameplay-suggestion-controls">
+                                <button
+                                    type="button"
+                                    className="gameplay-roll-button"
+                                    onClick={() => setIsRefuteModalOpen(true)}
+                                >
+                                    Abrir ventana de refutación ({suggesterName})
+                                </button>
+                            </div>
                         </div>
                     )}
 
@@ -298,6 +199,7 @@ export default function SuggestionPanel({
                             )}
                         </div>
                     )}
+
                     {activeSuggestion.status === 'REFUTED'
                         && activeSuggestion.peekAvailable
                         && activeSuggestion.refutedByPlayerId !== myPlayerId

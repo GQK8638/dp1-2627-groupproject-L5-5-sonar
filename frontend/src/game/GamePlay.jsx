@@ -510,7 +510,8 @@ export default function GamePlay() {
     const matchingCards = (isMyTurnToRefute && activeSuggestion)
         ? myHand.filter((card) => cardMatchesSuggestion(card, activeSuggestion))
         : [];
-    const canSuggest = isMyTurn && isInCardRoom && !hasSuggested && !isMoving && !rolling && !myPlayer?.eliminated;
+    const hasRolledTurn = Boolean(gameState?.activeTurn?.diceResult != null || gameState?.activeTurn?.hasMoved);
+    const canSuggest = isMyTurn && isInCardRoom && !hasSuggested && !isMoving && !rolling && !myPlayer?.eliminated && hasRolledTurn;
     const canAccuse = isMyTurn
         && currentRoom === 'CENTER'
         && !myPlayer?.eliminated
@@ -858,6 +859,10 @@ export default function GamePlay() {
                         usingBonusCardId={usingBonusCardId}
                         hasPeekCard={Boolean(peekCard)}
                         onPeek={() => handlePeekCard(peekCard)}
+                        myHand={myHand}
+                        players={players}
+                        hasMoved={Boolean(gameState?.activeTurn?.hasMoved)}
+                        diceResult={gameState?.activeTurn?.diceResult}
                     />
                     {lastResolvedSuggestion && !activeSuggestion && (
                         <div className="gameplay-suggestion-summary gameplay-resolved-banner" role="status">

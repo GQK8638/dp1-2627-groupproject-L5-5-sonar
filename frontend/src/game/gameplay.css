@@ -1232,6 +1232,347 @@
     }
 }
 
+/* ============================================================
+   HU-017 REFUTATION MODAL (Centered over board, matching mockup)
+   ============================================================ */
+
+.refute-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    background: rgba(3, 7, 14, 0.78);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    animation: refuteFadeIn 0.25s ease-out;
+}
+
+@keyframes refuteFadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.refute-modal-card {
+    background: radial-gradient(130% 130% at 50% 0%, #15263d 0%, #0a1320 100%);
+    border: 2px solid var(--cluedo-gold, #d4af37);
+    border-radius: 18px;
+    box-shadow: 0 16px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(212, 175, 55, 0.22);
+    width: 100%;
+    max-width: 620px;
+    max-height: 90vh;
+    padding: 1.4rem 1.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    position: relative;
+    box-sizing: border-box;
+    animation: refuteScaleUp 0.25s ease-out;
+}
+
+@keyframes refuteScaleUp {
+    from {
+        transform: scale(0.94);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.refute-modal-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #cbd5e1;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.refute-modal-close:hover {
+    background: rgba(239, 68, 68, 0.3);
+    border-color: #ef4444;
+    color: #ffffff;
+    transform: scale(1.08);
+}
+
+.refute-modal-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding-right: 2rem;
+}
+
+.refute-avatar-wrap {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid var(--cluedo-gold, #d4af37);
+    box-shadow: 0 0 12px rgba(212, 175, 55, 0.4);
+    overflow: hidden;
+    background: #0f172a;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.refute-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+}
+
+.refute-avatar-fallback {
+    font-size: 1.6rem;
+}
+
+.refute-header-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.refute-title {
+    margin: 0;
+    font-family: var(--font-title, 'Cinzel', serif);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.refute-subtitle {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #94a3b8;
+}
+
+/* 3 Suggested Cards row (same compact style as suggestion modal) */
+.refute-suggested-row {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 1.1rem;
+    padding: 0.15rem 0;
+}
+
+.refute-suggested-card-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.suggestion-choice-card.is-suggested {
+    width: 86px;
+    min-height: 84px;
+    border: 1.5px solid var(--cluedo-gold, #d4af37);
+    background: rgba(18, 30, 48, 0.85);
+    box-shadow: 0 0 12px rgba(212, 175, 55, 0.35);
+    cursor: default;
+    pointer-events: none;
+}
+
+.suggestion-choice-card.is-suggested .suggestion-choice-label {
+    color: #fce79a;
+    font-weight: 700;
+}
+
+.suggestion-choice-card.is-room .suggestion-choice-img-wrap img {
+    width: 90%;
+    height: 90%;
+    object-fit: contain;
+    display: block;
+}
+
+.refute-card-category-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #94a3b8;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+
+.refute-instruction-text {
+    text-align: center;
+    color: #e2e8f0;
+    font-size: 0.9rem;
+    font-weight: 500;
+    margin: 0.1rem 0;
+}
+
+/* Hand cards container and grid (reusing suggestion choice styling) */
+.refute-hand-container {
+    background: rgba(4, 9, 17, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 0.55rem;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.refute-hand-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.refute-hand-grid .suggestion-choice-card {
+    width: 82px;
+    min-height: 84px;
+}
+
+.suggestion-choice-card.is-refute-match {
+    cursor: pointer;
+}
+
+.suggestion-choice-card.is-refute-match:hover {
+    background: rgba(28, 46, 72, 0.85);
+    border-color: rgba(255, 255, 255, 0.35);
+    transform: translateY(-2px);
+}
+
+.suggestion-choice-card.is-refute-match.selected {
+    border-color: var(--cluedo-gold, #d4af37) !important;
+    background: rgba(30, 52, 82, 0.95);
+    box-shadow: 0 0 14px rgba(212, 175, 55, 0.65), inset 0 0 8px rgba(212, 175, 55, 0.25);
+    transform: translateY(-2px);
+}
+
+.suggestion-choice-card.is-refute-match.selected .suggestion-choice-label {
+    color: #fce79a;
+}
+
+.suggestion-choice-card.is-refute-disabled {
+    opacity: 0.32;
+    filter: grayscale(95%) brightness(0.45);
+    cursor: not-allowed;
+    pointer-events: none;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.refute-hand-card-fallback {
+    font-size: 1.4rem;
+}
+
+/* Footer / Actions */
+.refute-modal-footer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.9rem;
+    padding-top: 0.2rem;
+}
+
+.refute-submit-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.refute-pass-button {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.65rem 1.8rem;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #475569 0%, #334155 100%);
+    border: 2px solid #94a3b8;
+    color: #ffffff;
+    font-family: var(--font-title, 'Cinzel', serif);
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.refute-pass-button:hover:not(:disabled) {
+    background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+    transform: translateY(-2px);
+}
+
+.refute-pass-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.refute-bonus-pass-button {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.65rem 1.6rem;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+    border: 2px solid #f59e0b;
+    color: #ffffff;
+    font-family: var(--font-title, 'Cinzel', serif);
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(180, 83, 9, 0.5);
+}
+
+.refute-bonus-pass-button:hover:not(:disabled) {
+    background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+    transform: translateY(-2px);
+}
+
+.refute-bonus-pass-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .refute-modal-card {
+        padding: 1.1rem;
+        gap: 0.75rem;
+    }
+    .refute-avatar-wrap {
+        width: 44px;
+        height: 44px;
+    }
+    .refute-title {
+        font-size: 1.05rem;
+    }
+    .refute-subtitle {
+        font-size: 0.8rem;
+    }
+    .refute-suggested-row {
+        gap: 0.55rem;
+    }
+    .suggestion-choice-card.is-suggested {
+        width: 74px;
+        min-height: 74px;
+    }
+    .refute-hand-grid .suggestion-choice-card {
+        width: 68px;
+        min-height: 74px;
+    }
+    .refute-submit-button,
+    .refute-pass-button,
+    .refute-bonus-pass-button {
+        font-size: 0.88rem;
+        padding: 0.55rem 1.4rem;
+    }
+}
+
 .neutral-cards-backdrop {
     position: fixed;
     inset: 0;

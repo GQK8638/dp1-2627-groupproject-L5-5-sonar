@@ -69,10 +69,24 @@ export default function TurnActions({
                         </button>
                     )}
                     {isMyTurn && !rolling && activeTurn?.diceResult == null && !activeTurn?.hasMoved && (
-                        <span className="gameplay-roll-hint">Lanza los dados en tu ficha antes de que se agote el tiempo.</span>
+                        <div className="gameplay-turn-roll-action">
+                            <button
+                                type="button"
+                                className="gameplay-roll-button"
+                                onClick={onRollTurn}
+                                disabled={rolling || isMoving}
+                            >
+                                🎲 Lanzar dados
+                            </button>
+                            <span className="gameplay-roll-hint">Lanza los dados para iniciar tu turno.</span>
+                        </div>
                     )}
                     {isMyTurn && activeTurn?.diceResult != null && !activeTurn?.hasMoved && reachableBoxCount > 0 && (
-                        <span className="gameplay-roll-hint">Selecciona una casilla iluminada para confirmar tu movimiento.</span>
+                        <span className="gameplay-roll-hint">
+                            {currentRoom && currentRoom !== 'CENTER'
+                                ? `Has obtenido un ${activeTurn.diceResult}. Puedes formular una hipótesis o seleccionar una casilla iluminada para moverte.`
+                                : 'Selecciona una casilla iluminada para confirmar tu movimiento.'}
+                        </span>
                     )}
                     {isMyTurn && (activeTurn?.diceResult != null || activeTurn?.hasMoved) && (
                         <button
