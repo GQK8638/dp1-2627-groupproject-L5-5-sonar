@@ -1,7 +1,13 @@
+import { useState, useEffect } from 'react';
 import {
+    CHARACTERS,
     CHARACTER_NAMES,
+    CHARACTER_IMAGES,
+    CHARACTER_SELECT_CARDS,
     ROOM_NAMES,
+    ROOM_IMAGES,
     WEAPON_NAMES,
+    WEAPON_IMAGES,
     getCardDisplayName,
     getCardTypeName,
 } from './gameConstants';
@@ -33,50 +39,167 @@ export default function SuggestionPanel({
     hasPeekCard,
     onPeek,
 }) {
+    const [isModalOpen, setIsModalOpen] = useState(true);
+
+    useEffect(() => {
+        if (canSuggest) {
+            setIsModalOpen(true);
+        }
+    }, [canSuggest, currentRoom]);
+
     if (!canSuggest && !(hasSuggested && activeSuggestion)) return null;
 
     const suggesterName = activeSuggestion?.suggestedByPlayerName || activePlayerName;
+    const roomName = ROOM_NAMES[currentRoom] || currentRoom;
+    const roomImage = ROOM_IMAGES[currentRoom];
 
     return (
         <>
-            {canSuggest && (
+            {canSuggest && isModalOpen && (
+                <div
+                    className="suggestion-modal-overlay"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="suggestion-modal-title"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setIsModalOpen(false);
+                        }
+                    }}
+                >
+                    <div className="suggestion-modal-card">
+                        <button
+                            type="button"
+                            className="suggestion-modal-close"
+                            onClick={() => setIsModalOpen(false)}
+                            aria-label="Cerrar sugerencia"
+                            title="Cerrar ventana para ver el tablero"
+                        >
+                            ✕
+                        </button>
+
+                        <div className="suggestion-modal-header">
+                            <div className="suggestion-room-thumbnail">
+                                {roomImage ? (
+                                    <img src={roomImage} alt={roomName} />
+                                ) : (
+                                    <div className="suggestion-room-fallback">🚪</div>
+                                )}
+                            </div>
+                            <div className="suggestion-header-text">
+                                <h2 id="suggestion-modal-title">Sugerencia</h2>
+                                <p>
+                                    Estás en el <span className="suggestion-room-highlight">{roomName}</span>. Selecciona un sospechoso y un arma para formular tu sugerencia.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="suggestion-section">
+                            <h3 className="suggestion-section-title">Sospechoso</h3>
+                            <div className="suggestion-choices-container">
+                                <div className="suggestion-choices-grid">
+                                    {CHARACTERS.map((char) => {
+                                        const isSelected = suggestSuspect === char.apiValue;
+                                        const charImg = CHARACTER_SELECT_CARDS?.[char.apiValue] || CHARACTER_IMAGES[char.apiValue];
+                                        return (
+                                            <button
+                                                key={char.id}
+                                                type="button"
+                                                className={`suggestion-choice-card is-character ${isSelected ? 'selected' : ''}`}
+                                                onClick={() => onSuspectChange(char.apiValue)}
+                                                aria-label={`Sospechoso: ${char.name}`}
+                                                aria-pressed={isSelected}
+                                                title={`Sospechoso: ${char.name}`}
+                                                disabled={isSuggesting}
+                                            >
+                                                <div className="suggestion-choice-img-wrap">
+                                                    {charImg && (
+                                                        <img src={charImg} alt="" draggable={false} />
+                                                    )}
+                                                </div>
+                                                <span className="suggestion-choice-label">{char.name}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="suggestion-section">
+                            <h3 className="suggestion-section-title">Arma</h3>
+                            <div className="suggestion-choices-container">
+                                <div className="suggestion-choices-grid">
+                                    {Object.entries(WEAPON_NAMES).map(([weapKey, weapName]) => {
+                                        const isSelected = suggestWeapon === weapKey;
+                                        const weapImg = WEAPON_IMAGES[weapKey];
+                                        return (
+                                            <button
+                                                key={weapKey}
+                                                type="button"
+                                                className={`suggestion-choice-card is-weapon ${isSelected ? 'selected' : ''}`}
+                                                onClick={() => onWeaponChange(weapKey)}
+                                                aria-label={`Arma: ${weapName}`}
+                                                aria-pressed={isSelected}
+                                                title={`Arma: ${weapName}`}
+                                                disabled={isSuggesting}
+                                            >
+                                                <div className="suggestion-choice-img-wrap">
+                                                    {weapImg && (
+                                                        <img src={weapImg} alt="" draggable={false} />
+                                                    )}
+                                                </div>
+                                                <span className="suggestion-choice-label">{weapName}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="suggestion-modal-footer">
+                            <button
+                                type="button"
+                                className="suggestion-submit-button"
+                                onClick={onSuggest}
+                                disabled={!suggestSuspect || !suggestWeapon || isSuggesting}
+                            >
+                                <svg
+                                    className="suggestion-submit-icon"
+                                    viewBox="0 0 24 24"
+                                    width="20"
+                                    height="20"
+                                    stroke="currentColor"
+                                    strokeWidth="2.5"
+                                    fill="none"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <span>{isSuggesting ? 'Sugiriendo...' : 'Sugerir'}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {canSuggest && !isModalOpen && (
                 <div className="gameplay-suggestion-panel">
                     <div className="gameplay-suggestion-header">
                         <strong>Formular Hipótesis</strong>
                         <span className="gameplay-suggestion-room">
-                            Habitación: <b>{ROOM_NAMES[currentRoom] || currentRoom}</b>
+                            Habitación: <b>{roomName}</b>
                         </span>
                     </div>
                     <div className="gameplay-suggestion-controls">
-                        <select
-                            aria-label="Seleccionar sospechoso"
-                            value={suggestSuspect}
-                            onChange={(event) => onSuspectChange(event.target.value)}
-                            disabled={isSuggesting}
-                        >
-                            <option value="">Elige sospechoso...</option>
-                            {Object.entries(CHARACTER_NAMES).map(([charKey, charName]) => (
-                                <option key={charKey} value={charKey}>{charName}</option>
-                            ))}
-                        </select>
-                        <select
-                            aria-label="Seleccionar arma"
-                            value={suggestWeapon}
-                            onChange={(event) => onWeaponChange(event.target.value)}
-                            disabled={isSuggesting}
-                        >
-                            <option value="">Elige arma...</option>
-                            {Object.entries(WEAPON_NAMES).map(([weapKey, weapName]) => (
-                                <option key={weapKey} value={weapKey}>{weapName}</option>
-                            ))}
-                        </select>
                         <button
                             type="button"
                             className="gameplay-roll-button"
-                            onClick={onSuggest}
-                            disabled={!suggestSuspect || !suggestWeapon || isSuggesting}
+                            onClick={() => setIsModalOpen(true)}
                         >
-                            {isSuggesting ? 'Formulando...' : 'Formular Hipótesis'}
+                            Abrir ventana de sugerencia ({roomName})
                         </button>
                     </div>
                 </div>
