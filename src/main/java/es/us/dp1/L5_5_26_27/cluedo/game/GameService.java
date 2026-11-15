@@ -127,6 +127,13 @@ public class GameService {
 	}
 
 	@Transactional(readOnly = true)
+	public List<GameHistoryResponse> getCurrentUserHistory() {
+		User current = userService.findCurrentUser();
+		return gameRepository.findHistoryByUserAndStatus(current, GameStatus.ENDED).stream()
+				.map(game -> GameHistoryResponse.from(game, current)).toList();
+	}
+
+	@Transactional(readOnly = true)
 	public Game validateAccess(String code) {
 		Game game = findWaitingGame(code);
 		User current = userService.findCurrentUser();

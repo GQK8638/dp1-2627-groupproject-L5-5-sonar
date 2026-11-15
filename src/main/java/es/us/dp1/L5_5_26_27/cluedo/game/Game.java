@@ -2,6 +2,7 @@ package es.us.dp1.L5_5_26_27.cluedo.game;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.time.Instant;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
@@ -55,6 +56,9 @@ public class Game extends BaseEntity {
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
 	private GameStatus status;
+
+	@Column(name = "ended_at")
+	private Instant endedAt;
 
 	@ManyToOne(optional = false)
 	@JoinColumn(name = "host_id")

@@ -59,6 +59,9 @@ function AppNavbar() {
                         <NavItem>
                             <NavLink className="nav-link-white" tag={Link} to="/games/active">Lista de Partidas</NavLink>
                         </NavItem>
+                <NavItem>
+                    <NavLink className="nav-link-white" id="game-history" tag={Link} to="/games/history">Historial de partidas</NavLink>
+                </NavItem>
             </>
         )
         userLogout = (
