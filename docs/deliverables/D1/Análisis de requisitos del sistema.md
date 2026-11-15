@@ -285,10 +285,14 @@ Desde la aplicación, los jugadores podrán acceder a una sección en la que se 
 ### HU-029: Crear perfiles de usuario (Create) ([ISSUE#194](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/194)) 
 Como Administrador, quiero poder dar de alta nuevos perfiles de usuario en el sistema, para poder registrar manualmente a los usuarios cuando sea necesario.
 
+![Mockup](images/imagen_HU29.png)
+
 Dentro del apartado de administración, el usuario con permisos de Administrador dispondrá de una opción para crear nuevas cuentas de usuario manualmente. Al acceder a ella, se mostrará un formulario con los campos necesarios para registrar un nuevo perfil, como el nombre de usuario, el correo electrónico y las credenciales correspondientes, además de los datos adicionales que permita gestionar el sistema. Cuando el administrador complete el formulario y pulse el botón de creación, el frontend enviará la información al backend para realizar las comprobaciones necesarias. El servidor verificará que los campos obligatorios estén cumplimentados y que no exista previamente otra cuenta con el mismo nombre de usuario o correo electrónico. Si todos los datos son correctos, se almacenará el nuevo perfil en la base de datos y se mostrará una notificación confirmando que el usuario se ha creado correctamente. En caso contrario, se informará al administrador de los errores detectados para que pueda corregirlos.
 
 ### HU-030: Consultar perfiles de usuario (Read) ([ISSUE#195](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/195))
 Como Administrador, quiero poder ver el listado completo y acceder a los detalles de cualquier usuario de la base de datos, para poder revisar su información e identificar posibles perfiles problemáticos.
+
+![Mockup](images/imagen_HU30.png)
 
 Al acceder a la gestión de usuarios, el administrador dispondrá de un listado general con los perfiles registrados en la plataforma. La interfaz mostrará los datos principales de cada cuenta, como el nombre de usuario, el correo electrónico y su estado dentro del sistema. Para facilitar la consulta, se podrán utilizar las opciones de búsqueda y navegación disponibles en el listado. Cuando el administrador seleccione un usuario concreto, la aplicación mostrará una pantalla de detalle con toda la información del perfil que pueda consultar desde este apartado. El frontend solicitará estos datos al backend, que comprobará que el usuario autenticado dispone de permisos de administración antes de facilitar la información. De esta manera, se centraliza la consulta de las cuentas registradas y se permite al administrador supervisar los perfiles de la plataforma desde un único lugar.
 
