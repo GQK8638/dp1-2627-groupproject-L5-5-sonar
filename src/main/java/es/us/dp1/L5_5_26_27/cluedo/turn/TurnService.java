@@ -261,6 +261,7 @@ public class TurnService {
 				.toList();
 		if (players.isEmpty()) {
 			current.getGame().setStatus(GameStatus.ENDED);
+			current.getGame().setEndedAt(Instant.now());
 			gameRepository.save(current.getGame());
 			return current;
 		}

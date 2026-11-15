@@ -40,6 +40,11 @@ class GameRestController {
 		return new ResponseEntity<>(gameService.getAllGamesForAdministration(), HttpStatus.OK);
 	}
 
+	@GetMapping("/history")
+	public ResponseEntity<java.util.List<GameHistoryResponse>> history() {
+		return new ResponseEntity<>(gameService.getCurrentUserHistory(), HttpStatus.OK);
+	}
+
 	@GetMapping("{code}/join")
 	public ResponseEntity<Game> validateAccess(@PathVariable("code") String code) {
 		return new ResponseEntity<>(gameService.validateAccess(code), HttpStatus.OK);

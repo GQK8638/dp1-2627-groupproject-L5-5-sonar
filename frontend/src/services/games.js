@@ -14,3 +14,8 @@ export const getAllGames = async () => {
         throw error;
     }
 };
+
+export const getMyGameHistory = async () => {
+    const response = await api.get("/games/history");
+    return response.data;
+};

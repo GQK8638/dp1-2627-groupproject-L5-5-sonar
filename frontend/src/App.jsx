@@ -18,6 +18,7 @@ import Lobby from "./game/Lobby";
 import GamePlay from "./game/GamePlay";
 import Board from "./board/Board";
 import ActiveGamesAdmin from "./admin/games/ActiveGamesAdmin";
+import GameHistory from "./game/GameHistory";
 
 function ErrorFallback({ error, resetErrorBoundary }) {
   return (
@@ -63,6 +64,7 @@ function App() {
     userRoutes = (
       <>
         <Route path="/games/active" element={<PrivateRoute><ActiveGamesAdmin /></PrivateRoute>} />
+        <Route path="/games/history" element={<PrivateRoute><GameHistory /></PrivateRoute>} />
         <Route path="/logout" element={<Logout />} />
         <Route path="/login" element={<Login />} />
       </>

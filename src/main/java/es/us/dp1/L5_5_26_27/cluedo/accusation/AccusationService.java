@@ -90,6 +90,7 @@ public class AccusationService {
 			player.setEliminated(false);
 			game.setWinner(player);
 			game.setStatus(GameStatus.ENDED);
+			game.setEndedAt(java.time.Instant.now());
 			turn.setStatus(TurnStatus.FINISHED);
 			turnRepository.save(turn);
 			gameRepository.save(game);
