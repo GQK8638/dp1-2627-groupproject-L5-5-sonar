@@ -583,4 +583,151 @@ describe('Board Component', () => {
         expect(document.querySelector('.board-hand-counter')).not.toBeInTheDocument();
         expect(screen.queryByTitle(/total de cartas/i)).not.toBeInTheDocument();
     });
+
+    test('renders finish turn button below timer for active user when dice have been rolled', () => {
+        const onFinishTurnMock = vi.fn();
+        render(
+            <Board
+                players={[
+                    { id: 1, character: 'AMAPOLA', user: { username: 'currentUser' } },
+                    { id: 2, character: 'RUBIO', user: { username: 'P2' } },
+                ]}
+                currentUsername="currentUser"
+                activeTurn={{
+                    id: 10,
+                    turnNumber: 1,
+                    player: { id: 1, character: 'AMAPOLA', user: { username: 'currentUser' } },
+                    diceResult: 5,
+                    hasMoved: true,
+                }}
+                secondsLeft={35}
+                onFinishTurn={onFinishTurnMock}
+            />
+        );
+
+        const timer = screen.getByTitle('Tiempo restante del turno');
+        expect(timer).toBeInTheDocument();
+        expect(timer).toHaveTextContent('35s');
+
+        const finishBtn = screen.getByRole('button', { name: 'Finalizar turno' });
+        expect(finishBtn).toBeInTheDocument();
+        expect(finishBtn).toHaveClass('player-slot-finish-turn-btn');
+
+        fireEvent.click(finishBtn);
+        expect(onFinishTurnMock).toHaveBeenCalledTimes(1);
+    });
+
+    test('disables player slot finish turn button when finishing or hypothesis pending', () => {
+        render(
+            <Board
+                players={[
+                    { id: 1, character: 'AMAPOLA', user: { username: 'currentUser' } },
+                ]}
+                currentUsername="currentUser"
+                activeTurn={{
+                    id: 10,
+                    turnNumber: 1,
+                    player: { id: 1, character: 'AMAPOLA', user: { username: 'currentUser' } },
+                    diceResult: 4,
+                }}
+                secondsLeft={20}
+                onFinishTurn={vi.fn()}
+                isFinishingTurn={true}
+                isHypothesisPending={true}
+            />
+        );
+
+        const finishBtn = screen.getByRole('button', { name: 'Finalizando...' });
+        expect(finishBtn).toBeDisabled();
+    });
+
+    test('opens menu sidebar when clicking top-left menu button and calls onExitMenu', () => {
+        const onExitMenuMock = vi.fn();
+        render(<Board onExitMenu={onExitMenuMock} />);
+
+        const menuBtn = screen.getByRole('button', { name: /menú/i });
+        expect(menuBtn).toBeInTheDocument();
+
+        expect(screen.queryByRole('complementary', { name: 'Menú del juego' })).not.toBeInTheDocument();
+
+        fireEvent.click(menuBtn);
+
+        const sidebar = screen.getByRole('complementary', { name: 'Menú del juego' });
+        expect(sidebar).toBeInTheDocument();
+
+        const exitBtn = screen.getByRole('button', { name: /salir al menú/i });
+        expect(exitBtn).toBeInTheDocument();
+
+        fireEvent.click(exitBtn);
+        expect(onExitMenuMock).toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole('complementary', { name: 'Menú del juego' })).not.toBeInTheDocument();
+    });
+
+    test('closes menu sidebar when clicking close button or pressing Escape', () => {
+        render(<Board />);
+
+        const menuBtn = screen.getByRole('button', { name: /menú/i });
+        fireEvent.click(menuBtn);
+
+        expect(screen.getByRole('complementary', { name: 'Menú del juego' })).toBeInTheDocument();
+
+        const closeBtn = screen.getByRole('button', { name: 'Cerrar menú' });
+        fireEvent.click(closeBtn);
+
+        expect(screen.queryByRole('complementary', { name: 'Menú del juego' })).not.toBeInTheDocument();
+
+        fireEvent.click(menuBtn);
+        expect(screen.getByRole('complementary', { name: 'Menú del juego' })).toBeInTheDocument();
+
+        fireEvent.keyDown(window, { key: 'Escape' });
+        expect(screen.queryByRole('complementary', { name: 'Menú del juego' })).not.toBeInTheDocument();
+    });
+
+    test('renders game room code next to Mansión text when gameCode is provided', () => {
+        const { rerender } = render(<Board gameCode="ABCD12" />);
+
+        expect(screen.getByText('Mansión')).toBeInTheDocument();
+        expect(screen.getByText('ABCD12')).toBeInTheDocument();
+        expect(screen.getByTitle('Código de la sala')).toBeInTheDocument();
+
+        rerender(<Board gameCode={null} />);
+        expect(screen.queryByTitle('Código de la sala')).not.toBeInTheDocument();
+    });
+
+    test('renders secret passage button when canUsePassage is true and calls onSecretPassage on click', () => {
+        const onSecretPassageMock = vi.fn();
+        const activePlayer = {
+            id: 1,
+            user: { username: 'testuser' },
+            character: 'AMAPOLA',
+            turnOrder: 1,
+        };
+        const activeTurn = {
+            id: 10,
+            status: 'ACTIVE',
+            player: activePlayer,
+            diceResult: null,
+            hasMoved: false,
+        };
+
+        render(
+            <Board
+                players={[activePlayer]}
+                activeTurn={activeTurn}
+                currentUsername="testuser"
+                canUsePassage={true}
+                currentRoom="KITCHEN"
+                passageDestinationRoom="GARAGE"
+                onSecretPassage={onSecretPassageMock}
+            />
+        );
+
+        const topPassageButton = screen.getByRole('button', {
+            name: /entrar por el pasadizo a garaje/i,
+        });
+        expect(topPassageButton).toBeInTheDocument();
+
+        fireEvent.click(topPassageButton);
+        expect(onSecretPassageMock).toHaveBeenCalledTimes(1);
+    });
 });

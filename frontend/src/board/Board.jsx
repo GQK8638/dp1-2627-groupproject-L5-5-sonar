@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import './board.css';
 import { CELL_TEXTURES } from './boardTextures';
 import { getGroupNameByCellId, UNCLICKABLE_CELL_IDS } from './boardRooms';
@@ -6,6 +6,7 @@ import {
     CHARACTER_CLASSES,
     CHARACTER_NAMES,
     CHARACTER_TOKENS_3D,
+    ROOM_NAMES,
     WEAPON_IMAGES,
     WEAPON_NAMES,
     WEAPON_TOKENS_3D,
@@ -14,7 +15,6 @@ import {
     getCardTypeName,
     getBonusCardInfo,
 } from '../game/gameConstants';
-
 const SLOT_POSITIONS = {
     1: ['one'],
     2: ['one', 'two'],
@@ -37,7 +37,7 @@ export default function Board({
     selectedCellId,
     activeTurn,
     initialShowIds = false,
-    backgroundImage = '/images/background.jpeg',
+    backgroundImage = '/images/fondo.png',
     width = 600,
     currentUsername,
     onNotebookOpen,
@@ -47,13 +47,38 @@ export default function Board({
     isRollingTurn = false,
     isMoving = false,
     secondsLeft = null,
+    onFinishTurn = null,
+    isFinishingTurn = false,
+    isHypothesisPending = false,
+    canUsePassage = false,
+    onSecretPassage = null,
+    isUsingPassage = false,
+    currentRoom = null,
+    passageDestinationRoom = null,
     animatingPlayer = null,
     myHand = [],
     myBonusCards = [],
+    onExitMenu = null,
+    gameCode = null,
 }) {
     const [selectedCell, setSelectedCell] = useState(null);
     const [hoveredGroup, setHoveredGroup] = useState(null);
     const [showIds, setShowIds] = useState(initialShowIds);
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+
+    const destinationName = ROOM_NAMES[passageDestinationRoom] || passageDestinationRoom || 'la otra habitación';
+    const currentRoomName = ROOM_NAMES[currentRoom] || currentRoom || 'habitación';
+
+    useEffect(() => {
+        if (!sidebarOpen) return;
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                setSidebarOpen(false);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [sidebarOpen]);
 
     const gridCells = useMemo(() => {
         const boxMap = new Map();
@@ -194,120 +219,163 @@ export default function Board({
         const ringProgress = elapsed / totalTurnDuration;
         const ringOffset = ringCircumference * (1 - ringProgress);
 
+        const isLeftMargin = ['one', 'six', 'five'].includes(position);
+
         return (
             <div
-                key={`slot-${position}-${player.id}`}
-                className={`player-slot-placeholder player-slot-${position} ${isActiveTurn ? 'is-active' : ''} ${isDimmed ? 'is-dimmed' : ''} ${isTurnWarning ? 'is-warning' : ''} ${isMe ? 'is-current-user' : ''}`}
-                title={player.user?.username || 'Jugador'}
+                key={`slot-container-${position}-${player.id}`}
+                className={`player-slot-wrapper ${isMe ? 'is-user-slot-wrapper' : ''} ${isLeftMargin ? 'is-left-slot' : 'is-right-slot'}`}
             >
-                <div className="player-slot-content">
-                    <div className={`player-avatar-wrapper ${isActiveTurn ? 'has-active-turn' : ''}`}>
-                        {isActiveTurn && secondsLeft !== null && (
-                            <svg
-                                className={`player-avatar-ring-svg ${isTurnWarning ? 'is-warning' : ''}`}
-                                viewBox="0 0 54 54"
-                                aria-label="Progreso del tiempo de turno"
-                            >
-                                <circle
-                                    className="player-avatar-ring-track"
-                                    cx="27"
-                                    cy="27"
-                                    r={ringRadius}
-                                />
-                                <circle
-                                    className="player-avatar-ring-progress"
-                                    cx="27"
-                                    cy="27"
-                                    r={ringRadius}
-                                    strokeDasharray={ringCircumference}
-                                    strokeDashoffset={ringOffset}
-                                />
-                            </svg>
-                        )}
-                        <div
-                            className={`player-avatar-circle ${CHARACTER_CLASSES[String(player.character ?? '').toUpperCase()] ?? ''}`}
-                            title={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
-                            aria-label={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
-                        />
+                <div
+                    key={`slot-${position}-${player.id}`}
+                    className={`player-slot-placeholder player-slot-${position} ${isActiveTurn ? 'is-active' : ''} ${isDimmed ? 'is-dimmed' : ''} ${isTurnWarning ? 'is-warning' : ''} ${isMe ? 'is-current-user' : ''}`}
+                    title={player.user?.username || 'Jugador'}
+                    data-testid={`player-slot-${position}`}
+                    data-player-id={player.id}
+                >
+                    <div className="player-slot-content">
+                        <div className={`player-avatar-wrapper ${isActiveTurn ? 'has-active-turn' : ''}`}>
+                            {isActiveTurn && secondsLeft !== null && (
+                                <svg
+                                    className={`player-avatar-ring-svg ${isTurnWarning ? 'is-warning' : ''}`}
+                                    viewBox="0 0 54 54"
+                                    aria-label="Progreso del tiempo de turno"
+                                >
+                                    <circle
+                                        className="player-avatar-ring-track"
+                                        cx="27"
+                                        cy="27"
+                                        r={ringRadius}
+                                    />
+                                    <circle
+                                        className="player-avatar-ring-progress"
+                                        cx="27"
+                                        cy="27"
+                                        r={ringRadius}
+                                        strokeDasharray={ringCircumference}
+                                        strokeDashoffset={ringOffset}
+                                    />
+                                </svg>
+                            )}
+                            <div
+                                className={`player-avatar-circle ${CHARACTER_CLASSES[String(player.character ?? '').toUpperCase()] ?? ''}`}
+                                title={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
+                                aria-label={CHARACTER_NAMES[String(player.character ?? '').toUpperCase()] ?? player.character}
+                            />
+                        </div>
+                        <div className="player-slot-info">
+                            <span className="player-slot-name">
+                                {player.user?.username || 'Jugador'}
+                                {isMe && ' (Tú)'}
+                            </span>
+                            {player.turnOrder && !isInitialRollPhase && (
+                                <span className="player-turn-order">Turno #{player.turnOrder}</span>
+                            )}
+                        </div>
                     </div>
-                    <div className="player-slot-info">
-                        <span className="player-slot-name">
-                            {player.user?.username || 'Jugador'}
-                            {isMe && ' (Tú)'}
-                        </span>
-                        {player.turnOrder && !isInitialRollPhase && (
-                            <span className="player-turn-order">Turno #{player.turnOrder}</span>
-                        )}
-                    </div>
-                </div>
 
-                {isInitialRollPhase ? (
-                    <div className="player-slot-dice-area">
-                        {isMe && !hasRolledInitial ? (
-                            <button
-                                type="button"
-                                className="player-dice-action-btn"
-                                onClick={onInitialRoll}
-                                disabled={isRollingInitial}
-                                title="Pulse para tirar los dados"
-                            >
-                                <img src="/images/dice.svg" alt="Dados" className="player-dice-img" />
-                                <span className="player-dice-action-text">
-                                    {isRollingInitial ? 'Lanzando...' : 'Pulse para tirar los dados'}
-                                </span>
-                            </button>
-                        ) : hasRolledInitial ? (
-                            <div className="player-dice-result-container">
-                                {renderDice(player)}
-                                <span className="player-dice-total">Total: {player.initialDiceResult}</span>
-                            </div>
-                        ) : (
-                            <div className="player-dice-waiting">
-                                <img src="/images/dice.svg" alt="Dados" className="player-dice-img-small" />
-                                <span className="player-dice-waiting-text">Esperando tirada...</span>
-                            </div>
-                        )}
-                    </div>
-                ) : isActiveTurn ? (
-                    <div className="player-slot-dice-area">
-                        {!hasRolledTurn ? (
-                            isMe ? (
+                    {isInitialRollPhase ? (
+                        <div className="player-slot-dice-area">
+                            {isMe && !hasRolledInitial ? (
                                 <button
                                     type="button"
                                     className="player-dice-action-btn"
-                                    onClick={onRollTurn}
-                                    disabled={isRollingTurn || isMoving}
+                                    onClick={onInitialRoll}
+                                    disabled={isRollingInitial}
                                     title="Pulse para tirar los dados"
                                 >
                                     <img src="/images/dice.svg" alt="Dados" className="player-dice-img" />
                                     <span className="player-dice-action-text">
-                                        {isRollingTurn ? 'Lanzando...' : 'Pulse para tirar los dados'}
+                                        {isRollingInitial ? 'Lanzando...' : 'Pulse para tirar los dados'}
                                     </span>
                                 </button>
+                            ) : hasRolledInitial ? (
+                                <div className="player-dice-result-container">
+                                    {renderDice(player)}
+                                    <span className="player-dice-total">Total: {player.initialDiceResult}</span>
+                                </div>
                             ) : (
                                 <div className="player-dice-waiting">
                                     <img src="/images/dice.svg" alt="Dados" className="player-dice-img-small" />
                                     <span className="player-dice-waiting-text">Esperando tirada...</span>
                                 </div>
-                            )
-                        ) : (
-                            <div className="player-dice-result-container">
-                                {renderDice(player)}
-                                {activeTurn?.diceResult != null && (
-                                    <span className="player-dice-total">Total: {activeTurn.diceResult}</span>
-                                )}
-                            </div>
-                        )}
-                        {secondsLeft !== null && (
-                            <span className={`player-slot-timer ${secondsLeft <= 10 ? 'is-warning' : ''}`} title="Tiempo restante del turno">
-                                {secondsLeft}s
-                            </span>
-                        )}
-                    </div>
-                ) : (
-                    <div className="player-slot-turn-area">
-                        {renderDice(player)}
-                    </div>
+                            )}
+                        </div>
+                    ) : isActiveTurn ? (
+                        <div className="player-slot-dice-area">
+                            {!hasRolledTurn ? (
+                                isMe ? (
+                                    <button
+                                        type="button"
+                                        className="player-dice-action-btn"
+                                        onClick={onRollTurn}
+                                        disabled={isRollingTurn || isMoving}
+                                        title="Pulse para tirar los dados"
+                                    >
+                                        <img src="/images/dice.svg" alt="Dados" className="player-dice-img" />
+                                        <span className="player-dice-action-text">
+                                            {isRollingTurn ? 'Lanzando...' : 'Pulse para tirar los dados'}
+                                        </span>
+                                    </button>
+                                ) : (
+                                    <div className="player-dice-waiting">
+                                        <img src="/images/dice.svg" alt="Dados" className="player-dice-img-small" />
+                                        <span className="player-dice-waiting-text">Esperando tirada...</span>
+                                    </div>
+                                )
+                            ) : (
+                                <div className="player-dice-result-container">
+                                    {renderDice(player)}
+                                    {activeTurn?.diceResult != null && (
+                                        <span className="player-dice-total">Total: {activeTurn.diceResult}</span>
+                                    )}
+                                </div>
+                            )}
+                            {secondsLeft !== null && (
+                                <span className={`player-slot-timer ${secondsLeft <= 10 ? 'is-warning' : ''}`} title="Tiempo restante del turno">
+                                    {secondsLeft}s
+                                </span>
+                            )}
+                            {isMe && canUsePassage && onSecretPassage && (
+                                <button
+                                    type="button"
+                                    className="player-slot-passage-btn"
+                                    onClick={onSecretPassage}
+                                    disabled={isUsingPassage}
+                                    title={`Entrar por el pasadizo secreto hacia ${destinationName}`}
+                                >
+                                    {isUsingPassage ? 'Entrando...' : `🚪 Pasadizo a ${destinationName}`}
+                                </button>
+                            )}
+                            {isMe && onFinishTurn && (
+                                <button
+                                    type="button"
+                                    className="player-slot-finish-turn-btn"
+                                    onClick={onFinishTurn}
+                                    disabled={isFinishingTurn || isHypothesisPending}
+                                    title={isHypothesisPending ? 'Debes esperar a que se resuelva la hipótesis para finalizar el turno' : 'Finalizar turno'}
+                                >
+                                    {isFinishingTurn ? 'Finalizando...' : 'Finalizar turno'}
+                                </button>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="player-slot-turn-area">
+                            {renderDice(player)}
+                        </div>
+                    )}
+                </div>
+                {isMe && onNotebookOpen && (
+                    <button
+                        type="button"
+                        className="user-notebook-attached-btn"
+                        onClick={onNotebookOpen}
+                        title="Abrir libreta de anotaciones"
+                        aria-label="Abrir libreta de investigación"
+                    >
+                        <span className="notebook-btn-icon">📖</span>
+                        <span className="notebook-btn-label">Libreta</span>
+                    </button>
                 )}
             </div>
         );
@@ -343,10 +411,36 @@ export default function Board({
         >
             <header className="board-margin-top">
                 <div className="top-bar-left">
-                    <button className="top-icon-btn" aria-label="Menú principal" title="Menú">
+                    <button
+                        type="button"
+                        className="top-icon-btn"
+                        aria-label="Menú principal"
+                        title="Menú"
+                        onClick={() => setSidebarOpen((prev) => !prev)}
+                    >
                         <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>☰</span>
+                        <span>Menú</span>
                     </button>
-                    <span className="board-subtitle">DP1 · Mansión</span>
+                    {gameCode && (
+                        <span className="board-room-code-badge" title="Código de la sala">
+                            Código: <strong>{gameCode}</strong>
+                        </span>
+                    )}
+                </div>
+
+                <div className="top-bar-center">
+                    {canUsePassage && onSecretPassage && (
+                        <button
+                            type="button"
+                            className="board-top-passage-btn"
+                            onClick={onSecretPassage}
+                            disabled={isUsingPassage}
+                            title={`Entrar por el pasadizo secreto de ${currentRoomName} hacia ${destinationName}`}
+                        >
+                            <span className="passage-badge-icon">🚪</span>
+                            <span>Entrar por el pasadizo a <strong>{destinationName}</strong></span>
+                        </button>
+                    )}
                 </div>
 
                 <div className="top-bar-right">
@@ -360,17 +454,102 @@ export default function Board({
                 </div>
             </header>
 
+            {sidebarOpen && (
+                <div
+                    className="board-sidebar-backdrop"
+                    onClick={() => setSidebarOpen(false)}
+                    data-testid="board-sidebar-backdrop"
+                >
+                    <aside
+                        className="board-sidebar-drawer"
+                        onClick={(e) => e.stopPropagation()}
+                        aria-label="Menú del juego"
+                    >
+                        <div className="board-sidebar-header">
+                            <div className="board-sidebar-title-row">
+                                <span className="board-sidebar-icon">🏰</span>
+                                <h2 className="board-sidebar-title">Menú</h2>
+                            </div>
+                            <button
+                                type="button"
+                                className="board-sidebar-close-btn"
+                                onClick={() => setSidebarOpen(false)}
+                                aria-label="Cerrar menú"
+                                title="Cerrar menú"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <div className="board-sidebar-body">
+                            <button
+                                type="button"
+                                className="board-sidebar-action-btn board-sidebar-exit-btn"
+                                onClick={() => {
+                                    setSidebarOpen(false);
+                                    if (onExitMenu) {
+                                        onExitMenu();
+                                    } else {
+                                        window.location.href = '/';
+                                    }
+                                }}
+                            >
+                                <span className="board-sidebar-btn-icon">🚪</span>
+                                <div className="board-sidebar-btn-texts">
+                                    <span className="board-sidebar-btn-label">Salir al menú</span>
+                                    <span className="board-sidebar-btn-sub">Volver a la pantalla principal</span>
+                                </div>
+                            </button>
+                            {onNotebookOpen && (
+                                <button
+                                    type="button"
+                                    className="board-sidebar-action-btn"
+                                    onClick={() => {
+                                        setSidebarOpen(false);
+                                        onNotebookOpen();
+                                    }}
+                                >
+                                    <span className="board-sidebar-btn-icon">📖</span>
+                                    <div className="board-sidebar-btn-texts">
+                                        <span className="board-sidebar-btn-label">Libreta de notas</span>
+                                        <span className="board-sidebar-btn-sub">Consultar pistas y sospechas</span>
+                                    </div>
+                                </button>
+                            )}
+                            {canUsePassage && onSecretPassage && (
+                                <button
+                                    type="button"
+                                    className="board-sidebar-action-btn board-sidebar-passage-btn"
+                                    onClick={() => {
+                                        setSidebarOpen(false);
+                                        onSecretPassage();
+                                    }}
+                                    disabled={isUsingPassage}
+                                >
+                                    <span className="board-sidebar-btn-icon">🚪</span>
+                                    <div className="board-sidebar-btn-texts">
+                                        <span className="board-sidebar-btn-label">Entrar por el pasadizo</span>
+                                        <span className="board-sidebar-btn-sub">Ir directamente a {destinationName}</span>
+                                    </div>
+                                </button>
+                            )}
+                        </div>
+
+                        <div className="board-sidebar-footer">
+                            <button
+                                type="button"
+                                className="board-sidebar-cancel-btn"
+                                onClick={() => setSidebarOpen(false)}
+                            >
+                                Reanudar partida
+                            </button>
+                        </div>
+                    </aside>
+                </div>
+            )}
+
             <div className="board-main-layout">
                 <aside className="board-side-margin board-margin-left">
-                    <button
-                        type="button"
-                        className="notebook-open-button"
-                        onClick={onNotebookOpen}
-                        aria-label="Abrir libreta de investigación"
-                        title="Libreta de investigación"
-                    >
-                        <span aria-hidden="true">📖</span>
-                    </button>
                     {renderPlayerSlot(positionPlayerMap['one'], 'one')}
                     {renderPlayerSlot(positionPlayerMap['six'], 'six')}
                     {renderPlayerSlot(positionPlayerMap['five'], 'five')}
@@ -431,137 +610,137 @@ export default function Board({
                                 }
 
                                 const playersOnCell = effectivePlayers.filter((player) =>
-                                (player.currentBox?.x != null && player.currentBox?.y != null ? (player.currentBox.x === cell.x && player.currentBox.y === cell.y) : (player.currentBox?.id != null && player.currentBox.id === cell.id)));
+                                    (player.currentBox?.x != null && player.currentBox?.y != null ? (player.currentBox.x === cell.x && player.currentBox.y === cell.y) : (player.currentBox?.id != null && player.currentBox.id === cell.id)));
                                 const weaponsOnCell = weapons.filter((weapon) =>
-                            (weapon.currentBox?.x != null && weapon.currentBox?.y != null ? (weapon.currentBox.x === cell.x && weapon.currentBox.y === cell.y) : (weapon.currentBox?.id != null && weapon.currentBox.id === cell.id)));
+                                    (weapon.currentBox?.x != null && weapon.currentBox?.y != null ? (weapon.currentBox.x === cell.x && weapon.currentBox.y === cell.y) : (weapon.currentBox?.id != null && weapon.currentBox.id === cell.id)));
 
-                            const typeClass = cell.type ? `cell-${cell.type.toLowerCase().replace('_', '-')}` : '';
-                            const cellStyle = cell.texture
-                            ? {backgroundImage: `url(${cell.texture})` }
-                            : undefined;
+                                const typeClass = cell.type ? `cell-${cell.type.toLowerCase().replace('_', '-')}` : '';
+                                const cellStyle = cell.texture
+                                    ? { backgroundImage: `url(${cell.texture})` }
+                                    : undefined;
 
-                            return (
-                            <button
-                                key={`cell-${cell.x}-${cell.y}`}
-                                id={`cell-${cell.id}`}
-                                data-cell-id={cell.id}
-                                data-x={cell.x}
-                                data-y={cell.y}
-                                data-row={cell.row}
-                                data-col={cell.col}
-                                data-type={cell.type || 'EMPTY'}
-                                data-group={cell.group || ''}
-                                type="button"
-                                className={`board-cell ${typeClass} ${isInRoom ? 'is-in-room' : ''} ${isSelected ? 'selected' : ''} ${isReachable ? 'is-reachable' : ''} ${isCellInReachableRoom ? `is-room-reachable${edgeClasses}` : ''} ${isDimmed ? 'is-dimmed' : ''} ${isGroupHovered ? 'group-hovered' : ''} ${cell.texture ? 'has-texture' : ''} ${playersOnCell.length > 0 ? 'has-players' : ''} ${playersOnCell.some((p) => p.id === activeTurn?.player?.id) ? 'has-active-player' : ''}`}
-                                style={cellStyle}
-                                onClick={() => handleCellClick(cell)}
-                                onMouseEnter={() => {
-                                    if (cell.group) setHoveredGroup(cell.group);
-                                }}
-                                onMouseLeave={() => setHoveredGroup(null)}
-                                title={`Casilla #${cell.id} (x: ${cell.x}, y: ${cell.y})${cell.group ? ` [Sala: ${cell.group}]` : ''}${(isHallwayReachable || isCellInReachableRoom) ? ' · Destino alcanzable' : ''}`}
-                                aria-label={`Casilla ${cell.id}, columna ${cell.x}, fila ${cell.y}${(isHallwayReachable || isCellInReachableRoom) ? ', destino alcanzable' : ''}`}
-                            >
-                                {showIds && <span className="cell-id-label">{cell.displayId}</span>}
-                                {!isInRoom && isReachable && <span className="reachable-step-indicator" aria-hidden="true" />}
-                                {(playersOnCell.length > 0 || weaponsOnCell.length > 0) && (
-                                    <span className="cell-pieces" aria-label="Fichas en esta casilla">
-                                        {(() => {
-                                            const isShared = (playersOnCell.length + weaponsOnCell.length) > 1;
-                                            return (
-                                                <>
-                                                    {playersOnCell.map((player) => {
-                                                        const character = String(player.character ?? '').toUpperCase();
-                                                        const isTurnPlayer = activeTurn?.player?.id === player.id;
-                                                        const token3d = CHARACTER_TOKENS_3D?.[character];
-                                                        const isAnimating = animatingPlayer?.id === player.id;
-                                                        const moveDx = isAnimating && animatingPlayer?.fromX != null
-                                                            ? animatingPlayer.fromX - animatingPlayer.x
-                                                            : 0;
-                                                        const moveDy = isAnimating && animatingPlayer?.fromY != null
-                                                            ? animatingPlayer.fromY - animatingPlayer.y
-                                                            : 0;
-                                                        const hoppingStyle = isAnimating && (moveDx !== 0 || moveDy !== 0) ? {
-                                                            '--move-from-x': moveDx,
-                                                            '--move-from-y': moveDy,
-                                                        } : undefined;
+                                return (
+                                    <button
+                                        key={`cell-${cell.x}-${cell.y}`}
+                                        id={`cell-${cell.id}`}
+                                        data-cell-id={cell.id}
+                                        data-x={cell.x}
+                                        data-y={cell.y}
+                                        data-row={cell.row}
+                                        data-col={cell.col}
+                                        data-type={cell.type || 'EMPTY'}
+                                        data-group={cell.group || ''}
+                                        type="button"
+                                        className={`board-cell ${typeClass} ${isInRoom ? 'is-in-room' : ''} ${isSelected ? 'selected' : ''} ${isReachable ? 'is-reachable' : ''} ${isCellInReachableRoom ? `is-room-reachable${edgeClasses}` : ''} ${isDimmed ? 'is-dimmed' : ''} ${isGroupHovered ? 'group-hovered' : ''} ${cell.texture ? 'has-texture' : ''} ${playersOnCell.length > 0 ? 'has-players' : ''} ${playersOnCell.some((p) => p.id === activeTurn?.player?.id) ? 'has-active-player' : ''}`}
+                                        style={cellStyle}
+                                        onClick={() => handleCellClick(cell)}
+                                        onMouseEnter={() => {
+                                            if (cell.group) setHoveredGroup(cell.group);
+                                        }}
+                                        onMouseLeave={() => setHoveredGroup(null)}
+                                        title={`Casilla #${cell.id} (x: ${cell.x}, y: ${cell.y})${cell.group ? ` [Sala: ${cell.group}]` : ''}${(isHallwayReachable || isCellInReachableRoom) ? ' · Destino alcanzable' : ''}`}
+                                        aria-label={`Casilla ${cell.id}, columna ${cell.x}, fila ${cell.y}${(isHallwayReachable || isCellInReachableRoom) ? ', destino alcanzable' : ''}`}
+                                    >
+                                        {showIds && <span className="cell-id-label">{cell.displayId}</span>}
+                                        {!isInRoom && isReachable && <span className="reachable-step-indicator" aria-hidden="true" />}
+                                        {(playersOnCell.length > 0 || weaponsOnCell.length > 0) && (
+                                            <span className="cell-pieces" aria-label="Fichas en esta casilla">
+                                                {(() => {
+                                                    const isShared = (playersOnCell.length + weaponsOnCell.length) > 1;
+                                                    return (
+                                                        <>
+                                                            {playersOnCell.map((player) => {
+                                                                const character = String(player.character ?? '').toUpperCase();
+                                                                const isTurnPlayer = activeTurn?.player?.id === player.id;
+                                                                const token3d = CHARACTER_TOKENS_3D?.[character];
+                                                                const isAnimating = animatingPlayer?.id === player.id;
+                                                                const moveDx = isAnimating && animatingPlayer?.fromX != null
+                                                                    ? animatingPlayer.fromX - animatingPlayer.x
+                                                                    : 0;
+                                                                const moveDy = isAnimating && animatingPlayer?.fromY != null
+                                                                    ? animatingPlayer.fromY - animatingPlayer.y
+                                                                    : 0;
+                                                                const hoppingStyle = isAnimating && (moveDx !== 0 || moveDy !== 0) ? {
+                                                                    '--move-from-x': moveDx,
+                                                                    '--move-from-y': moveDy,
+                                                                } : undefined;
 
-                                                        if (token3d) {
-                                                            return (
-                                                                <span
-                                                                    key={`player-${player.id}`}
-                                                                    className={`cell-piece cell-piece-player cell-piece-3d ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
-                                                                    style={hoppingStyle}
-                                                                    title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
-                                                                    aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
-                                                                    role="img"
-                                                                >
-                                                                    <img
-                                                                        src={token3d}
-                                                                        alt=""
-                                                                        className="piece-3d-img"
-                                                                        draggable={false}
+                                                                if (token3d) {
+                                                                    return (
+                                                                        <span
+                                                                            key={`player-${player.id}`}
+                                                                            className={`cell-piece cell-piece-player cell-piece-3d ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
+                                                                            style={hoppingStyle}
+                                                                            title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                                            aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                                            role="img"
+                                                                        >
+                                                                            <img
+                                                                                src={token3d}
+                                                                                alt=""
+                                                                                className="piece-3d-img"
+                                                                                draggable={false}
+                                                                            />
+                                                                        </span>
+                                                                    );
+                                                                }
+
+                                                                return (
+                                                                    <span
+                                                                        key={`player-${player.id}`}
+                                                                        className={`cell-piece cell-piece-player ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
+                                                                        style={hoppingStyle}
+                                                                        title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                                        aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                                        role="img"
                                                                     />
-                                                                </span>
-                                                            );
-                                                        }
+                                                                );
+                                                            })}
+                                                            {weaponsOnCell.map((weapon) => {
+                                                                const weaponName = WEAPON_NAMES[weapon.weapon] ?? weapon.weapon;
+                                                                const weaponImage = WEAPON_IMAGES[weapon.weapon];
+                                                                const weaponToken3d = WEAPON_TOKENS_3D?.[weapon.weapon];
 
-                                                        return (
-                                                            <span
-                                                                key={`player-${player.id}`}
-                                                                className={`cell-piece cell-piece-player ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
-                                                                style={hoppingStyle}
-                                                                title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
-                                                                aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
-                                                                role="img"
-                                                            />
-                                                        );
-                                                    })}
-                                                    {weaponsOnCell.map((weapon) => {
-                                                        const weaponName = WEAPON_NAMES[weapon.weapon] ?? weapon.weapon;
-                                                        const weaponImage = WEAPON_IMAGES[weapon.weapon];
-                                                        const weaponToken3d = WEAPON_TOKENS_3D?.[weapon.weapon];
+                                                                if (weaponToken3d) {
+                                                                    return (
+                                                                        <span
+                                                                            key={`weapon-${weapon.id}`}
+                                                                            className={`cell-piece cell-piece-weapon cell-piece-3d cell-piece-weapon-3d ${isShared ? 'is-shared-cell' : ''}`}
+                                                                            title={`Arma: ${weaponName}`}
+                                                                            aria-label={`Arma: ${weaponName}`}
+                                                                            role="img"
+                                                                        >
+                                                                            <img
+                                                                                src={weaponToken3d}
+                                                                                alt=""
+                                                                                className="piece-3d-img piece-3d-weapon-img"
+                                                                                draggable={false}
+                                                                            />
+                                                                        </span>
+                                                                    );
+                                                                }
 
-                                                        if (weaponToken3d) {
-                                                            return (
-                                                                <span
-                                                                    key={`weapon-${weapon.id}`}
-                                                                    className={`cell-piece cell-piece-weapon cell-piece-3d cell-piece-weapon-3d ${isShared ? 'is-shared-cell' : ''}`}
-                                                                    title={`Arma: ${weaponName}`}
-                                                                    aria-label={`Arma: ${weaponName}`}
-                                                                    role="img"
-                                                                >
-                                                                    <img
-                                                                        src={weaponToken3d}
-                                                                        alt=""
-                                                                        className="piece-3d-img piece-3d-weapon-img"
-                                                                        draggable={false}
-                                                                    />
-                                                                </span>
-                                                            );
-                                                        }
-
-                                                        return (
-                                                            <span
-                                                                key={`weapon-${weapon.id}`}
-                                                                className="cell-piece cell-piece-weapon"
-                                                                title={`Arma: ${weaponName}`}
-                                                                aria-label={`Arma: ${weaponName}`}
-                                                                role="img"
-                                                            >
-                                                                {weaponImage
-                                                                    ? <img src={weaponImage} alt="" />
-                                                                    : weaponName?.charAt(0) ?? '?'}
-                                                            </span>
-                                                        );
-                                                    })}
-                                                </>
-                                            );
-                                        })()}
-                                    </span>
-                                )}
-                            </button>
-                            );
+                                                                return (
+                                                                    <span
+                                                                        key={`weapon-${weapon.id}`}
+                                                                        className="cell-piece cell-piece-weapon"
+                                                                        title={`Arma: ${weaponName}`}
+                                                                        aria-label={`Arma: ${weaponName}`}
+                                                                        role="img"
+                                                                    >
+                                                                        {weaponImage
+                                                                            ? <img src={weaponImage} alt="" />
+                                                                            : weaponName?.charAt(0) ?? '?'}
+                                                                    </span>
+                                                                );
+                                                            })}
+                                                        </>
+                                                    );
+                                                })()}
+                                            </span>
+                                        )}
+                                    </button>
+                                );
                             })}
                         </div>
                     </div>
@@ -675,7 +854,19 @@ export default function Board({
                     )}
                 </div>
 
-                <div className="bottom-bar-right" />
+                <div className="bottom-bar-right">
+                    {canUsePassage && onSecretPassage && (
+                        <button
+                            type="button"
+                            className="board-bottom-passage-btn"
+                            onClick={onSecretPassage}
+                            disabled={isUsingPassage}
+                            title={`Entrar por el pasadizo secreto de ${currentRoomName} hacia ${destinationName}`}
+                        >
+                            <span>🚪 Pasadizo a <strong>{destinationName}</strong></span>
+                        </button>
+                    )}
+                </div>
             </footer>
         </div>
     );

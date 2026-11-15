@@ -106,9 +106,12 @@ export const ROOM_IMAGES = {
 
 export const getCardImage = (card) => {
     if (!card) return undefined;
-    if (card.character) return CHARACTER_IMAGES[String(card.character).toUpperCase()];
-    if (card.weapon) return WEAPON_IMAGES[String(card.weapon).toUpperCase()];
-    if (card.room) return ROOM_IMAGES[String(card.room).toUpperCase()];
+    const char = card.character || ((card.type === 'CHARACTER' || card.cardType === 'CHARACTER') ? card.name : null);
+    const weap = card.weapon || ((card.type === 'WEAPON' || card.cardType === 'WEAPON') ? card.name : null);
+    const rm = card.room || ((card.type === 'ROOM' || card.cardType === 'ROOM') ? card.name : null);
+    if (char) return CHARACTER_IMAGES[String(char).toUpperCase()];
+    if (weap) return WEAPON_IMAGES[String(weap).toUpperCase()];
+    if (rm) return ROOM_IMAGES[String(rm).toUpperCase()];
     return undefined;
 };
 
@@ -117,15 +120,16 @@ export const getCardDisplayName = (card) => {
     if (card.character) return CHARACTER_NAMES[card.character] || card.character;
     if (card.weapon) return WEAPON_NAMES[card.weapon] || card.weapon;
     if (card.room) return ROOM_NAMES[card.room] || card.room;
+    if (card.name) return CHARACTER_NAMES[card.name] || WEAPON_NAMES[card.name] || ROOM_NAMES[card.name] || card.name;
     return 'Carta';
 };
 
 export const getCardTypeName = (card) => {
     if (!card) return 'DESCONOCIDA';
-    const type = card.cardType || '';
-    if (type === 'CHARACTER') return 'Sospechoso';
-    if (type === 'WEAPON') return 'Arma';
-    if (type === 'ROOM') return 'Habitación';
+    const type = card.cardType || card.type || '';
+    if (type === 'CHARACTER' || card.character) return 'Sospechoso';
+    if (type === 'WEAPON' || card.weapon) return 'Arma';
+    if (type === 'ROOM' || card.room) return 'Habitación';
     return type;
 };
 

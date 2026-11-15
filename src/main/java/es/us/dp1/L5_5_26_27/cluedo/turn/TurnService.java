@@ -264,7 +264,13 @@ public class TurnService {
 			gameRepository.save(current.getGame());
 			return current;
 		}
-		int currentIndex = players.indexOf(current.getPlayer());
+		int currentIndex = -1;
+		for (int i = 0; i < players.size(); i++) {
+			if (players.get(i).getId() != null && players.get(i).getId().equals(current.getPlayer().getId())) {
+				currentIndex = i;
+				break;
+			}
+		}
 		Player next;
 		if (current.isExtraTurn() && !current.getPlayer().isEliminated()) {
 			next = current.getPlayer();

@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import { Navbar, NavbarBrand, NavLink, NavItem, Nav, NavbarText, NavbarToggler, Collapse } from 'reactstrap';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import useAuth from './hooks/useAuth';
 import logoCluedo from './static/images/Cluedo_logo.png';
 
 function AppNavbar() {
+    const location = useLocation();
     const { jwt, roles, username } = useAuth();
     const [collapsed, setCollapsed] = useState(true);
+
+    if (location.pathname.startsWith('/game/play') || location.pathname === '/board') {
+        return null;
+    }
 
     const toggleNavbar = () => setCollapsed(!collapsed);
 
