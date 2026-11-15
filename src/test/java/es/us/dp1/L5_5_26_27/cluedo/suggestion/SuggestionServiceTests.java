@@ -107,7 +107,7 @@ class SuggestionServiceTests {
 		gameService.joinGame(code, CharacterType.BLANCO);
 
 		asUser("player1");
-		gameService.startGame(code);
+		game = gameService.startGame(code);
 
 		asUser("player1");
 		turnService.initialRoll(code);
@@ -190,7 +190,7 @@ class SuggestionServiceTests {
 
 		boardService.teleportPlayerToRoom(activePlayer, RoomType.KITCHEN);
 		var centerCoord = BoardLayout.roomCenter(RoomType.CENTER);
-		activePlayer.setCurrentBox(boardService.findBox(game.getBoard(), centerCoord.x(), centerCoord.y()));
+		activePlayer.setCurrentBox(boardService.findBox(activePlayer.getGame().getBoard(), centerCoord.x(), centerCoord.y()));
 		playerRepository.save(activePlayer);
 
 		asUser(activePlayer.getUser().getUsername());

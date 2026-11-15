@@ -41,6 +41,7 @@ export default function SuggestionPanel({
     players = [],
     hasMoved = false,
     diceResult = null,
+    onOpenRefutedCardModal,
 }) {
     const isChoosingAfterRoll = Boolean(diceResult != null && !hasMoved);
     const [isModalOpen, setIsModalOpen] = useState(!isChoosingAfterRoll);
@@ -183,19 +184,31 @@ export default function SuggestionPanel({
                     {activeSuggestion.status === 'REFUTED' && (
                         <div className="gameplay-suggestion-summary">
                             {isMySuggestion ? (
-                                <span>
-                                    <strong>Tu hipótesis ha sido refutada:</strong> {activeSuggestion.refutedByPlayerName || 'Un jugador'} te ha mostrado la carta{' '}
-                                    <strong>{activeSuggestion.shownCard ? `${getCardTypeName(activeSuggestion.shownCard)}: ${getCardDisplayName(activeSuggestion.shownCard)}` : 'una carta'}</strong> en secreto.
-                                </span>
-                            ) : (activeSuggestion.refutedByPlayerId === myPlayerId || activeSuggestion.currentResponder?.id === myPlayerId) ? (
-                                <span>Has refutado la hipótesis mostrándole una carta en secreto a <strong>{suggesterName}</strong>.</span>
-                            ) : activeSuggestion.shownCard ? (
-                                <span>
-                                    Has usado «Echa un vistazo» y has visto la carta{' '}
-                                    <strong>{getCardTypeName(activeSuggestion.shownCard)}: {getCardDisplayName(activeSuggestion.shownCard)}</strong>.
-                                </span>
+                                activeSuggestion.shownCard ? (
+                            <span>
+                                Tu hipótesis ha sido refutada.{' '}
+                                {onOpenRefutedCardModal && (
+                                    <button
+                                        type="button"
+                                        className="gameplay-refuted-reopen-btn"
+                                        onClick={onOpenRefutedCardModal}
+                                    >
+                                        👁️ Ver carta mostrada
+                                    </button>
+                                )}
+                            </span>
                             ) : (
-                                <span>La hipótesis de <strong>{suggesterName}</strong> ha sido refutada por <strong>{activeSuggestion.refutedByPlayerName || 'otro jugador'}</strong>.</span>
+                            <span><strong>Tu hipótesis ha sido refutada.</strong></span>
+                            )
+                            ) : (activeSuggestion.refutedByPlayerId === myPlayerId || activeSuggestion.currentResponder?.id === myPlayerId) ? (
+                            <span>Has refutado la hipótesis mostrándole una carta en secreto a <strong>{suggesterName}</strong>.</span>
+                            ) : activeSuggestion.shownCard ? (
+                            <span>
+                                Has usado «Echa un vistazo» y has visto la carta{' '}
+                                <strong>{getCardTypeName(activeSuggestion.shownCard)}: {getCardDisplayName(activeSuggestion.shownCard)}</strong>.
+                            </span>
+                            ) : (
+                            <span>La hipótesis de <strong>{suggesterName}</strong> ha sido refutada por <strong>{activeSuggestion.refutedByPlayerName || 'otro jugador'}</strong>.</span>
                             )}
                         </div>
                     )}

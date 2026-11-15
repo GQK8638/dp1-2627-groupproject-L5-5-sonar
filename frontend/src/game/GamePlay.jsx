@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 import api from '../services/api';
 import Board from '../board/Board';
+import { getGroupNameByCellId } from '../board/boardRooms';
 import InvestigationNotebook from './InvestigationNotebook';
 import AccusationPanel from './AccusationPanel';
 import AccusationResultModal from './AccusationResultModal';
@@ -10,9 +11,8 @@ import BonusCardEventModal from './BonusCardEventModal';
 import BonusRevealNotice from './BonusRevealNotice';
 import NeutralCardsModal from './NeutralCardsModal';
 import findPath from './findPath';
-import GamePlayTopBar from './GamePlayTopBar';
 import PlayerHand from './PlayerHand';
-import PlayersPanel from './PlayersPanel';
+import RefutedCardModal from './RefutedCardModal';
 import SolutionNotice from './SolutionNotice';
 import SuggestionPanel from './SuggestionPanel';
 import TurnActions from './TurnActions';
@@ -70,6 +70,8 @@ export default function GamePlay() {
     const [selectedRefuteCardId, setSelectedRefuteCardId] = useState('');
     const [isRefuting, setIsRefuting] = useState(false);
     const [lastResolvedSuggestion, setLastResolvedSuggestion] = useState(null);
+    const [refutedModalOpen, setRefutedModalOpen] = useState(false);
+    const [refutedModalSuggestion, setRefutedModalSuggestion] = useState(null);
     const [neutralCards, setNeutralCards] = useState([]);
     const [neutralModalOpen, setNeutralModalOpen] = useState(false);
     const [neutralCardsLoading, setNeutralCardsLoading] = useState(false);
@@ -79,6 +81,7 @@ export default function GamePlay() {
     const playedImmediateBonusCardIds = useRef(new Set());
     const autoFinishedTurnId = useRef(null);
     const neutralPromptedSuggestionId = useRef(null);
+    const refutedPromptedSuggestionId = useRef(null);
 
     const fetchGameState = useCallback(async () => {
         try {
@@ -245,6 +248,29 @@ export default function GamePlay() {
         gameState?.activeTurn?.suggestion,
         gameState?.activeSuggestion,
         gameState?.players,
+        username,
+    ]);
+
+    useEffect(() => {
+        const suggestion = gameState?.activeSuggestion || gameState?.activeTurn?.suggestion || lastResolvedSuggestion;
+        const myPlayer = gameState?.players?.find((player) => player.user?.username === username);
+        const isMySuggestion = Boolean(
+            (suggestion?.suggestedByPlayerId && suggestion.suggestedByPlayerId === myPlayer?.id)
+            || (gameState?.activeTurn?.player?.id && gameState.activeTurn.player.id === myPlayer?.id)
+        );
+
+        if (!isMySuggestion || !suggestion || suggestion.status !== 'REFUTED' || !suggestion.shownCard) return;
+        if (refutedPromptedSuggestionId.current === suggestion.id) return;
+
+        refutedPromptedSuggestionId.current = suggestion.id;
+        setRefutedModalSuggestion(suggestion);
+        setRefutedModalOpen(true);
+    }, [
+        gameState?.activeSuggestion,
+        gameState?.activeTurn?.suggestion,
+        gameState?.activeTurn?.player?.id,
+        gameState?.players,
+        lastResolvedSuggestion,
         username,
     ]);
 
@@ -484,8 +510,16 @@ export default function GamePlay() {
     const myHand = gameState.myHand || [];
     const myBonusCards = gameState.myBonusCards || [];
     const faceUpCards = gameState.faceUpCards || [];
-    const currentRoom = activePlayer?.currentBox?.room;
+    const activeBox = activePlayer?.currentBox;
+    const currentRoom = activeBox?.room || (activeBox?.x != null && activeBox?.y != null ? getGroupNameByCellId(activeBox.y * 21 + activeBox.x + 1) : null);
     const isInCardRoom = currentRoom && currentRoom !== 'CENTER';
+    const SECRET_PASSAGE_DESTINATIONS = {
+        KITCHEN: 'GARAGE',
+        GARAGE: 'KITCHEN',
+        BEDROOM: 'LOUNGE',
+        LOUNGE: 'BEDROOM',
+    };
+    const passageDestinationRoom = currentRoom ? SECRET_PASSAGE_DESTINATIONS[currentRoom] : null;
     const activeSuggestion = gameState.activeSuggestion || gameState.activeTurn?.suggestion;
     const hasSuggested = Boolean(activeSuggestion);
     const isHypothesisPending = activeSuggestion?.status === 'PENDING';
@@ -512,6 +546,15 @@ export default function GamePlay() {
         : [];
     const hasRolledTurn = Boolean(gameState?.activeTurn?.diceResult != null || gameState?.activeTurn?.hasMoved);
     const canSuggest = isMyTurn && isInCardRoom && !hasSuggested && !isMoving && !rolling && !myPlayer?.eliminated && hasRolledTurn;
+    const canUsePassage = Boolean(
+        isMyTurn &&
+        gameState?.activeTurn?.status === 'ACTIVE' &&
+        !gameState?.activeTurn?.hasMoved &&
+        gameState?.activeTurn?.diceResult == null &&
+        !isMoving &&
+        !rolling &&
+        Boolean(passageDestinationRoom)
+    );
     const canAccuse = isMyTurn
         && currentRoom === 'CENTER'
         && !myPlayer?.eliminated
@@ -622,8 +665,8 @@ export default function GamePlay() {
                 );
                 setBonusCardEvent(
                     response.data?.drawnBonusCard
-                        || newlyAddedCard
-                        || { unavailable: true },
+                    || newlyAddedCard
+                    || { unavailable: true },
                 );
             } else if (!targetBox.room) {
                 shouldAutoFinish = true;
@@ -668,6 +711,9 @@ export default function GamePlay() {
             setIsSuggesting(true);
             setError('');
             setLastResolvedSuggestion(null);
+            setRefutedModalSuggestion(null);
+            setRefutedModalOpen(false);
+            refutedPromptedSuggestionId.current = null;
             await api.post(`/games/${encodeURIComponent(gameCode)}/suggestions`, {
                 character: suggestSuspect,
                 weapon: suggestWeapon,
@@ -759,19 +805,17 @@ export default function GamePlay() {
                 onClose={() => setAccusationResult(null)}
                 onReturnToMenu={() => navigate('/')}
             />
-            <GamePlayTopBar
-                gameName={gameState.name}
-                gameCode={gameCode}
-                activePlayer={activePlayer}
-                activeTurn={gameState.activeTurn}
-                isMyTurn={isMyTurn}
-                secondsLeft={secondsLeft}
-                onExit={() => navigate('/')}
+            <RefutedCardModal
+                isOpen={refutedModalOpen}
+                onClose={() => setRefutedModalOpen(false)}
+                refutedSuggestion={refutedModalSuggestion}
+                onOpenNotebook={() => setNotebookOpen(true)}
             />
 
             <main className="gameplay-main">
                 <section className="gameplay-board-section" aria-label="Tablero de juego">
                     <Board
+                        width="min(760px, calc((100vh - 195px) * 21 / 19), calc(100vw - 420px))"
                         boxes={gameState.board?.boxes || []}
                         players={gameState.players || []}
                         weapons={gameState.weaponTokens || []}
@@ -788,9 +832,19 @@ export default function GamePlay() {
                         isRollingTurn={rolling}
                         isMoving={isMoving}
                         secondsLeft={secondsLeft}
+                        onFinishTurn={finishCurrentTurn}
+                        isFinishingTurn={finishingTurn}
+                        isHypothesisPending={isHypothesisPending}
+                        canUsePassage={canUsePassage}
+                        onSecretPassage={useSecretPassage}
+                        isUsingPassage={isUsingPassage}
+                        currentRoom={currentRoom}
+                        passageDestinationRoom={passageDestinationRoom}
                         animatingPlayer={animatingPlayer}
                         myHand={myHand}
                         myBonusCards={myBonusCards}
+                        onExitMenu={() => navigate('/')}
+                        gameCode={gameCode}
                     />
                 </section>
 
@@ -863,24 +917,31 @@ export default function GamePlay() {
                         players={players}
                         hasMoved={Boolean(gameState?.activeTurn?.hasMoved)}
                         diceResult={gameState?.activeTurn?.diceResult}
+                        onOpenRefutedCardModal={() => setRefutedModalOpen(true)}
                     />
                     {lastResolvedSuggestion && !activeSuggestion && (
                         <div className="gameplay-suggestion-summary gameplay-resolved-banner" role="status">
                             {lastResolvedSuggestion.status === 'REFUTED' ? (
-                                <span>
-                                    <strong>Tu hipótesis ha sido refutada:</strong>{' '}
-                                    {lastResolvedSuggestion.refutedByPlayerName || 'Un jugador'} te ha mostrado la carta{' '}
-                                    <strong>
-                                        {lastResolvedSuggestion.shownCard
-                                            ? `${getCardTypeName(lastResolvedSuggestion.shownCard)}: ${getCardDisplayName(lastResolvedSuggestion.shownCard)}`
-                                            : 'una carta'}
-                                    </strong>{' '}
-                                    en secreto.
-                                </span>
+                                lastResolvedSuggestion.shownCard ? (
+                            <span>
+                                Tu hipótesis fue refutada por <strong>{lastResolvedSuggestion.refutedByPlayerName || 'un jugador'}</strong>.{' '}
+                                <button
+                                    type="button"
+                                    className="gameplay-refuted-reopen-btn"
+                                    onClick={() => setRefutedModalOpen(true)}
+                                >
+                                    👁️ Ver carta mostrada
+                                </button>
+                            </span>
                             ) : (
-                                <span>
-                                    <strong>Nadie ha podido refutar tu hipótesis.</strong>
-                                </span>
+                            <span>
+                                <strong>Tu hipótesis ha sido refutada.</strong>
+                            </span>
+                            )
+                            ) : (
+                            <span>
+                                <strong>Nadie ha podido refutar tu hipótesis.</strong>
+                            </span>
                             )}
                             <button
                                 type="button"
@@ -894,13 +955,18 @@ export default function GamePlay() {
                     )}
                 </TurnActions>
 
-                <section className="gameplay-bottom-panel">
-                    <PlayersPanel
-                        players={players}
-                        maxPlayers={gameState.maxPlayers}
-                        activePlayerId={activePlayer?.id}
-                        username={username}
+                {neutralModalOpen && (
+                    <NeutralCardsModal
+                        cards={neutralCards}
+                        loading={neutralCardsLoading}
+                        error={neutralCardsError}
+                        busy={neutralCardBusy}
+                        onSelect={handleNeutralCardSelect}
+                        onClose={handleCloseNeutralCards}
                     />
+                )}
+
+                <div className="gameplay-offscreen-panel">
                     <PlayerHand
                         myHand={myHand}
                         myBonusCards={myBonusCards}
@@ -915,17 +981,7 @@ export default function GamePlay() {
                         onUseBonusCard={useBonusCard}
                         onPeek={handlePeekCard}
                     />
-                </section>
-                {neutralModalOpen && (
-                    <NeutralCardsModal
-                        cards={neutralCards}
-                        loading={neutralCardsLoading}
-                        error={neutralCardsError}
-                        busy={neutralCardBusy}
-                        onSelect={handleNeutralCardSelect}
-                        onClose={handleCloseNeutralCards}
-                    />
-                )}
+                </div>
             </main>
         </div>
     );

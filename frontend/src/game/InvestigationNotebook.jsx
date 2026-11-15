@@ -145,7 +145,21 @@ export default function InvestigationNotebook({ gameCode, myHand = [], isOpen, o
     };
 
     return (
-            <aside className={`investigation-notebook ${isOpen ? 'is-open' : ''}`} aria-label="Libreta de investigación" aria-hidden={!isOpen} inert={!isOpen}>
+        <>
+            {isOpen && (
+                <div
+                    className="notebook-backdrop"
+                    onClick={onClose}
+                    data-testid="notebook-backdrop"
+                    aria-hidden="true"
+                />
+            )}
+            <aside
+                className={`investigation-notebook ${isOpen ? 'is-open' : ''}`}
+                aria-label="Libreta de investigación"
+                aria-hidden={!isOpen}
+                inert={!isOpen ? '' : undefined}
+            >
                 <header className="notebook-header">
                     <div>
                         <span className="notebook-kicker">DP1 · MANSIÓN</span>
@@ -200,5 +214,6 @@ export default function InvestigationNotebook({ gameCode, myHand = [], isOpen, o
                     <span>Notas privadas · guardadas en la partida</span>
                 </footer>
             </aside>
+        </>
     );
 }

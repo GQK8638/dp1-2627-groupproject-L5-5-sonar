@@ -207,24 +207,16 @@
     font-size: 0.62rem;
 }
 
-.notebook-open-button {
+.notebook-backdrop {
     position: fixed;
-    z-index: 101;
-    top: 50%;
-    left: 6px;
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 58px;
-    padding: 0;
-    color: #f6e7b3;
-    background: linear-gradient(135deg, #143c58, #0b2030);
-    border: 2px solid #d5ad46;
-    border-radius: 9px;
-    box-shadow: 0 0 15px rgba(231, 190, 57, 0.52);
-    font-size: 1.45rem;
-    cursor: pointer;
-    transform: translateY(-50%);
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(2px);
+    z-index: 99;
+}
+
+.notebook-open-button {
+    display: none !important;
 }
 
 .notebook-open-button:hover,
