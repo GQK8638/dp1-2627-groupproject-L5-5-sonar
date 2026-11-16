@@ -21,6 +21,8 @@ import ActiveGamesAdmin from "./admin/games/ActiveGamesAdmin";
 import GameHistory from "./game/GameHistory";
 import Profile from "./profile/Profile";
 import PlayerDirectory from "./community/PlayerDirectory";
+import UserHub from "./hub/UserHub";
+import SocialHub from "./hub/SocialHub";
 
 function ErrorFallback({ error, resetErrorBoundary }) {
   return (
@@ -89,6 +91,8 @@ function App() {
           <Route path="/board" element={<Board />} />
           <Route path="/plans" element={<PlanList />} />
           <Route path="/docs" element={<SwaggerDocs />} />
+          <Route path="/user-hub" element={<PrivateRoute><UserHub /></PrivateRoute>} />
+          <Route path="/social-hub" element={<PrivateRoute><SocialHub /></PrivateRoute>} />
           {publicRoutes}
           {userRoutes}
           {adminRoutes}

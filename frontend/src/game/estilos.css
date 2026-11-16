@@ -10,6 +10,11 @@
     padding: 3rem 1.5rem;
 }
 
+.lobby-page {
+    background: linear-gradient(rgba(10, 12, 18, 0.35), rgba(10, 12, 18, 0.55)),
+        url('/images/backgroundSala.png') center / cover no-repeat fixed;
+}
+
 .cluedo-title {
     text-align: center;
     margin-bottom: 2rem;
@@ -49,6 +54,12 @@
     width: 100%;
     max-width: 800px;
     box-sizing: border-box;
+}
+
+.lobby-page .lobby-card {
+    background-color: rgba(26, 27, 30, 0.94);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.75);
 }
 
 .card-header h2 {
@@ -477,6 +488,9 @@
 }
 
 @media (max-width: 640px) {
+    .lobby-page {
+        background-attachment: scroll;
+    }
 
     .create-game-card,
     .lobby-card {
