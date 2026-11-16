@@ -299,10 +299,14 @@ Al acceder a la gestión de usuarios, el administrador dispondrá de un listado 
 ### HU-031: Actualizar perfiles de usuario (Update) ([ISSUE#196](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/196))
 Como Administrador, quiero poder editar y modificar la información de los perfiles de usuario existentes, para poder corregir datos erróneos, gestionar permisos o cambiar su estado (ej. suspender o bloquear temporalmente a un usuario problemático).
 
+![Mockup](images/imagen_HU31.jpeg)
+
 Desde el apartado de gestión de usuarios, el administrador podrá seleccionar cualquier perfil registrado y acceder a una opción para modificar sus datos. La aplicación mostrará un formulario con la información actual del usuario, permitiendo editar los campos que estén habilitados para su modificación, como el nombre de usuario, el correo electrónico, los permisos o el estado de la cuenta. Una vez realizados los cambios, el administrador deberá pulsar el botón de guardar para que el frontend envíe la información actualizada al backend. El servidor comprobará que los nuevos datos sean válidos y que el usuario que realiza la operación tenga los permisos necesarios. Si las comprobaciones se superan correctamente, se actualizará el perfil en la base de datos y se notificará al administrador de que los cambios se han guardado. Si se produce algún error, se mostrará el motivo y se mantendrá la información anterior del usuario.
 
 ### HU-032: Eliminar perfiles de usuario (Delete) ([ISSUE#197](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/197))
 Como Administrador, quiero poder borrar perfiles de la base de datos de usuarios, para eliminar de forma definitiva del sistema a los usuarios que sean problemáticos o incumplan las normativas.
+
+![Mockup](images/imagen_HU32.jpeg)
 
 Dentro del apartado de administración, el usuario con rol de Administrador podrá seleccionar un perfil y utilizar la opción de eliminar cuenta. Para evitar que se produzcan borrados accidentales, al pulsar esta opción se mostrará una ventana de confirmación con la información básica del usuario que se desea eliminar. Si el administrador confirma la operación, el frontend enviará una petición al backend para ejecutar el borrado. El servidor comprobará que la operación esté autorizada y gestionará las posibles relaciones del usuario con otros elementos de la aplicación, evitando que se generen referencias inconsistentes en la base de datos. Una vez completada la operación, el perfil dejará de aparecer en el listado de usuarios y la interfaz mostrará una notificación indicando que la eliminación se ha realizado correctamente. Si se produce algún problema durante el proceso, se informará al administrador y no se mostrará el borrado como completado.
 
