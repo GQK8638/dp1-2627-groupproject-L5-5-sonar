@@ -78,6 +78,9 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v1/games/**").hasAuthority(PLAYER)
                         .requestMatchers("/api/v1/turns/**").hasAuthority(PLAYER)
 
+                        // Perfil del usuario autenticado (jugador o administrador)
+                        .requestMatchers("/api/v1/profile", "/api/v1/profile/**").authenticated()
+
                         // API restringida para administradores
                         .requestMatchers("/api/v1/users/**").hasAuthority(ADMIN)
 

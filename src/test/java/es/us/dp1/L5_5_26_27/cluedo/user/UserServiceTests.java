@@ -15,7 +15,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.EmailAlreadyExistsException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.UsernameAlreadyExistsException;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
@@ -133,6 +135,71 @@ class UserServiceTests {
 
 		int finalCount = ((Collection<User>) this.userService.findAll()).size();
 		assertEquals(count + 1, finalCount);
+	}
+
+	@Test
+	@Transactional
+	@WithMockUser(username = "player1")
+	void shouldUpdateOnlyUsernameEmailAndAvatar() {
+		User before = this.userService.findUser("player1");
+		String password = before.getPassword();
+
+		User updated = this.userService.updateCurrentProfile(new ProfileUpdateRequest("player1-edit",
+				"player1-edit@cluedo.test", "/images/personajes/Amapola.png"));
+
+		assertEquals(before.getId(), updated.getId());
+		assertEquals("player1-edit", updated.getUsername());
+		assertEquals("player1-edit@cluedo.test", updated.getEmail());
+		assertEquals("/images/personajes/Amapola.png", updated.getAvatar());
+		assertEquals(password, updated.getPassword());
+		assertEquals(before.getAuthority().getAuthority(), updated.getAuthority().getAuthority());
+		assertEquals(before.getAccountStatus(), updated.getAccountStatus());
+	}
+
+	@Test
+	@Transactional
+	@WithMockUser(username = "player1")
+	void shouldAllowKeepingTheCurrentUsernameAndEmail() {
+		User updated = this.userService.updateCurrentProfile(
+				new ProfileUpdateRequest("player1", "player1@cluedo.test", "/images/personajes/Rubio.png"));
+
+		assertEquals("player1", updated.getUsername());
+		assertEquals("player1@cluedo.test", updated.getEmail());
+		assertEquals("/images/personajes/Rubio.png", updated.getAvatar());
+	}
+
+	@Test
+	@Transactional
+	@WithMockUser(username = "player1")
+	void shouldClearABlankAvatar() {
+		User updated = this.userService.updateCurrentProfile(
+				new ProfileUpdateRequest("  player1  ", "  player1@cluedo.test  ", "   "));
+
+		assertEquals("player1", updated.getUsername());
+		assertEquals("player1@cluedo.test", updated.getEmail());
+		assertEquals(null, updated.getAvatar());
+	}
+
+	@Test
+	@WithMockUser(username = "player1")
+	void shouldRejectUsernameOwnedByAnotherUser() {
+		UsernameAlreadyExistsException exception = assertThrows(UsernameAlreadyExistsException.class,
+				() -> this.userService.updateCurrentProfile(
+						new ProfileUpdateRequest("player2", "player1-otro@cluedo.test", null)));
+
+		assertEquals("Ese nombre de usuario ya está registrado", exception.getMessage());
+		assertEquals("player1", this.userService.findUser(4).getUsername());
+	}
+
+	@Test
+	@WithMockUser(username = "player1")
+	void shouldRejectEmailOwnedByAnotherUser() {
+		EmailAlreadyExistsException exception = assertThrows(EmailAlreadyExistsException.class,
+				() -> this.userService.updateCurrentProfile(
+						new ProfileUpdateRequest("player1-otro", "player2@cluedo.test", null)));
+
+		assertEquals("Ese correo electrónico ya está registrado", exception.getMessage());
+		assertEquals("player1@cluedo.test", this.userService.findUser(4).getEmail());
 	}
 
 

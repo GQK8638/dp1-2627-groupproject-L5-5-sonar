@@ -26,7 +26,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.EmailAlreadyExistsException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.UsernameAlreadyExistsException;
 
 @Service
 public class UserService {
@@ -80,6 +82,33 @@ public class UserService {
 
 	public Iterable<User> findAllByAuthority(String auth) {
 		return userRepository.findAllByAuthority(auth);
+	}
+
+	@Transactional
+	public User updateCurrentProfile(@Valid ProfileUpdateRequest request) {
+		User current = findCurrentUser();
+		String username = request.username().trim();
+		String email = request.email().trim();
+		String avatar = normalizeAvatar(request.avatar());
+
+		if (userRepository.existsByUsernameAndIdNot(username, current.getId())) {
+			throw new UsernameAlreadyExistsException();
+		}
+		if (userRepository.existsByEmailAndIdNot(email, current.getId())) {
+			throw new EmailAlreadyExistsException();
+		}
+
+		current.setUsername(username);
+		current.setEmail(email);
+		current.setAvatar(avatar);
+		return userRepository.save(current);
+	}
+
+	private String normalizeAvatar(String avatar) {
+		if (avatar == null || avatar.isBlank()) {
+			return null;
+		}
+		return avatar.trim();
 	}
 
 	@Transactional

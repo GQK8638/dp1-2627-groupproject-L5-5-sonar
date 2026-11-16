@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navbar, NavbarBrand, NavLink, NavItem, Nav, NavbarText, NavbarToggler, Collapse } from 'reactstrap';
 import { Link, useLocation } from 'react-router-dom';
 import useAuth from './hooks/useAuth';
@@ -8,6 +8,13 @@ function AppNavbar() {
     const location = useLocation();
     const { jwt, roles, username } = useAuth();
     const [collapsed, setCollapsed] = useState(true);
+    const [sessionStamp, setSessionStamp] = useState(0);
+
+    useEffect(() => {
+        const refreshSession = () => setSessionStamp((stamp) => stamp + 1);
+        window.addEventListener('auth-changed', refreshSession);
+        return () => window.removeEventListener('auth-changed', refreshSession);
+    }, []);
 
     if (location.pathname.startsWith('/game/play') || location.pathname === '/board') {
         return null;
@@ -72,7 +79,10 @@ function AppNavbar() {
                 <NavItem>
                     <NavLink className="nav-link-white" id="plans" tag={Link} to="/plans">Pricing Plans</NavLink>
                 </NavItem>
-                <NavbarText className="nav-link-white justify-content-end">{username}</NavbarText>
+                <NavItem>
+                    <NavLink className="nav-link-white" id="profile" tag={Link} to="/profile">Perfil</NavLink>
+                </NavItem>
+                <NavbarText key={sessionStamp} className="nav-link-white justify-content-end">{username}</NavbarText>
                 <NavItem className="d-flex">
                     <NavLink className="nav-link-white" id="logout" tag={Link} to="/logout">Logout</NavLink>
                 </NavItem>
