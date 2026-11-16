@@ -104,4 +104,15 @@ describe("Profile", () => {
         expect(navigate).toHaveBeenCalledWith("/");
         expect(updateMyProfile).not.toHaveBeenCalled();
     });
+
+    test("navigates to logout when clicking the logout button in profile section", async () => {
+        render(<Profile />);
+        await screen.findByDisplayValue("player1");
+
+        const logoutBtn = screen.getByRole("button", { name: /Cerrar sesión/i });
+        expect(logoutBtn).toBeInTheDocument();
+        fireEvent.click(logoutBtn);
+
+        expect(navigate).toHaveBeenCalledWith("/logout");
+    });
 });
