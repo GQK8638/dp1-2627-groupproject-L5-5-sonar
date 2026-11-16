@@ -9,6 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import es.us.dp1.L5_5_26_27.cluedo.auth.payload.request.SignupRequest;
+import es.us.dp1.L5_5_26_27.cluedo.user.AccountStatus;
 import es.us.dp1.L5_5_26_27.cluedo.user.AuthoritiesService;
 import es.us.dp1.L5_5_26_27.cluedo.user.User;
 import es.us.dp1.L5_5_26_27.cluedo.user.UserService;
@@ -32,6 +33,8 @@ public class AuthService {
 		User user = new User();
 		user.setUsername(request.getUsername());
 		user.setPassword(encoder.encode(request.getPassword()));
+		user.setEmail(resolveEmail(request));
+		user.setAccountStatus(AccountStatus.ACTIVE);
 		String strRoles = request.getAuthority();
 		Authorities role;
 
@@ -46,6 +49,14 @@ public class AuthService {
 			user.setAuthority(role);
 			userService.saveUser(user);
 		}
+	}
+
+	private String resolveEmail(SignupRequest request) {
+		String email = request.getEmail();
+		if (email == null || email.isBlank()) {
+			return request.getUsername().toLowerCase() + "@cluedo.test";
+		}
+		return email;
 	}
 
 }

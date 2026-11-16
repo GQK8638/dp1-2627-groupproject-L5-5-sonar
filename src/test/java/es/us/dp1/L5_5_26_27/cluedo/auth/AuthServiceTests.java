@@ -67,6 +67,7 @@ public class AuthServiceTests {
 			User playerUser = new User();
 			playerUser.setUsername("clinicOwnerTest");
 			playerUser.setPassword("clinicOwnerTest");
+			playerUser.setEmail("clinicownertest@cluedo.test");
 			playerUser.setAuthority(authoritiesService.findByAuthority("PLAYER"));
 			userService.saveUser(playerUser);
 		}

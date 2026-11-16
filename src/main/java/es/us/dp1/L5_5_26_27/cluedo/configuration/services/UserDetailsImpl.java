@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import es.us.dp1.L5_5_26_27.cluedo.user.AccountStatus;
 import es.us.dp1.L5_5_26_27.cluedo.user.User;
 
 public class UserDetailsImpl implements UserDetails {
@@ -25,6 +26,8 @@ public class UserDetailsImpl implements UserDetails {
 
 	private Collection<? extends GrantedAuthority> authorities;
 
+	private AccountStatus accountStatus = AccountStatus.ACTIVE;
+
 	public UserDetailsImpl(Integer id, String username, String password,
 			Collection<? extends GrantedAuthority> authorities) {
 		this.id = id;
@@ -36,9 +39,13 @@ public class UserDetailsImpl implements UserDetails {
 	public static UserDetailsImpl build(User user) {
 		List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority(user.getAuthority().getAuthority()));
 
-		return new UserDetailsImpl(user.getId(), user.getUsername(),
+		UserDetailsImpl details = new UserDetailsImpl(user.getId(), user.getUsername(),
 				user.getPassword(),
 				authorities);
+		if (user.getAccountStatus() != null) {
+			details.accountStatus = user.getAccountStatus();
+		}
+		return details;
 	}
 
 	@Override
@@ -68,7 +75,7 @@ public class UserDetailsImpl implements UserDetails {
 
 	@Override
 	public boolean isAccountNonLocked() {
-		return true;
+		return accountStatus != AccountStatus.BLOCKED;
 	}
 
 	@Override
@@ -78,7 +85,7 @@ public class UserDetailsImpl implements UserDetails {
 
 	@Override
 	public boolean isEnabled() {
-		return true;
+		return accountStatus == AccountStatus.ACTIVE;
 	}
 
 	@Override
