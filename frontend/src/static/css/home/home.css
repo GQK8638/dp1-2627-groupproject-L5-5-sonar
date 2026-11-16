@@ -203,6 +203,36 @@
     letter-spacing: 1px;
 }
 
+.home-login-main-btn {
+    padding-left: 1.25rem;
+    background: linear-gradient(180deg, #c60d20 0%, #760513 100%);
+}
+
+.home-login-main-btn::before {
+    display: none;
+}
+
+.home-register-hint {
+    margin-top: 1.2rem;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1rem;
+    color: #fff8e8;
+    text-align: center;
+    position: relative;
+    z-index: 2;
+}
+
+.home-register-hint a {
+    color: #f1c65f;
+    font-weight: 700;
+    text-decoration: underline;
+    transition: color 0.15s;
+}
+
+.home-register-hint a:hover {
+    color: #fff;
+}
+
 @media (max-width: 680px) {
     .home-actions-wrapper {
         display: grid;

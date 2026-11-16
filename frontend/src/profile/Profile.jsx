@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaArrowLeft, FaEnvelope, FaImage, FaInfoCircle, FaSave, FaUser } from "react-icons/fa";
+import { FaArrowLeft, FaEnvelope, FaImage, FaInfoCircle, FaSave, FaSignOutAlt, FaUser } from "react-icons/fa";
 import { CHARACTERS, CHARACTER_IMAGES } from "../game/gameConstants";
 import { getMyProfile, updateMyProfile } from "../services/profile";
 import "./profile.css";
@@ -182,6 +182,26 @@ export default function Profile() {
                             </button>
                         </div>
                     </form>
+                ) : null}
+
+                {!loading && !loadError ? (
+                    <div className="profile-logout-section">
+                        <div className="profile-logout-info">
+                            <span className="profile-logout-title">
+                                <FaSignOutAlt aria-hidden="true" /> Sesión de usuario
+                            </span>
+                            <span className="profile-logout-desc">
+                                Finaliza tu sesión actual en la plataforma.
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            className="profile-logout-btn"
+                            onClick={() => navigate("/logout")}
+                        >
+                            <FaSignOutAlt aria-hidden="true" /> Cerrar sesión
+                        </button>
+                    </div>
                 ) : null}
             </section>
         </main>
