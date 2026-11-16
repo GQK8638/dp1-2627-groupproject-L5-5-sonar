@@ -33,7 +33,7 @@ function AppNavbar() {
             adminLinks = (
                 <>
                     <NavItem>
-                        <NavLink className="nav-link-white" tag={Link} to="/users">Users</NavLink>
+                        <NavLink className="nav-link-white" tag={Link} to="/users">Administración de usuarios</NavLink>
                     </NavItem>
                 </>
             )

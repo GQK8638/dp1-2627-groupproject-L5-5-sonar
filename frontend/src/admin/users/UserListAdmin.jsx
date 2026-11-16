@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, Table } from "reactstrap";
+import { FaPlus, FaUsers } from "react-icons/fa";
 import * as usersApi from "../../services/users";
 import "../../static/css/admin/adminPage.css";
+import "../../static/css/admin/usersAdmin.css";
 import deleteFromList from "../../util/deleteFromList";
 import useErrorModal from "../../hooks/useErrorModal";
 import useFetchState from "../../hooks/useFetchState";
@@ -16,20 +18,30 @@ export default function UserListAdmin() {
   const [alerts, setAlerts] = useState([]);
 
   return (
-    <div className="admin-page-container">
-      <h1 className="text-center">Users</h1>
+    <main className="admin-page-container users-admin-page">
       {alerts.map((a) => a.alert)}
       {errorModal}
-      <Button color="success" tag={Link} to="/users/new">
-        Add User
-      </Button>
-      <div>
-        <Table aria-label="users" className="mt-4">
+      <section className="users-admin-card">
+        <header className="users-admin-header">
+          <div className="users-admin-title">
+            <FaUsers aria-hidden="true" />
+            <div>
+              <p>Administración</p>
+              <h1>Usuarios</h1>
+              <span>Gestiona las cuentas registradas en el sistema.</span>
+            </div>
+          </div>
+          <Button className="users-create-button" tag={Link} to="/users/new">
+            <FaPlus aria-hidden="true" /> Crear usuario
+          </Button>
+        </header>
+        <div className="users-admin-table-wrap">
+          <Table aria-label="users" className="users-admin-table">
           <thead>
             <tr>
-              <th>Username</th>
-              <th>Authority</th>
-              <th>Actions</th>
+              <th>Nombre de usuario</th>
+              <th>Rol</th>
+              <th>Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -48,9 +60,13 @@ export default function UserListAdmin() {
                 }
               />
             ))}
+            {users.length === 0 && (
+              <tr><td colSpan="3" className="users-empty-state">Todavía no hay usuarios registrados.</td></tr>
+            )}
           </tbody>
-        </Table>
-      </div>
-    </div>
+          </Table>
+        </div>
+      </section>
+    </main>
   );
 }

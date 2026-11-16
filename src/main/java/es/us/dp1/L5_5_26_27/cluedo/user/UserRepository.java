@@ -14,6 +14,8 @@ public interface UserRepository extends CrudRepository<User, Integer>, PagingAnd
 
 	Boolean existsByUsername(String username);
 
+	Boolean existsByEmail(String email);
+
 	boolean existsByUsernameAndIdNot(String username, Integer id);
 
 	boolean existsByEmailAndIdNot(String email, Integer id);

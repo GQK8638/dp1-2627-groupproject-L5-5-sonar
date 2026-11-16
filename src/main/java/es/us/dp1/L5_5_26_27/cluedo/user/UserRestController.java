@@ -77,6 +77,13 @@ class UserRestController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public ResponseEntity<User> create(@RequestBody @Valid User user) {
+		if (user.getPassword() == null || user.getPassword().isBlank()) {
+			throw new IllegalArgumentException("La contraseña es obligatoria");
+		}
+		if (user.getAuthority() == null || user.getAuthority().getAuthority() == null) {
+			throw new IllegalArgumentException("El rol es obligatorio");
+		}
+		user.setAuthority(authService.findByAuthority(user.getAuthority().getAuthority().trim().toUpperCase()));
 		User savedUser = userService.saveUser(user);
 		return new ResponseEntity<>(savedUser, HttpStatus.CREATED);
 	}
