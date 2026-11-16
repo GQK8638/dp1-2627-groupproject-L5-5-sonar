@@ -74,6 +74,11 @@ class UserRestController {
 		return new ResponseEntity<>(userService.findUser(id), HttpStatus.OK);
 	}
 
+	@GetMapping(value = "{id}/details")
+	public ResponseEntity<AdminUserDetailResponse> findAdminDetails(@PathVariable("id") Integer id) {
+		return new ResponseEntity<>(userService.findAdminUserDetails(id), HttpStatus.OK);
+	}
+
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public ResponseEntity<User> create(@RequestBody @Valid User user) {

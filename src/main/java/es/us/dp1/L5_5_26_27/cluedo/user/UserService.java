@@ -31,17 +31,20 @@ import org.springframework.transaction.annotation.Transactional;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.EmailAlreadyExistsException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.UsernameAlreadyExistsException;
+import es.us.dp1.L5_5_26_27.cluedo.player.PlayerRepository;
 
 @Service
 public class UserService {
 
 	private UserRepository userRepository;
 	private PasswordEncoder passwordEncoder;
+	private PlayerRepository playerRepository;
 
 	@Autowired
-	public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+	public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, PlayerRepository playerRepository) {
 		this.userRepository = userRepository;
 		this.passwordEncoder = passwordEncoder;
+		this.playerRepository = playerRepository;
 
 	}
 
@@ -78,6 +81,20 @@ public class UserService {
 	@Transactional(readOnly = true)
 	public User findUser(Integer id) {
 		return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User", "id", id));
+	}
+
+	@Transactional(readOnly = true)
+	public AdminUserDetailResponse findAdminUserDetails(Integer id) {
+		User user = findUser(id);
+		return new AdminUserDetailResponse(
+				user.getId(),
+				user.getUsername(),
+				user.getEmail(),
+				user.getAvatar(),
+				user.getAccountStatus(),
+				user.getAuthority().getAuthority(),
+				playerRepository.countFinishedGamesByUserId(id),
+				playerRepository.countWinsByUserId(id));
 	}
 
 	@Transactional(readOnly = true)
