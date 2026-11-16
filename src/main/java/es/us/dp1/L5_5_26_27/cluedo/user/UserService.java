@@ -111,6 +111,10 @@ public class UserService {
 		return userRepository.existsByUsername(username);
 	}
 
+	public Boolean existsEmail(String email) {
+		return email != null && userRepository.existsByEmail(email.trim());
+	}
+
 	@Transactional(readOnly = true)
 	public Iterable<User> findAll() {
 		return userRepository.findAll();

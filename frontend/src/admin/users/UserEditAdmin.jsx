@@ -74,7 +74,7 @@ export default function UserEditAdmin() {
             />
           </div>
           <div className="custom-form-input">
-            <Label for="lastName" className="custom-form-input-label">
+            <Label for="password" className="custom-form-input-label">
               Password{user.id ? " (leave blank to keep unchanged)" : ""}
             </Label>
             <Input
