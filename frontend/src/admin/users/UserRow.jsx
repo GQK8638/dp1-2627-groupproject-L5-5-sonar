@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button, ButtonGroup } from "reactstrap";
+import { FaPencilAlt, FaTrash } from "react-icons/fa";
 import PropTypes from "prop-types";
 
 export default function UserRow({ user, onDelete }) {
@@ -16,7 +17,7 @@ export default function UserRow({ user, onDelete }) {
             tag={Link}
             to={"/users/" + user.id}
           >
-            Edit
+            <FaPencilAlt aria-hidden="true" /> Editar
           </Button>
           <Button
             size="sm"
@@ -24,7 +25,7 @@ export default function UserRow({ user, onDelete }) {
             aria-label={"delete-" + user.id}
             onClick={onDelete}
           >
-            Delete
+            <FaTrash aria-hidden="true" /> Eliminar
           </Button>
         </ButtonGroup>
       </td>

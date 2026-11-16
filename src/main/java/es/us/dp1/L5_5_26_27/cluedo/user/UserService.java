@@ -47,10 +47,27 @@ public class UserService {
 
 	@Transactional
 	public User saveUser(User user) throws DataAccessException {
+		if (user.getUsername() == null || user.getUsername().isBlank()) {
+			throw new IllegalArgumentException("El nombre de usuario es obligatorio");
+		}
+		if (user.getEmail() == null || user.getEmail().isBlank()) {
+			throw new IllegalArgumentException("El correo electrónico es obligatorio");
+		}
+		String username = user.getUsername().trim();
+		String email = user.getEmail().trim();
+		if (userRepository.existsByUsername(username)) {
+			throw new UsernameAlreadyExistsException();
+		}
+		if (userRepository.existsByEmail(email)) {
+			throw new EmailAlreadyExistsException();
+		}
+		user.setUsername(username);
+		user.setEmail(email);
 		user.setPassword(passwordEncoder.encode(user.getPassword()));
 		userRepository.save(user);
 		return user;
 	}
+
 
 	@Transactional(readOnly = true)
 	public User findUser(String username) {
