@@ -1,0 +1,56 @@
+.user-detail-page {
+  min-height: calc(100vh - 70px);
+  padding: clamp(1.25rem, 5vw, 4rem);
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, rgba(5, 20, 36, .86), rgba(8, 32, 52, .68)), url("/images/fondo_mansion.png") center / cover fixed;
+  color: #f5f0e5;
+}
+.user-detail-card {
+  width: min(100%, 1050px);
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border: 2px solid #c99b43;
+  border-radius: 20px;
+  background: rgba(6, 25, 43, .96);
+  box-shadow: 0 0 0 5px rgba(201, 155, 67, .16), 0 24px 70px #0009;
+}
+.user-detail-loading { color: #f1dfb4; text-align: center; }
+.user-detail-heading { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-bottom: 2rem; }
+.user-detail-heading > svg { color: #f2c765; font-size: 2.5rem; }
+.user-detail-heading p { margin: 0; color: #e0bc6d; letter-spacing: .13em; text-transform: uppercase; font-size: .8rem; }
+.user-detail-heading h1 { margin: .1rem 0 0; color: #fff8e9; font: 600 clamp(1.6rem, 4vw, 2.3rem) Georgia, serif; }
+.user-detail-content { display: grid; grid-template-columns: minmax(200px, .7fr) 2fr; gap: clamp(1.5rem, 4vw, 2.5rem); }
+.user-detail-profile { padding: 1rem 2rem; border-right: 1px solid #c99b4388; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.user-detail-avatar { width: 175px; height: 175px; border: 4px solid #d9ae51; border-radius: 50%; object-fit: cover; box-shadow: 0 0 18px #d9ae5166; }
+.user-detail-avatar-placeholder { display: grid; place-items: center; background: radial-gradient(circle, #dfbd69, #94702c); color: #10243a; font: bold 3.4rem Georgia, serif; }
+.user-detail-profile h2 { max-width: 100%; margin: 1rem 0 .65rem; overflow-wrap: anywhere; color: #fff8e9; font: 1.6rem Georgia, serif; }
+.user-detail-profile .user-status-badge { display: inline-block; padding: .25rem .7rem; border: 1px solid currentColor; border-radius: 20px; font-size: .88rem; font-weight: 600; }
+.user-detail-profile .status-active { color: #a8ed80; background: #1d4828; }
+.user-detail-profile .status-suspended { color: #ffd278; background: #59421c; }
+.user-detail-profile .status-blocked { color: #ff9b9b; background: #5a2528; }
+.user-detail-fields { display: flex; flex-direction: column; gap: .65rem; justify-content: center; }
+.user-detail-row { display: grid; grid-template-columns: minmax(190px, .9fr) 1.3fr; overflow: hidden; border: 1px solid #6f7780; border-radius: 10px; background: #091d30; }
+.user-detail-row span, .user-detail-row strong { display: flex; align-items: center; gap: .7rem; padding: .75rem 1rem; color: #f3ead5; }
+.user-detail-row span { background: #15324b; font: 1.02rem Georgia, serif; }
+.user-detail-row span svg { flex: 0 0 auto; color: #e5bf5b; }
+.user-detail-row strong { overflow-wrap: anywhere; font-weight: 500; }
+.user-detail-notice { display: flex; align-items: center; gap: .8rem; padding: .8rem 1rem; border: 1px solid #bd984b; border-radius: 10px; color: #eee3c9; background: #102a40; }
+.user-detail-notice svg { flex: 0 0 auto; color: #e5bf5b; font-size: 1.35rem; }
+.user-detail-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .9rem; margin-top: 1.5rem; }
+.user-detail-actions .btn { min-width: 180px; padding: .7rem 1rem; display: inline-flex; justify-content: center; align-items: center; gap: .55rem; }
+.user-detail-actions .btn-outline-secondary { border-color: #d8b354; color: #f5ecd7; }
+.user-detail-edit { border-color: #d8b354 !important; color: #1e1a0d !important; background: linear-gradient(#f7d77b, #dca83d) !important; font-weight: 700 !important; }
+.user-detail-divider { display: flex; align-items: center; gap: 1rem; margin-top: 1.8rem; color: #eac45f; }
+.user-detail-divider::before, .user-detail-divider::after { content: ""; flex: 1; height: 1px; background: #bd984b88; }
+.user-detail-divider span { font-size: 1.3rem; }
+@media (max-width: 700px) {
+  .user-detail-content { grid-template-columns: 1fr; }
+  .user-detail-profile { border-right: 0; border-bottom: 1px solid #c99b4388; padding-bottom: 1.3rem; }
+  .user-detail-avatar { width: 135px; height: 135px; }
+}
+@media (max-width: 520px) {
+  .user-detail-row { grid-template-columns: 1fr; }
+  .user-detail-row span, .user-detail-row strong { padding: .55rem .8rem; }
+  .user-detail-actions { flex-direction: column; }
+  .user-detail-actions .btn { width: 100%; }
+}

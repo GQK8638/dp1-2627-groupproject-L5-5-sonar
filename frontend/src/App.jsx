@@ -11,6 +11,7 @@ import useAuth from "./hooks/useAuth";
 import UserListAdmin from "./admin/users/UserListAdmin";
 import UserEditAdmin from "./admin/users/UserEditAdmin";
 import UserCreateAdmin from "./admin/users/UserCreateAdmin";
+import UserDetailAdmin from "./admin/users/UserDetailAdmin";
 import SwaggerDocs from "./public/swagger";
 import CreateGame from "./game/CreateGame";
 import JoinGame from "./game/JoinGame";
@@ -49,7 +50,8 @@ function App() {
         <>
           <Route path="/users" exact={true} element={<PrivateRoute><UserListAdmin /></PrivateRoute>} />
           <Route path="/users/new" exact={true} element={<PrivateRoute><UserCreateAdmin /></PrivateRoute>} />
-          <Route path="/users/:id" exact={true} element={<PrivateRoute><UserEditAdmin /></PrivateRoute>} />
+          <Route path="/users/:id/edit" exact={true} element={<PrivateRoute><UserEditAdmin /></PrivateRoute>} />
+          <Route path="/users/:id" exact={true} element={<PrivateRoute><UserDetailAdmin /></PrivateRoute>} />
         </>)
     }
     if (role === "PLAYER") {
