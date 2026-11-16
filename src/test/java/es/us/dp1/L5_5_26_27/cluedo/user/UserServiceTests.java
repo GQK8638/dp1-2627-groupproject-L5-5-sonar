@@ -122,11 +122,14 @@ class UserServiceTests {
 		User user = new User();
 		user.setUsername("Sam");
 		user.setPassword("password");
+		user.setEmail("sam@cluedo.test");
 		user.setAuthority(authService.findByAuthority("ADMIN"));
 
 		this.userService.saveUser(user);
 		assertNotEquals(0, user.getId().longValue());
 		assertNotNull(user.getId());
+		assertEquals("sam@cluedo.test", user.getEmail());
+		assertEquals(AccountStatus.ACTIVE, user.getAccountStatus());
 
 		int finalCount = ((Collection<User>) this.userService.findAll()).size();
 		assertEquals(count + 1, finalCount);
