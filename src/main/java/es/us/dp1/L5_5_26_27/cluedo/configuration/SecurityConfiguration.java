@@ -81,6 +81,9 @@ public class SecurityConfiguration {
                         // Perfil del usuario autenticado (jugador o administrador)
                         .requestMatchers("/api/v1/profile", "/api/v1/profile/**").authenticated()
 
+                        // Directorio de usuarios de la comunidad (jugadores y administradores)
+                        .requestMatchers("/api/v1/community/**", "/api/v1/users/directory").authenticated()
+
                         // API restringida para administradores
                         .requestMatchers("/api/v1/users/**").hasAuthority(ADMIN)
 

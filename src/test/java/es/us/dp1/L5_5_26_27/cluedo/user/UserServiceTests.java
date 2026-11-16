@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collection;
 import java.util.List;
@@ -12,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -202,5 +205,30 @@ class UserServiceTests {
 		assertEquals("player1@cluedo.test", this.userService.findUser(4).getEmail());
 	}
 
+	@Test
+	void shouldFindPublicUsersPaginated() {
+		Page<PublicUserResponse> page = this.userService.findPublicUsers(null, PageRequest.of(0, 5));
+		assertNotNull(page);
+		assertEquals(5, page.getContent().size());
+		assertTrue(page.getTotalElements() >= 10);
+		PublicUserResponse first = page.getContent().get(0);
+		assertNotNull(first.username());
+	}
+
+	@Test
+	void shouldFindPublicUsersFilteredBySearch() {
+		Page<PublicUserResponse> page = this.userService.findPublicUsers("player1", PageRequest.of(0, 10));
+		assertNotNull(page);
+		assertTrue(page.getContent().size() >= 2); // player1, player10
+		assertTrue(page.getContent().stream().allMatch(u -> u.username().toLowerCase().contains("player1")));
+	}
+
+	@Test
+	void shouldReturnEmptyPageWhenSearchMatchesNoUsers() {
+		Page<PublicUserResponse> page = this.userService.findPublicUsers("nonexistent_user_xyz", PageRequest.of(0, 10));
+		assertNotNull(page);
+		assertEquals(0, page.getContent().size());
+		assertEquals(0, page.getTotalElements());
+	}
 
 }

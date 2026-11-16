@@ -421,6 +421,7 @@ export default function Board({
                         <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>☰</span>
                         <span>Menú</span>
                     </button>
+                    <span className="board-subtitle">Mansión</span>
                     {gameCode && (
                         <span className="board-room-code-badge" title="Código de la sala">
                             Código: <strong>{gameCode}</strong>

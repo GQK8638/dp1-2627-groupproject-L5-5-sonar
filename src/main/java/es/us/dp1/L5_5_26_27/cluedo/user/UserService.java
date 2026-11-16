@@ -20,6 +20,8 @@ import jakarta.validation.Valid;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -80,6 +82,17 @@ public class UserService {
 		return userRepository.findAll();
 	}
 
+	@Transactional(readOnly = true)
+	public Page<PublicUserResponse> findPublicUsers(String search, Pageable pageable) {
+		Page<User> page;
+		if (search != null && !search.isBlank()) {
+			page = userRepository.findByUsernameContainingIgnoreCase(search.trim(), pageable);
+		} else {
+			page = userRepository.findAll(pageable);
+		}
+		return page.map(PublicUserResponse::of);
+	}
+
 	public Iterable<User> findAllByAuthority(String auth) {
 		return userRepository.findAllByAuthority(auth);
 	}
@@ -128,6 +141,5 @@ public class UserService {
 		User toDelete = findUser(id);
 		this.userRepository.delete(toDelete);
 	}
-
 
 }
