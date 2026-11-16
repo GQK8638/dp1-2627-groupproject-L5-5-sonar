@@ -10,33 +10,23 @@ import lombok.Setter;
 @Getter
 @Setter
 public class SignupRequest {
-	
-	// User
+
 	@NotBlank
+	@Size(max = 255)
 	private String username;
-	
-	@NotBlank
-	private String authority;
 
 	@NotBlank
-	private String password;
-
 	@Email
 	@Size(max = 100)
 	private String email;
-	
-	//Both
-	@NotBlank
-	private String firstName;
-	
-	@NotBlank
-	private String lastName;
-		
-	
-	//Owner
-	private String city;
-	private String address;
-	private String telephone;
 
+	@NotBlank
+	@Size(max = 100)
+	private String password;
+
+	@Size(max = 255)
+	private String avatar;
+
+	private String authority;
 
 }

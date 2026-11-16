@@ -88,13 +88,10 @@ class AuthControllerTests {
 
 		signupRequest = new SignupRequest();
 		signupRequest.setUsername("username");
+		signupRequest.setEmail("username@cluedo.test");
 		signupRequest.setPassword("password");
-		signupRequest.setAddress("Address");
-		signupRequest.setCity("City");
-		signupRequest.setFirstName("Test");
-		signupRequest.setLastName("Test");
-		signupRequest.setTelephone("999999999");
-		signupRequest.setAuthority("OWNER");
+		signupRequest.setAvatar("/images/personajes/Rubio.png");
+		signupRequest.setAuthority("PLAYER");
 
 		userDetails = new UserDetailsImpl(1, loginRequest.getUsername(), loginRequest.getPassword(),
 				List.of(new SimpleGrantedAuthority("OWNER")));
@@ -152,6 +149,16 @@ class AuthControllerTests {
 		mockMvc.perform(post(BASE_URL + "/signup").with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(signupRequest))).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.message").value("Error: Username is already taken!"));
+	}
+
+	@Test
+	void shouldNotRegisterUserWithExistingEmail() throws Exception {
+		when(this.userService.existsUser(signupRequest.getUsername())).thenReturn(false);
+		when(this.userService.existsEmail(signupRequest.getEmail())).thenReturn(true);
+
+		mockMvc.perform(post(BASE_URL + "/signup").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(signupRequest))).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("Error: Email is already registered!"));
 	}
 
 }

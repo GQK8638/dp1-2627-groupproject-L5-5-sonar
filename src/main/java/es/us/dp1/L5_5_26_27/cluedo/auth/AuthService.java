@@ -17,6 +17,7 @@ import es.us.dp1.L5_5_26_27.cluedo.user.UserService;
 @Service
 public class AuthService {
 
+	@SuppressWarnings("unused")
 	private final PasswordEncoder encoder;
 	private final AuthoritiesService authoritiesService;
 	private final UserService userService;
@@ -32,23 +33,25 @@ public class AuthService {
 	public void createUser(@Valid SignupRequest request) {
 		User user = new User();
 		user.setUsername(request.getUsername());
-		user.setPassword(encoder.encode(request.getPassword()));
+		user.setPassword(request.getPassword());
 		user.setEmail(resolveEmail(request));
 		user.setAccountStatus(AccountStatus.ACTIVE);
-		String strRoles = request.getAuthority();
+		if (request.getAvatar() != null && !request.getAvatar().isBlank()) {
+			user.setAvatar(request.getAvatar().trim());
+		}
+
+		String strRoles = request.getAuthority() != null ? request.getAuthority().trim().toLowerCase() : "player";
 		Authorities role;
 
-		switch (strRoles.toLowerCase()) {
+		switch (strRoles) {
 		case "admin":
 			role = authoritiesService.findByAuthority("ADMIN");
-			user.setAuthority(role);
-			userService.saveUser(user);
 			break;
 		default:
 			role = authoritiesService.findByAuthority("PLAYER");
-			user.setAuthority(role);
-			userService.saveUser(user);
 		}
+		user.setAuthority(role);
+		userService.saveUser(user);
 	}
 
 	private String resolveEmail(SignupRequest request) {
