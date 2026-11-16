@@ -13,6 +13,10 @@ public interface UserRepository extends  CrudRepository<User, Integer>{
 
 	Boolean existsByUsername(String username);
 
+	boolean existsByUsernameAndIdNot(String username, Integer id);
+
+	boolean existsByEmailAndIdNot(String email, Integer id);
+
 	Optional<User> findById(Integer id);
 
 	@Query("SELECT u FROM User u WHERE u.authority.authority = :auth")

@@ -1,5 +1,5 @@
 import AppNavbar from "./AppNavbar";
-import { render, screen } from "./test-utils";
+import { act, render, screen } from "./test-utils";
 import useAuth from "./hooks/useAuth";
 
 vi.mock("./hooks/useAuth", () => ({
@@ -22,6 +22,7 @@ describe('AppNavbar', () => {
 
         const linkHomeElement = screen.getByRole('link', { name: /Your Game/ });
         expect(linkHomeElement).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Perfil' })).not.toBeInTheDocument();
     });
 
     test('renders not user links correctly', () => {
@@ -46,8 +47,30 @@ describe('AppNavbar', () => {
         expect(screen.getByRole('link', { name: 'Lista de Partidas' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Logout' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute('href', '/profile');
         expect(screen.getByText('admin')).toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
+    });
+
+    test('refreshes the signed-in username when the profile session changes', async () => {
+        useAuth.mockReturnValue({
+            jwt: 'token',
+            roles: ['PLAYER'],
+            username: 'player1',
+        });
+        render(<AppNavbar />);
+        expect(screen.getByText('player1')).toBeInTheDocument();
+
+        useAuth.mockReturnValue({
+            jwt: 'token',
+            roles: ['PLAYER'],
+            username: 'nuevo',
+        });
+        await act(async () => {
+            window.dispatchEvent(new Event('auth-changed'));
+        });
+
+        expect(screen.getByText('nuevo')).toBeInTheDocument();
     });
 
 });
