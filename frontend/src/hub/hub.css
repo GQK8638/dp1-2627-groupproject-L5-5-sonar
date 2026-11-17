@@ -105,7 +105,8 @@
 .hub-content .profile-page,
 .hub-content .history-page,
 .hub-content .community-page,
-.hub-content .active-games-page {
+.hub-content .active-games-page,
+.hub-content .users-admin-page {
     min-height: auto;
     padding: 0;
     background: transparent;

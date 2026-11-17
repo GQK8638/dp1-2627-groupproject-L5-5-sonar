@@ -21,6 +21,9 @@ describe("UserListAdmin", () => {
         const detailButtons = await screen.findAllByRole("link", { name: /^view-/i });
         expect(detailButtons.length).toBeGreaterThanOrEqual(2);
 
+        const editButtons = await screen.findAllByRole("link", { name: /^edit-/i });
+        expect(editButtons.length).toBeGreaterThanOrEqual(2);
+
         const rows = await screen.findAllByRole("row");
         expect(rows.length).toBeGreaterThanOrEqual(3);
     });

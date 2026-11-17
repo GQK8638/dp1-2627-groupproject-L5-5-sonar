@@ -231,4 +231,48 @@ class UserServiceTests {
 		assertEquals(0, page.getTotalElements());
 	}
 
+	@Test
+	@Transactional
+	void shouldUpdateUserFieldsAsAdmin() {
+		int idToUpdate = 5; // player2
+		User user = this.userService.findUser(idToUpdate);
+		user.setUsername("player2-modified");
+		user.setEmail("player2-modified@cluedo.test");
+		user.setAccountStatus(AccountStatus.SUSPENDED);
+		user.setAuthority(authService.findByAuthority("ADMIN"));
+		user.setAvatar("https://example.com/new-avatar.png");
+		user.setPassword("newsecret123");
+
+		userService.updateUser(user, idToUpdate);
+
+		User updated = this.userService.findUser(idToUpdate);
+		assertEquals("player2-modified", updated.getUsername());
+		assertEquals("player2-modified@cluedo.test", updated.getEmail());
+		assertEquals(AccountStatus.SUSPENDED, updated.getAccountStatus());
+		assertEquals("ADMIN", updated.getAuthority().getAuthority());
+		assertEquals("https://example.com/new-avatar.png", updated.getAvatar());
+	}
+
+	@Test
+	@Transactional
+	void shouldRejectUpdateUserWithDuplicateUsername() {
+		int idToUpdate = 5; // player2
+		User payload = new User();
+		payload.setUsername("player1"); // already owned by id 4
+		payload.setEmail("player2@cluedo.test");
+
+		assertThrows(UsernameAlreadyExistsException.class, () -> userService.updateUser(payload, idToUpdate));
+	}
+
+	@Test
+	@Transactional
+	void shouldRejectUpdateUserWithDuplicateEmail() {
+		int idToUpdate = 5; // player2
+		User payload = new User();
+		payload.setUsername("player2");
+		payload.setEmail("player1@cluedo.test"); // already owned by id 4
+
+		assertThrows(EmailAlreadyExistsException.class, () -> userService.updateUser(payload, idToUpdate));
+	}
+
 }

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "reactstrap";
-import { FaEye } from "react-icons/fa";
+import { FaEye, FaPencilAlt } from "react-icons/fa";
 import PropTypes from "prop-types";
 
 export default function UserRow({ user }) {
@@ -12,15 +12,26 @@ export default function UserRow({ user }) {
       <td>{user.authority.authority}</td>
       <td><span className={"user-status-badge status-" + (user.accountStatus || "ACTIVE").toLowerCase()}>{statusLabels[user.accountStatus] || "Activo"}</span></td>
       <td>
-        <Button
-          size="sm"
-          color="info"
-          aria-label={"view-" + user.id}
-          tag={Link}
-          to={"/users/" + user.id}
-        >
-          <FaEye aria-hidden="true" /> Ver detalle
-        </Button>
+        <div className="d-flex gap-2">
+          <Button
+            size="sm"
+            color="info"
+            aria-label={"view-" + user.id}
+            tag={Link}
+            to={"/users/" + user.id}
+          >
+            <FaEye aria-hidden="true" /> Ver detalle
+          </Button>
+          <Button
+            size="sm"
+            color="warning"
+            aria-label={"edit-" + user.id}
+            tag={Link}
+            to={"/users/" + user.id + "/edit"}
+          >
+            <FaPencilAlt aria-hidden="true" /> Editar
+          </Button>
+        </div>
       </td>
     </tr>
   );

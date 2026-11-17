@@ -24,6 +24,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.util.RestPreconditions;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -97,6 +98,25 @@ class UserRestController {
 	@ResponseStatus(HttpStatus.OK)
 	public ResponseEntity<User> update(@PathVariable("userId") Integer id, @RequestBody @Valid User user) {
 		RestPreconditions.checkNotNull(userService.findUser(id), "User", "ID", id);
+		if (user.getAuthority() != null && user.getAuthority().getAuthority() != null) {
+			Authorities foundAuth = authService.findByAuthority(user.getAuthority().getAuthority().trim().toUpperCase());
+			if (foundAuth != null) {
+				user.setAuthority(foundAuth);
+			}
+		}
+		try {
+			User currentUser = userService.findCurrentUser();
+			if (currentUser != null && currentUser.getId() != null && currentUser.getId().equals(id)) {
+				if (user.getAuthority() != null && !"ADMIN".equalsIgnoreCase(user.getAuthority().getAuthority())) {
+					throw new AccessDeniedException("No puedes quitarte el rol de Administrador a ti mismo.");
+				}
+				if (user.getAccountStatus() != null && user.getAccountStatus() != AccountStatus.ACTIVE) {
+					throw new AccessDeniedException("No puedes suspender o bloquear tu propia cuenta.");
+				}
+			}
+		} catch (ResourceNotFoundException ignored) {
+			// In case no authenticated user or currentUser cannot be resolved
+		}
 		return new ResponseEntity<>(this.userService.updateUser(user, id), HttpStatus.OK);
 	}
 
