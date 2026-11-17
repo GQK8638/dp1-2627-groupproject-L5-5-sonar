@@ -57,3 +57,42 @@
 .nav-link-white {
   color: white;
 }
+
+.app-navbar-user-area {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.6rem;
+  color: #fff8e8;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.app-navbar-avatar-icon {
+  font-size: 1.35rem;
+  color: #f1c65f;
+}
+
+.app-navbar-caret-icon {
+  font-size: 0.75rem;
+  color: #e8bd67;
+  opacity: 0.85;
+}
+
+.app-navbar-user-divider {
+  color: rgba(232, 189, 103, 0.45);
+  margin: 0 0.5rem;
+  align-self: center;
+}
+
+.app-navbar-gear-btn {
+  font-size: 1.15rem;
+  color: #f1c65f !important;
+  transition: transform 0.15s, color 0.15s;
+}
+
+.app-navbar-gear-btn:hover {
+  color: #fff !important;
+  transform: rotate(30deg);
+}

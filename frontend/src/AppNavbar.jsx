@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navbar, NavbarBrand, NavLink, NavItem, Nav, NavbarText, NavbarToggler, Collapse } from 'reactstrap';
 import { Link, useLocation } from 'react-router-dom';
+import { FaCog, FaChevronDown, FaUserCircle } from 'react-icons/fa';
 import useAuth from './hooks/useAuth';
 import logoCluedo from './static/images/Cluedo_logo.png';
 
@@ -85,7 +86,17 @@ function AppNavbar() {
                 <NavItem>
                     <NavLink className="nav-link-white" id="profile" tag={Link} to="/profile">Perfil</NavLink>
                 </NavItem>
-                <NavbarText key={sessionStamp} className="nav-link-white justify-content-end">{username}</NavbarText>
+                <NavbarText key={sessionStamp} className="nav-link-white justify-content-end app-navbar-user-area">
+                    <FaUserCircle className="app-navbar-avatar-icon" aria-hidden="true" />
+                    <span className="app-navbar-user-text">{username}</span>
+                    <FaChevronDown className="app-navbar-caret-icon" aria-hidden="true" />
+                </NavbarText>
+                <span className="app-navbar-user-divider d-none d-md-inline" aria-hidden="true">|</span>
+                <NavItem className="d-flex align-items-center">
+                    <NavLink className="nav-link-white app-navbar-gear-btn" tag={Link} to="/user-hub" title="Ajustes de cuenta" aria-label="Ajustes">
+                        <FaCog aria-hidden="true" />
+                    </NavLink>
+                </NavItem>
                 <NavItem className="d-flex">
                     <NavLink className="nav-link-white" id="logout" tag={Link} to="/logout">Logout</NavLink>
                 </NavItem>

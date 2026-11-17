@@ -9,48 +9,56 @@ vi.mock("../hooks/useAuth", () => ({
 }));
 
 describe("Home", () => {
-        beforeEach(() => {
-            vi.clearAllMocks();
-        });
-
-        test("when user is not authenticated, only displays login button and register link", () => {
-            useAuth.mockReturnValue({ jwt: null, roles: [], username: null });
-
-            render(
-                <BrowserRouter>
-                    <Home />
-                </BrowserRouter>
-            );
-
-            expect(screen.getByRole("button", { name: /Iniciar sesión/i })).toBeInTheDocument();
-            expect(screen.getByRole("link", { name: /Regístrate aquí/i })).toHaveAttribute("href", "/register");
-
-            expect(screen.queryByRole("button", { name: /Crear una partida/i })).not.toBeInTheDocument();
-            expect(screen.queryByRole("button", { name: /Unirse a una partida/i })).not.toBeInTheDocument();
-            expect(screen.queryByRole("link", { name: /Perfil e historial de partidas/i })).not.toBeInTheDocument();
-            expect(screen.queryByRole("link", { name: /Usuarios y lista de partidas/i })).not.toBeInTheDocument();
-        });
-
-        test("when user is authenticated, displays full interface: play buttons, profile and social buttons", () => {
-            useAuth.mockReturnValue({ jwt: "test-token", roles: ["PLAYER"], username: "player1" });
-
-            render(
-                <BrowserRouter>
-                    <Home />
-                </BrowserRouter>
-            );
-
-            expect(screen.getByRole("button", { name: /Crear una partida/i })).toBeInTheDocument();
-            expect(screen.getByRole("button", { name: /Unirse a una partida/i })).toBeInTheDocument();
-
-            const profileLink = screen.getByRole("link", { name: /Perfil e historial de partidas/i });
-            expect(profileLink).toBeInTheDocument();
-            expect(profileLink).toHaveAttribute("href", "/user-hub");
-
-            const socialLink = screen.getByRole("link", { name: /Usuarios y lista de partidas/i });
-            expect(socialLink).toBeInTheDocument();
-            expect(socialLink).toHaveAttribute("href", "/social-hub");
-
-            expect(screen.queryByRole("button", { name: /Iniciar sesión/i })).not.toBeInTheDocument();
-        });
+    beforeEach(() => {
+        vi.clearAllMocks();
     });
+
+    test("when user is not authenticated, only displays login button and register link", () => {
+        useAuth.mockReturnValue({ jwt: null, roles: [], username: null });
+
+        render(
+            <BrowserRouter>
+                <Home />
+            </BrowserRouter>
+        );
+
+        expect(screen.getByRole("button", { name: /Iniciar sesión/i })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: /Regístrate aquí/i })).toHaveAttribute("href", "/register");
+
+        expect(screen.queryByRole("button", { name: /^Crear partida$/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Unirse/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: /Gestionar perfil/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: /Menú social/i })).not.toBeInTheDocument();
+    });
+
+    test("when user is authenticated, displays two-column card and bottom capsule nav", () => {
+        useAuth.mockReturnValue({ jwt: "test-token", roles: ["PLAYER"], username: "player1" });
+
+        render(
+            <BrowserRouter>
+                <Home />
+            </BrowserRouter>
+        );
+
+        expect(screen.getByRole("heading", { name: /Crear partida/i })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: /Unirse a partida/i })).toBeInTheDocument();
+
+        const createGameBtn = screen.getByRole("button", { name: /^Crear partida$/i });
+        expect(createGameBtn).toBeInTheDocument();
+        expect(createGameBtn.closest("a")).toHaveAttribute("href", "/create-game");
+
+        const joinGameBtn = screen.getByRole("button", { name: /^Unirse/i });
+        expect(joinGameBtn).toBeInTheDocument();
+        expect(joinGameBtn.closest("a")).toHaveAttribute("href", "/join-game");
+
+        const profileCapsule = screen.getByRole("link", { name: /Gestionar perfil/i });
+        expect(profileCapsule).toBeInTheDocument();
+        expect(profileCapsule).toHaveAttribute("href", "/user-hub");
+
+        const socialCapsule = screen.getByRole("link", { name: /Menú social/i });
+        expect(socialCapsule).toBeInTheDocument();
+        expect(socialCapsule).toHaveAttribute("href", "/social-hub");
+
+        expect(screen.queryByRole("button", { name: /Iniciar sesión/i })).not.toBeInTheDocument();
+    });
+});
