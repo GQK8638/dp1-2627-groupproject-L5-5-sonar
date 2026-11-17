@@ -3,7 +3,7 @@ import '../static/css/home/home.css';
 import logoCluedo from '../static/images/Cluedo_logo.png';
 
 import { Link } from 'react-router-dom';
-import { FaSignInAlt, FaUser, FaUsers } from 'react-icons/fa';
+import { FaPlay, FaSearch, FaSignInAlt, FaUser, FaUsers } from 'react-icons/fa';
 import useAuth from '../hooks/useAuth';
 
 export default function Home() {
@@ -13,46 +13,63 @@ export default function Home() {
     return (
         <div className="home-page-container">
             <div className="home-menu">
-                <img className="home-logo" src={logoCluedo} alt="Cluedo" />
+                <div className="home-logo-container">
+                    <img className="home-logo" src={logoCluedo} alt="Cluedo" />
+                    <div className="home-logo-divider" aria-hidden="true">
+                        <span className="home-divider-line" />
+                        <span className="home-divider-dot" />
+                        <span className="home-divider-icon">
+                            <FaSearch />
+                        </span>
+                        <span className="home-divider-dot" />
+                        <span className="home-divider-line" />
+                    </div>
+                </div>
 
-                            {isAuthenticated ? (
-                    <div className="home-actions-wrapper">
-                        <Link
-                            to="/user-hub"
-                            className="home-side-btn home-side-left"
-                            aria-label="Perfil e historial de partidas"
-                            title="Perfil e historial de partidas"
-                        >
-                            <div className="home-side-icon-box">
-                                <FaUser className="home-side-icon" aria-hidden="true" />
+                {isAuthenticated ? (
+                    <div className="home-main-section">
+                        <div className="home-card">
+                            <div className="home-card-col home-card-create">
+                                <div className="home-card-icon-wrap" aria-hidden="true">
+                                    <img src="/images/dadosDashboard1.png" alt="Dados" className="home-dice-img" />
+                                </div>
+                                <h2>Crear partida</h2>
+                                <p className="home-card-sub"> </p>
+                                <Link to="/create-game" className="home-pill-link">
+                                    <button className="home-pill-btn" aria-label="Crear partida">
+                                        <FaPlay aria-hidden="true" className="home-btn-icon" />
+                                        <span>Crear partida</span>
+                                    </button>
+                                </Link>
                             </div>
-                            <span className="home-side-text">Perfil</span>
-                        </Link>
 
-                        <div className="hero-div">
-                            <Link to="/create-game">
-                                <button className="create-game-btn">
-                                    Crear una partida
-                                </button>
-                            </Link>
-                            <Link to="/join-game">
-                                <button className="create-game-btn join-game-btn">
-                                    Unirse a una partida
-                                </button>
-                            </Link>
+                            <div className="home-card-divider" aria-hidden="true" />
+
+                            <div className="home-card-col home-card-join">
+                                <div className="home-card-icon-wrap" aria-hidden="true">
+                                    <FaUsers className="home-card-users-icon" />
+                                </div>
+                                <h2>Unirse a partida</h2>
+                                <Link to="/join-game" className="home-pill-link">
+                                    <button className="home-pill-btn" aria-label="Unirse a partida">
+                                        <FaUsers aria-hidden="true" className="home-btn-icon" />
+                                        <span>Unirse</span>
+                                    </button>
+                                </Link>
+                            </div>
                         </div>
 
-                        <Link
-                            to="/social-hub"
-                            className="home-side-btn home-side-right"
-                            aria-label="Usuarios y lista de partidas"
-                            title="Usuarios y lista de partidas"
-                        >
-                            <div className="home-side-icon-box">
-                                <FaUsers className="home-side-icon" aria-hidden="true" />
-                            </div>
-                            <span className="home-side-text">Social</span>
-                        </Link>
+                        <nav className="home-capsule-nav" aria-label="Accesos rápidos">
+                            <Link to="/user-hub" className="home-capsule-btn" id="home-profile-link">
+                                <FaUser aria-hidden="true" className="home-capsule-icon" />
+                                <span>Gestionar perfil</span>
+                            </Link>
+                            <span className="home-capsule-sep" aria-hidden="true" />
+                            <Link to="/social-hub" className="home-capsule-btn" id="home-social-link">
+                                <FaUsers aria-hidden="true" className="home-capsule-icon" />
+                                <span>Menú social</span>
+                            </Link>
+                        </nav>
                     </div>
                 ) : (
                     <div className="hero-div home-login-only-hero">
@@ -68,5 +85,5 @@ export default function Home() {
                 )}
             </div>
         </div>
-                        );
+    );
 }
