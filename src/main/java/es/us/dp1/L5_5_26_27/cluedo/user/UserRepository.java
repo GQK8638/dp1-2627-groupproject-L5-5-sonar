@@ -12,7 +12,11 @@ public interface UserRepository extends CrudRepository<User, Integer>, PagingAnd
 
 	Optional<User> findByUsername(String username);
 
+	Optional<User> findByEmailIgnoreCase(String email);
+
 	Boolean existsByUsername(String username);
+
+	Boolean existsByEmail(String email);
 
 	boolean existsByUsernameAndIdNot(String username, Integer id);
 

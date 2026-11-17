@@ -76,11 +76,20 @@ public class AuthController {
 		return ResponseEntity.ok(isValid);
 	}
 
+	@PostMapping("/signout")
+	public ResponseEntity<MessageResponse> logoutUser() {
+		SecurityContextHolder.clearContext();
+		return ResponseEntity.ok(new MessageResponse("Log out successful!"));
+	}
+
 	
 	@PostMapping("/signup")	
 	public ResponseEntity<MessageResponse> registerUser(@Valid @RequestBody SignupRequest signUpRequest) {
 		if (userService.existsUser(signUpRequest.getUsername()).equals(true)) {
 			return ResponseEntity.badRequest().body(new MessageResponse("Error: Username is already taken!"));
+		}
+		if (signUpRequest.getEmail() != null && userService.existsEmail(signUpRequest.getEmail()).equals(true)) {
+			return ResponseEntity.badRequest().body(new MessageResponse("Error: Email is already registered!"));
 		}
 		authService.createUser(signUpRequest);
 		return ResponseEntity.ok(new MessageResponse("User registered successfully!"));

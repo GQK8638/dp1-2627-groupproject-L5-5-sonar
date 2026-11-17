@@ -10,6 +10,11 @@ export const getUserById = async (id) => {
     return res.data;
 };
 
+export const getUserDetails = async (id) => {
+    const res = await api.get("/users/" + id + "/details");
+    return res.data;
+};
+
 export const getUserAuthorities = async () => {
     const res = await api.get("/users/authorities");
     return res.data;

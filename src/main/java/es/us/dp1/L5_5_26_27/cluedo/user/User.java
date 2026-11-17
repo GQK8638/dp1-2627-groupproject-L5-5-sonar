@@ -25,6 +25,8 @@ import lombok.Setter;
 @Table(name = "appusers")
 public class User extends BaseEntity {
 
+	@NotBlank
+	@Size(max = 255)
 	@Column(unique = true)
 	String username;
 

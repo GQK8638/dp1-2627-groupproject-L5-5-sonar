@@ -12,7 +12,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -176,14 +178,16 @@ class UserControllerTests {
 	@Test
 	@WithMockUser("admin")
 	void shouldCreateUser() throws Exception {
-		User aux = new User();
-		aux.setUsername("Prueba");
-		aux.setPassword("Prueba");
-		aux.setEmail("prueba@cluedo.test");
-		aux.setAuthority(auth);
+		Map<String, Object> body = new HashMap<>();
+		body.put("username", "Prueba");
+		body.put("password", "Prueba");
+		body.put("email", "prueba@cluedo.test");
+		body.put("authority", auth);
+
+		when(this.authService.findByAuthority(any())).thenReturn(auth);
 
 		mockMvc.perform(post(BASE_URL).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-				.content(objectMapper.writeValueAsString(aux))).andExpect(status().isCreated());
+				.content(objectMapper.writeValueAsString(body))).andExpect(status().isCreated());
 	}
 
 	@Test

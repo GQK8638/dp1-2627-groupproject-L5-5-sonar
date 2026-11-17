@@ -31,26 +31,46 @@ import org.springframework.transaction.annotation.Transactional;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.EmailAlreadyExistsException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.UsernameAlreadyExistsException;
+import es.us.dp1.L5_5_26_27.cluedo.player.PlayerRepository;
 
 @Service
 public class UserService {
 
 	private UserRepository userRepository;
 	private PasswordEncoder passwordEncoder;
+	private PlayerRepository playerRepository;
 
 	@Autowired
-	public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+	public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, PlayerRepository playerRepository) {
 		this.userRepository = userRepository;
 		this.passwordEncoder = passwordEncoder;
+		this.playerRepository = playerRepository;
 
 	}
 
 	@Transactional
 	public User saveUser(User user) throws DataAccessException {
+		if (user.getUsername() == null || user.getUsername().isBlank()) {
+			throw new IllegalArgumentException("El nombre de usuario es obligatorio");
+		}
+		if (user.getEmail() == null || user.getEmail().isBlank()) {
+			throw new IllegalArgumentException("El correo electrónico es obligatorio");
+		}
+		String username = user.getUsername().trim();
+		String email = user.getEmail().trim();
+		if (userRepository.existsByUsername(username)) {
+			throw new UsernameAlreadyExistsException();
+		}
+		if (userRepository.existsByEmail(email)) {
+			throw new EmailAlreadyExistsException();
+		}
+		user.setUsername(username);
+		user.setEmail(email);
 		user.setPassword(passwordEncoder.encode(user.getPassword()));
 		userRepository.save(user);
 		return user;
 	}
+
 
 	@Transactional(readOnly = true)
 	public User findUser(String username) {
@@ -61,6 +81,20 @@ public class UserService {
 	@Transactional(readOnly = true)
 	public User findUser(Integer id) {
 		return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User", "id", id));
+	}
+
+	@Transactional(readOnly = true)
+	public AdminUserDetailResponse findAdminUserDetails(Integer id) {
+		User user = findUser(id);
+		return new AdminUserDetailResponse(
+				user.getId(),
+				user.getUsername(),
+				user.getEmail(),
+				user.getAvatar(),
+				user.getAccountStatus(),
+				user.getAuthority().getAuthority(),
+				playerRepository.countFinishedGamesByUserId(id),
+				playerRepository.countWinsByUserId(id));
 	}
 
 	@Transactional(readOnly = true)
@@ -75,6 +109,10 @@ public class UserService {
 
 	public Boolean existsUser(String username) {
 		return userRepository.existsByUsername(username);
+	}
+
+	public Boolean existsEmail(String email) {
+		return email != null && userRepository.existsByEmail(email.trim());
 	}
 
 	@Transactional(readOnly = true)

@@ -1,12 +1,14 @@
 package es.us.dp1.L5_5_26_27.cluedo.auth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collection;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.L5_5_26_27.cluedo.auth.payload.request.SignupRequest;
@@ -29,6 +31,8 @@ public class AuthServiceTests {
 	protected UserService userService;
 	@Autowired
 	protected AuthoritiesService authoritiesService;
+	@Autowired
+	protected PasswordEncoder passwordEncoder;
 
 	@Test
 	@Transactional
@@ -38,6 +42,8 @@ public class AuthServiceTests {
 		this.authService.createUser(request);
 		int userLastCount = ((Collection<User>) this.userService.findAll()).size();
 		assertEquals(userFirstCount + 1, userLastCount);
+		User saved = this.userService.findUser("admin2");
+		assertTrue(passwordEncoder.matches("prueba", saved.getPassword()));
 	}
 
 
@@ -50,18 +56,17 @@ public class AuthServiceTests {
 		this.authService.createUser(request);
 		int userLastCount = ((Collection<User>) this.userService.findAll()).size();
 		assertEquals(userFirstCount + 1, userLastCount);
+		User saved = this.userService.findUser("playertest");
+		assertTrue(passwordEncoder.matches("prueba", saved.getPassword()));
 	}
 
 	private SignupRequest createRequest(String auth, String username) {
 		SignupRequest request = new SignupRequest();
-		request.setAddress("prueba");
 		request.setAuthority(auth);
-		request.setCity("prueba");
-		request.setFirstName("prueba");
-		request.setLastName("prueba");
 		request.setPassword("prueba");
-		request.setTelephone("123123123");
 		request.setUsername(username);
+		request.setEmail(username + "@cluedo.test");
+		request.setAvatar("/images/personajes/Rubio.png");
 
 		if(auth == "PLAYER") {
 			User playerUser = new User();
