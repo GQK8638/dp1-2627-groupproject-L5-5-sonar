@@ -76,6 +76,12 @@ public class AuthController {
 		return ResponseEntity.ok(isValid);
 	}
 
+	@PostMapping("/signout")
+	public ResponseEntity<MessageResponse> logoutUser() {
+		SecurityContextHolder.clearContext();
+		return ResponseEntity.ok(new MessageResponse("Log out successful!"));
+	}
+
 	
 	@PostMapping("/signup")	
 	public ResponseEntity<MessageResponse> registerUser(@Valid @RequestBody SignupRequest signUpRequest) {

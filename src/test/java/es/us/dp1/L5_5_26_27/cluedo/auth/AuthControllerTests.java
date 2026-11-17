@@ -133,6 +133,13 @@ class AuthControllerTests {
 	}
 
 	@Test
+	void shouldSignoutUser() throws Exception {
+		mockMvc.perform(post(BASE_URL + "/signout").with(csrf()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.message").value("Log out successful!"));
+	}
+
+	@Test
 	void shouldRegisterUser() throws Exception {
 		when(this.userService.existsUser(signupRequest.getUsername())).thenReturn(false);
 		doNothing().when(this.authService).createUser(signupRequest);
