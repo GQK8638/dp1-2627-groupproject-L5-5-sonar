@@ -27,6 +27,8 @@ import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidGameNameE
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidPlayerCountException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.PlayerAlreadyInGameException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
+import es.us.dp1.L5_5_26_27.cluedo.character.CharacterToken;
+import es.us.dp1.L5_5_26_27.cluedo.character.CharacterTokenService;
 import es.us.dp1.L5_5_26_27.cluedo.notebook.NotebookService;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
@@ -57,6 +59,7 @@ public class GameService {
 	private final WeaponTokenRepository weaponTokenRepository;
 	private final BoardService boardService;
 	private final TurnRepository turnRepository;
+	private final CharacterTokenService characterTokenService;
 	private final Random random = new Random();
 
 	@Autowired
@@ -69,7 +72,8 @@ public class GameService {
 			WeaponTokenService weaponTokenService,
 			WeaponTokenRepository weaponTokenRepository,
 			BoardService boardService,
-			TurnRepository turnRepository) {
+			TurnRepository turnRepository,
+			CharacterTokenService characterTokenService) {
 		this.gameRepository = gameRepository;
 		this.playerRepository = playerRepository;
 		this.userService = userService;
@@ -79,6 +83,7 @@ public class GameService {
 		this.weaponTokenRepository = weaponTokenRepository;
 		this.boardService = boardService;
 		this.turnRepository = turnRepository;
+		this.characterTokenService = characterTokenService;
 	}
 
 	@Transactional
@@ -232,7 +237,14 @@ public class GameService {
 				? cardService.getPublicReveals(game)
 				: List.of();
 
-		return GameStateResponse.from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards,
+		List<CharacterToken> characterTokens = game.getStatus() == GameStatus.STARTED || game.getStatus() == GameStatus.ENDED
+				? characterTokenService.findByGame(game)
+				: List.of();
+		if (game.getStatus() == GameStatus.STARTED && characterTokens.isEmpty() && game.getBoard() != null) {
+			characterTokens = characterTokenService.createForGame(game);
+		}
+
+		return GameStateResponse.from(game, activeTurn, weaponTokens, characterTokens, myHand, myBonusCards, faceUpCards,
 				activeSuggestionResponse, pendingBonusReveals, publicBonusReveals);
 
 	}
@@ -288,6 +300,7 @@ public class GameService {
 		cardService.createBonusDeck(game);
 		notebookService.initializeForGame(game);
 		weaponTokenService.createForGame(game);
+		characterTokenService.createForGame(game);
 
 		return gameRepository.save(game);
 	}

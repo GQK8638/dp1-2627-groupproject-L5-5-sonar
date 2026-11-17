@@ -113,7 +113,7 @@ public final class BoardLayout {
 			new SecretPassage(new Coord(2, 3), new Coord(17, 15), RoomType.BEDROOM),
 			new SecretPassage(new Coord(17, 15), new Coord(2, 3), RoomType.LOUNGE));
 
-	static final Map<CharacterType, Coord> CHARACTER_STARTS = Map.of(
+	public static final Map<CharacterType, Coord> CHARACTER_STARTS = Map.of(
 			CharacterType.AMAPOLA, new Coord(9, 9),
 			CharacterType.RUBIO, new Coord(10, 9),
 			CharacterType.BLANCO, new Coord(11, 9),

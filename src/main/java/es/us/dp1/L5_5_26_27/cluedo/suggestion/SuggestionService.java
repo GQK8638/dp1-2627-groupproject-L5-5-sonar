@@ -16,6 +16,7 @@ import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardEffect;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
+import es.us.dp1.L5_5_26_27.cluedo.character.CharacterTokenService;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameNotStartedException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidGameCodeException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.CardNotOwnedException;
@@ -52,6 +53,7 @@ public class SuggestionService {
 	private final UserService userService;
 	private final TurnService turnService;
 	private final NeutralCardConsultationRepository neutralCardConsultationRepository;
+	private final CharacterTokenService characterTokenService;
 
 	public SuggestionService(
 			GameRepository gameRepository,
@@ -63,7 +65,8 @@ public class SuggestionService {
 			CardService cardService,
 			UserService userService,
 			TurnService turnService,
-			NeutralCardConsultationRepository neutralCardConsultationRepository) {
+			NeutralCardConsultationRepository neutralCardConsultationRepository,
+			CharacterTokenService characterTokenService) {
 		this.gameRepository = gameRepository;
 		this.playerRepository = playerRepository;
 		this.turnRepository = turnRepository;
@@ -74,6 +77,7 @@ public class SuggestionService {
 		this.userService = userService;
 		this.turnService = turnService;
 		this.neutralCardConsultationRepository = neutralCardConsultationRepository;
+		this.characterTokenService = characterTokenService;
 	}
 
 	@Transactional(readOnly = true)
@@ -224,6 +228,7 @@ public class SuggestionService {
 
 		if (movePieces) {
 			weaponTokenService.teleportWeaponToRoom(game, request.weapon(), room);
+			characterTokenService.teleportCharacterToRoom(game, request.character(), room);
 			playerRepository.findByGameAndCharacter(game, request.character())
 					.ifPresent(suspectPlayer -> boardService.teleportPlayerToRoom(suspectPlayer, room));
 		}

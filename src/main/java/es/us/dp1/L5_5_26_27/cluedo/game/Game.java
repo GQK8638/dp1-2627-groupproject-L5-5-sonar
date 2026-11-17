@@ -6,6 +6,7 @@ import java.time.Instant;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import es.us.dp1.L5_5_26_27.cluedo.character.CharacterToken;
 import es.us.dp1.L5_5_26_27.cluedo.board.Board;
 import es.us.dp1.L5_5_26_27.cluedo.card.GameDeck;
 import es.us.dp1.L5_5_26_27.cluedo.card.Solution;
@@ -95,5 +96,9 @@ public class Game extends BaseEntity {
 	@JsonIgnore
 	@OneToMany(mappedBy = "game")
 	private List<WeaponToken> weaponTokens = new ArrayList<>();
+
+	@JsonIgnore
+	@OneToMany(mappedBy = "game")
+	private List<CharacterToken> characterTokens = new ArrayList<>();
 
 }
