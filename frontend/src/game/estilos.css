@@ -1,13 +1,17 @@
 .create-game-page,
 .lobby-page {
     background-color: #161618;
-    min-height: 100vh;
+    min-height: calc(100dvh - 66px);
+    height: calc(100dvh - 66px);
     color: white;
     font-family: system-ui, -apple-system, sans-serif;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 3rem 1.5rem;
+    justify-content: center;
+    padding: clamp(0.5rem, 2vh, 1.8rem) 1.5rem;
+    box-sizing: border-box;
+    overflow-y: auto;
 }
 
 .lobby-page {
@@ -15,13 +19,20 @@
         url('/images/backgroundSala.png') center / cover no-repeat fixed;
 }
 
-.cluedo-title {
+.cluedo-title,
+.lobby-brand {
     text-align: center;
-    margin-bottom: 2rem;
+    margin-bottom: clamp(0.6rem, 1.8vh, 1.5rem);
+}
+
+.cluedo-title img,
+.lobby-brand img {
+    max-width: clamp(140px, 20vw, 240px);
+    height: auto;
 }
 
 .cluedo-title h1 {
-    font-size: 4.5rem;
+    font-size: clamp(2rem, 5vw, 4.5rem);
     letter-spacing: 6px;
     margin: 0;
     font-family: 'Courier New', Courier, monospace;
@@ -50,10 +61,12 @@
     background-color: #1a1b1e;
     border: 1px solid #d34026;
     border-radius: 8px;
-    padding: 2.5rem;
+    padding: clamp(1rem, 2.5vh, 1.8rem) clamp(1.2rem, 3vw, 2.2rem);
     width: 100%;
     max-width: 800px;
+    max-height: calc(100dvh - 120px);
     box-sizing: border-box;
+    overflow-y: auto;
 }
 
 .lobby-page .lobby-card {
@@ -73,15 +86,15 @@
 .card-header p {
     color: #999;
     font-size: 0.95rem;
-    margin-bottom: 2rem;
+    margin-bottom: clamp(0.8rem, 1.8vh, 1.5rem);
     border-bottom: 1px dotted #333;
-    padding-bottom: 1.5rem;
+    padding-bottom: clamp(0.6rem, 1.2vh, 1rem);
 }
 
 .form-row {
     display: flex;
-    gap: 2rem;
-    margin-bottom: 2.5rem;
+    gap: clamp(1rem, 2vw, 2rem);
+    margin-bottom: clamp(1rem, 2vh, 2rem);
 }
 
 .form-group {
@@ -103,7 +116,7 @@
     background-color: #0d0d0e;
     border: 1px solid #2a2a2a;
     color: white;
-    padding: 14px;
+    padding: clamp(8px, 1.2vh, 14px);
     border-radius: 6px;
     font-size: 1rem;
     outline: none;
@@ -115,7 +128,7 @@
 }
 
 .identity-section {
-    margin-bottom: 3rem;
+    margin-bottom: clamp(1rem, 2vh, 2rem);
 }
 
 .identity-header {
@@ -444,7 +457,7 @@
     display: flex;
     gap: 1rem;
     justify-content: space-between;
-    margin-top: 2rem;
+    margin-top: clamp(0.8rem, 2vh, 1.5rem);
     position: relative;
 }
 

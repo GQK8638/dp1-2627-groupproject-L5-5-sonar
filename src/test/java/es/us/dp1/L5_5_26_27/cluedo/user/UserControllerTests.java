@@ -241,4 +241,33 @@ class UserControllerTests {
 				.andExpect(result -> assertTrue(result.getResolvedException() instanceof AccessDeniedException));
 	}
 
+	@Test
+	@WithMockUser("admin")
+	void shouldNotAllowAdminToSuspendOwnAccount() throws Exception {
+		logged.setId(TEST_USER_ID);
+		user.setAccountStatus(AccountStatus.SUSPENDED);
+
+		when(this.userService.findUser(TEST_USER_ID)).thenReturn(user);
+
+		mockMvc.perform(put(BASE_URL + "/{id}", TEST_USER_ID).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(user))).andExpect(status().isForbidden())
+				.andExpect(result -> assertTrue(result.getResolvedException() instanceof AccessDeniedException));
+	}
+
+	@Test
+	@WithMockUser("admin")
+	void shouldNotAllowAdminToRemoveOwnAdminRole() throws Exception {
+		logged.setId(TEST_USER_ID);
+		Authorities playerAuth = new Authorities();
+		playerAuth.setId(2);
+		playerAuth.setAuthority("PLAYER");
+		user.setAuthority(playerAuth);
+
+		when(this.userService.findUser(TEST_USER_ID)).thenReturn(user);
+
+		mockMvc.perform(put(BASE_URL + "/{id}", TEST_USER_ID).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(user))).andExpect(status().isForbidden())
+				.andExpect(result -> assertTrue(result.getResolvedException() instanceof AccessDeniedException));
+	}
+
 }

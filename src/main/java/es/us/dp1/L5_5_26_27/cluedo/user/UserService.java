@@ -164,8 +164,31 @@ public class UserService {
 
 	@Transactional
 	public User updateUser(@Valid User user, Integer idToUpdate) {
+		if (user.getUsername() == null || user.getUsername().isBlank()) {
+			throw new IllegalArgumentException("El nombre de usuario es obligatorio");
+		}
+		if (user.getEmail() == null || user.getEmail().isBlank()) {
+			throw new IllegalArgumentException("El correo electrónico es obligatorio");
+		}
+		String username = user.getUsername().trim();
+		String email = user.getEmail().trim();
+		if (userRepository.existsByUsernameAndIdNot(username, idToUpdate)) {
+			throw new UsernameAlreadyExistsException();
+		}
+		if (userRepository.existsByEmailAndIdNot(email, idToUpdate)) {
+			throw new EmailAlreadyExistsException();
+		}
+
 		User toUpdate = findUser(idToUpdate);
-		BeanUtils.copyProperties(user, toUpdate, "id", "password");
+		toUpdate.setUsername(username);
+		toUpdate.setEmail(email);
+		toUpdate.setAvatar(normalizeAvatar(user.getAvatar()));
+		if (user.getAccountStatus() != null) {
+			toUpdate.setAccountStatus(user.getAccountStatus());
+		}
+		if (user.getAuthority() != null) {
+			toUpdate.setAuthority(user.getAuthority());
+		}
 		if (user.getPassword() != null && !user.getPassword().isBlank()) {
 			toUpdate.setPassword(passwordEncoder.encode(user.getPassword()));
 		}
