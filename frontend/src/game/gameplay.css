@@ -1,6 +1,9 @@
 .gameplay-page {
-    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
     width: 100vw;
+    max-width: 100vw;
     background-color: #0b130e;
     color: #e0e0e0;
     display: flex;
@@ -908,16 +911,51 @@
 }
 
 .gameplay-suggestion-panel {
-    width: 100%;
+    position: fixed;
+    bottom: clamp(10px, 2.5vh, 26px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1050;
+    width: min(92vw, 680px);
+    max-height: min(85vh, 460px);
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 0.65rem;
-    padding: 0.85rem 1rem;
-    margin-top: 0.5rem;
-    background: #222222;
-    border: 1px solid #444444;
-    border-radius: 6px;
+    padding: 0.85rem 1.25rem;
+    background: rgba(16, 24, 38, 0.96);
+    border: 1.5px solid var(--cluedo-gold, #d4af37);
+    border-radius: 12px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85), 0 0 24px rgba(212, 175, 55, 0.25);
+    backdrop-filter: blur(10px);
+    box-sizing: border-box;
+    animation: suggestionFadeIn 0.22s ease-out;
+}
+
+.gameplay-suggestion-summary {
+    position: fixed;
+    top: clamp(48px, 6.5vh, 60px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 950;
+    width: min(90vw, 620px);
+    text-align: center;
+    padding: 0.5rem 0.9rem;
+    background: rgba(14, 22, 34, 0.94);
+    border: 1.5px solid var(--cluedo-gold, #d4af37);
+    border-radius: 8px;
+    color: #f5d875;
+    font-size: 0.9rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(6px);
+    box-sizing: border-box;
+}
+
+.gameplay-suggestion-panel .gameplay-suggestion-summary {
+    position: static;
+    transform: none;
+    width: 100%;
 }
 
 .gameplay-suggestion-header {
@@ -950,17 +988,6 @@
     border-radius: 4px;
     background: #171717;
     color: #eeeeee;
-    font-size: 0.9rem;
-}
-
-.gameplay-suggestion-summary {
-    width: 100%;
-    text-align: center;
-    padding: 0.5rem 0.75rem;
-    background: rgba(212, 175, 55, 0.12);
-    border: 1px solid rgba(212, 175, 55, 0.35);
-    border-radius: 6px;
-    color: #f5d875;
     font-size: 0.9rem;
 }
 
@@ -1025,6 +1052,8 @@
     box-shadow: 0 16px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(212, 175, 55, 0.22);
     width: 100%;
     max-width: 580px;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
     padding: 1.4rem 1.6rem;
     color: #ffffff;
     display: flex;

@@ -1,11 +1,15 @@
 .hub-page {
-    min-height: calc(100vh - 66px);
-    padding: clamp(1.2rem, 3vw, 2.5rem) clamp(1rem, 2.5vw, 2rem) 3rem;
+    min-height: calc(100dvh - 66px);
+    height: calc(100dvh - 66px);
+    max-height: calc(100dvh - 66px);
+    box-sizing: border-box;
+    padding: clamp(0.75rem, 1.8vh, 1.5rem) clamp(1rem, 2.5vw, 2rem);
     background: linear-gradient(rgba(2, 12, 30, 0.48), rgba(2, 9, 22, 0.68)),
         url('../static/images/fondo_mansion.png') center / cover fixed;
     display: flex;
     flex-direction: column;
     align-items: center;
+    overflow: hidden;
 }
 
 .hub-nav-header {
@@ -13,9 +17,10 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 1.2rem;
-    margin-bottom: 1.5rem;
+    gap: 1rem;
+    margin-bottom: clamp(0.6rem, 1.4vh, 1.2rem);
     flex-wrap: wrap;
+    flex-shrink: 0;
 }
 
 .hub-back-btn {
@@ -87,6 +92,13 @@
 
 .hub-content {
     width: 100%;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 0.5rem;
 }
 
 /* Remove duplicated page wrappers/backgrounds when components are rendered inside hub */

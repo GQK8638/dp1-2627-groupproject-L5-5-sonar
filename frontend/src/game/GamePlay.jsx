@@ -815,7 +815,7 @@ export default function GamePlay() {
             <main className="gameplay-main">
                 <section className="gameplay-board-section" aria-label="Tablero de juego">
                     <Board
-                        width="min(760px, calc((100vh - 195px) * 21 / 19), calc(100vw - 420px))"
+                        width="min(760px, calc((100dvh - clamp(110px, 15vh, 160px)) * 21 / 19), calc(100vw - clamp(260px, 24vw, 380px)))"
                         boxes={gameState.board?.boxes || []}
                         players={gameState.players || []}
                         weapons={gameState.weaponTokens || []}
