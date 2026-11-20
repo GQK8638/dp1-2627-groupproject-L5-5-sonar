@@ -30,6 +30,7 @@ export default function Board({
     boxes = [],
     players = [],
     weapons = [],
+    characterTokens = [],
     cellTypes = {},
     cellTextures = CELL_TEXTURES,
     onCellClick,
@@ -172,6 +173,53 @@ export default function Board({
             return p;
         });
     }, [players, animatingPlayer]);
+
+    const effectiveCharacterPieces = useMemo(() => {
+        const ALL_CHARACTERS = ['AMAPOLA', 'RUBIO', 'BLANCO', 'PRADO', 'CELESTE', 'MORA'];
+        const DEFAULT_STARTS = {
+            AMAPOLA: { x: 9, y: 9 },
+            RUBIO: { x: 10, y: 9 },
+            BLANCO: { x: 11, y: 9 },
+            PRADO: { x: 9, y: 11 },
+            CELESTE: { x: 10, y: 10 },
+            MORA: { x: 11, y: 11 },
+        };
+
+        const playerMap = new Map();
+        effectivePlayers.forEach((p) => {
+            if (p.character) {
+                playerMap.set(String(p.character).toUpperCase(), p);
+            }
+        });
+
+        const tokenMap = new Map();
+        (characterTokens || []).forEach((t) => {
+            if (t.character) {
+                tokenMap.set(String(t.character).toUpperCase(), t);
+            }
+        });
+
+        return ALL_CHARACTERS.map((charKey) => {
+            const player = playerMap.get(charKey);
+            const token = tokenMap.get(charKey);
+
+            if (player) {
+                return {
+                    ...player,
+                    character: charKey,
+                    isPlayer: true,
+                    currentBox: player.currentBox || token?.currentBox || DEFAULT_STARTS[charKey],
+                };
+            }
+
+            return {
+                id: `unassigned-${charKey.toLowerCase()}`,
+                character: charKey,
+                isPlayer: false,
+                currentBox: token?.currentBox || DEFAULT_STARTS[charKey],
+            };
+        });
+    }, [effectivePlayers, characterTokens]);
 
     const positionPlayerMap = useMemo(() => {
         const map = {};
@@ -610,8 +658,10 @@ export default function Board({
                                     }
                                 }
 
-                                const playersOnCell = effectivePlayers.filter((player) =>
-                                    (player.currentBox?.x != null && player.currentBox?.y != null ? (player.currentBox.x === cell.x && player.currentBox.y === cell.y) : (player.currentBox?.id != null && player.currentBox.id === cell.id)));
+                                const playersOnCell = effectiveCharacterPieces.filter((piece) =>
+                                (piece.currentBox?.x != null && piece.currentBox?.y != null
+                                    ? (piece.currentBox.x === cell.x && piece.currentBox.y === cell.y)
+                                    : (piece.currentBox?.id != null && piece.currentBox.id === cell.id)));
                                 const weaponsOnCell = weapons.filter((weapon) =>
                                     (weapon.currentBox?.x != null && weapon.currentBox?.y != null ? (weapon.currentBox.x === cell.x && weapon.currentBox.y === cell.y) : (weapon.currentBox?.id != null && weapon.currentBox.id === cell.id)));
 
@@ -632,7 +682,7 @@ export default function Board({
                                         data-type={cell.type || 'EMPTY'}
                                         data-group={cell.group || ''}
                                         type="button"
-                                        className={`board-cell ${typeClass} ${isInRoom ? 'is-in-room' : ''} ${isSelected ? 'selected' : ''} ${isReachable ? 'is-reachable' : ''} ${isCellInReachableRoom ? `is-room-reachable${edgeClasses}` : ''} ${isDimmed ? 'is-dimmed' : ''} ${isGroupHovered ? 'group-hovered' : ''} ${cell.texture ? 'has-texture' : ''} ${playersOnCell.length > 0 ? 'has-players' : ''} ${playersOnCell.some((p) => p.id === activeTurn?.player?.id) ? 'has-active-player' : ''}`}
+                                        className={`board-cell ${typeClass} ${isInRoom ? 'is-in-room' : ''} ${isSelected ? 'selected' : ''} ${isReachable ? 'is-reachable' : ''} ${isCellInReachableRoom ? `is-room-reachable${edgeClasses}` : ''} ${isDimmed ? 'is-dimmed' : ''} ${isGroupHovered ? 'group-hovered' : ''} ${cell.texture ? 'has-texture' : ''} ${playersOnCell.length > 0 ? 'has-players' : ''} ${playersOnCell.some((p) => p.isPlayer && p.id === activeTurn?.player?.id) ? 'has-active-player' : ''}`}
                                         style={cellStyle}
                                         onClick={() => handleCellClick(cell)}
                                         onMouseEnter={() => {
@@ -652,9 +702,10 @@ export default function Board({
                                                         <>
                                                             {playersOnCell.map((player) => {
                                                                 const character = String(player.character ?? '').toUpperCase();
-                                                                const isTurnPlayer = activeTurn?.player?.id === player.id;
+                                                                const isPlayer = player.isPlayer;
+                                                                const isTurnPlayer = isPlayer && activeTurn?.player?.id === player.id;
                                                                 const token3d = CHARACTER_TOKENS_3D?.[character];
-                                                                const isAnimating = animatingPlayer?.id === player.id;
+                                                                const isAnimating = isPlayer && animatingPlayer?.id === player.id;
                                                                 const moveDx = isAnimating && animatingPlayer?.fromX != null
                                                                     ? animatingPlayer.fromX - animatingPlayer.x
                                                                     : 0;
@@ -666,14 +717,22 @@ export default function Board({
                                                                     '--move-from-y': moveDy,
                                                                 } : undefined;
 
+                                                                const pieceClass = isPlayer ? 'cell-piece-player' : 'cell-piece-unassigned';
+                                                                const pieceTitle = isPlayer
+                                                                    ? `Jugador: ${CHARACTER_NAMES[character] ?? character}`
+                                                                    : `Personaje: ${CHARACTER_NAMES[character] ?? character}`;
+                                                                const pieceAria = isPlayer
+                                                                    ? `Jugador: ${CHARACTER_NAMES[character] ?? character}`
+                                                                    : `Personaje: ${CHARACTER_NAMES[character] ?? character}`;
+
                                                                 if (token3d) {
                                                                     return (
                                                                         <span
                                                                             key={`player-${player.id}`}
-                                                                            className={`cell-piece cell-piece-player cell-piece-3d ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
+                                                                            className={`cell-piece ${pieceClass} cell-piece-3d ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
                                                                             style={hoppingStyle}
-                                                                            title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
-                                                                            aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                                            title={pieceTitle}
+                                                                            aria-label={pieceAria}
                                                                             role="img"
                                                                         >
                                                                             <img
@@ -689,10 +748,10 @@ export default function Board({
                                                                 return (
                                                                     <span
                                                                         key={`player-${player.id}`}
-                                                                        className={`cell-piece cell-piece-player ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
+                                                                        className={`cell-piece ${pieceClass} ${CHARACTER_CLASSES[character] ?? ''} ${isTurnPlayer ? 'is-active-turn' : ''} ${isTurnPlayer && secondsLeft !== null && secondsLeft <= 10 ? 'is-warning' : ''} ${isShared ? 'is-shared-cell' : ''} ${isAnimating ? 'is-hopping' : ''}`}
                                                                         style={hoppingStyle}
-                                                                        title={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
-                                                                        aria-label={`Jugador: ${CHARACTER_NAMES[character] ?? character}`}
+                                                                        title={pieceTitle}
+                                                                        aria-label={pieceAria}
                                                                         role="img"
                                                                     />
                                                                 );

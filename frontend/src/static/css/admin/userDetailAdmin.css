@@ -532,6 +532,11 @@
   }
 
   @media (max-width: 768px) {
+    .user-detail-card {
+      overflow-y: auto;
+      max-height: calc(100dvh - 66px - 1rem);
+    }
+
     .user-detail-header-spacer {
       display: none;
     }

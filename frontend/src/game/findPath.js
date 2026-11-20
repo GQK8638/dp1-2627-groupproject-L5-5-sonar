@@ -51,10 +51,8 @@ export default function findPath(startBox, targetBox, allBoxes, blockedBoxIds = 
 
     let reachedTargetKey = null;
 
-    let queueIndex = 0;
-    while (queueIndex < queue.length) {
-        const { box: current, hasLeftStartingRoom } = queue[queueIndex];
-        queueIndex += 1;
+    while (queue.length > 0) {
+        const { box: current, hasLeftStartingRoom } = queue.shift();
         const currentKey = `${current.x},${current.y}`;
 
         if (currentKey === targetKey) {
