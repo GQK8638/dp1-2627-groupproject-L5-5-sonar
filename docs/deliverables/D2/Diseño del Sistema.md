@@ -38,9 +38,11 @@ El juego concluye en el momento en que un participante reúne las pistas suficie
 
 ### Diagrama de Dominio/Diseño
 
-El diagrama traduce el modelo conceptual a las clases Java que persisten la partida. Cada atributo lleva el tipo del backend. Las restricciones simples del conceptual quedan en la nota de su clase. Controladores, servicios y repositorios no aparecen aquí: pertenecen al diagrama de capas.
+El diagrama traduce el modelo conceptual a las clases Java que persisten la partida, y añade los DTO con los que la API recibe peticiones y devuelve respuestas. Cada atributo lleva el tipo del backend. Las restricciones simples del conceptual quedan en la nota de su clase. Controladores, servicios y repositorios no aparecen aquí: pertenecen al diagrama de capas.
 
-`BaseEntity` es la clase base del marco y aporta `id: Integer`. `NamedEntity` también pertenece al marco y añade `name`, pero ninguna entidad de Cluedo la especializa: el nombre de la sala está en `Game`, con su propio tamaño. El atributo conceptual `authority` deja de ser un texto suelto y pasa a ser la entidad `Authorities`.
+Los DTO llevan el estereotipo `<<DTO>>`. Las clases `...Request` son el cuerpo de una petición y sus restricciones de Bean Validation están en su nota. Las clases `...Response`, junto con `ReachableBoxDto`, `InitialRollResult` y `PlayerRoll`, son lo que devuelve el servidor. No se persisten. Cuando un DTO contiene una entidad u otro DTO, se dibuja como asociación con el nombre del campo. La dependencia discontinua `from` indica que el DTO se construye a partir de esa entidad con su método estático `from(...)`. Los demás DTO copian los datos que necesitan y no guardan referencias.
+
+`BaseEntity` es la clase base del marco y aporta `id: Integer`. Todas las entidades del diagrama la extienden (los DTO no), pero para no llenar el diagrama de flechas de herencia se muestra suelta, sin relaciones: se entiende que cada entidad hereda de ella. `NamedEntity` también pertenece al marco y añade `name`, pero ninguna entidad de Cluedo la especializa: el nombre de la sala está en `Game`, con su propio tamaño. El atributo conceptual `authority` deja de ser un texto suelto y pasa a ser la entidad `Authorities`.
 
 La flecha simple indica que solo el origen guarda la referencia. La flecha doble indica que las dos clases se referencian: el agregado guarda la colección y el elemento guarda el agregado. El rombo sin punta de flecha es una composición bidireccional. `Box` no existe sin `Board`, y las cartas no existen sin su mazo. La cardinalidad está en los dos extremos. El número junto a una clase es cuántas instancias de esa clase se enlazan con una instancia de la otra.
 
@@ -50,64 +52,76 @@ Dos ajustes respecto al conceptual, ya visibles en las clases. Las tres cartas d
 
 ```mermaid
 classDiagram
-    BaseEntity <|-- NamedEntity
-    BaseEntity <|-- User
-    BaseEntity <|-- Authorities
-    BaseEntity <|-- Game
-    BaseEntity <|-- Player
-    BaseEntity <|-- Board
-    BaseEntity <|-- Box
-    BaseEntity <|-- WeaponToken
-    BaseEntity <|-- Turn
-    BaseEntity <|-- Suggestion
-    BaseEntity <|-- GameCard
-    BaseEntity <|-- BonusCard
-    BaseEntity <|-- GameDeck
-    BaseEntity <|-- BonusDeck
-    BaseEntity <|-- Solution
-    BaseEntity <|-- NotebookMark
-    BaseEntity <|-- BonusCardReveal
-
     GameCard <|-- RoomCard
     GameCard <|-- WeaponCard
     GameCard <|-- CharacterCard
-
     User "0..*" --> "1" Authorities : authority
     Player "0..*" --> "1" User : participa
     Game "0..*" --> "1" User : anfitrion
     Game "1" <--> "1..6" Player : reune
     Game "0..1" --> "0..1" Player : ganador
-
     Game "1" <--> "0..1" Board : seJuegaEn
     Board "1" *-- "1..*" Box : contiene
     Box "0..1" --> "0..1" Box : pasadizo
     Player "0..*" --> "0..1" Box : ocupa
-
     Game "1" <--> "0..6" WeaponToken : coloca
     WeaponToken "0..*" --> "0..1" Box : reposa
-
+    Game "1" <--> "0..6" CharacterToken : situa
+    CharacterToken "0..*" --> "0..1" Box : seEncuentra
     Game "1" <--> "0..*" Turn : seDivideEn
     Turn "0..*" --> "1" Player : corresponde
     Turn "1" <--> "0..1" Suggestion : formula
     Suggestion "0..*" --> "0..1" Player : responde
     Suggestion "0..*" --> "0..1" Player : consulta
     Suggestion "0..*" --> "0..1" GameCard : muestra
-
+    NeutralCardConsultation "0..1" --> "1" Turn : permite
+    NeutralCardConsultation "0..*" --> "1" Player : consultaNeutral
+    NeutralCardConsultation "0..*" --> "1" GameCard : examina
     Game "1" <--> "0..1" GameDeck : reparte
     GameDeck "1" *-- "0..18" GameCard : agrupa
     GameCard "0..*" <--> "0..1" Player : pertenece
-
     Game "1" <--> "0..1" BonusDeck : incluye
     BonusDeck "1" *-- "0..*" BonusCard : agrupa
     BonusCard "0..*" <--> "0..1" Player : guarda
-
     Game "1" <--> "0..1" Solution : oculta
     Player "1" <--> "0..*" NotebookMark : anota
-
     BonusCardReveal "0..*" --> "1" Game : registra
     BonusCardReveal "0..*" --> "1" Player : solicita
     BonusCardReveal "0..*" --> "1" Player : esConsultado
     BonusCardReveal "0..*" --> "0..1" GameCard : revela
+
+    %% DTO de peticion y respuesta
+    GameStateResponse "0..*" --> "1" User : host
+    GameStateResponse "0..*" --> "1..6" Player : players
+    GameStateResponse "0..*" --> "0..1" Player : winner
+    GameStateResponse "0..*" --> "0..1" Board : board
+    GameStateResponse "0..*" --> "0..1" Turn : activeTurn
+    GameStateResponse "0..*" --> "0..6" WeaponToken : weaponTokens
+    GameStateResponse "0..*" --> "0..6" CharacterToken : characterTokens
+    GameStateResponse "0..*" --> "0..*" GameCard : myHand
+    GameStateResponse "0..*" --> "0..*" GameCard : faceUpCards
+    GameStateResponse "1" --> "0..*" BonusCardResponse : myBonusCards
+    GameStateResponse "1" --> "0..1" SuggestionResponse : activeSuggestion
+    GameStateResponse "1" --> "0..*" BonusCardRevealResponse : pendingBonusReveals
+    GameStateResponse "1" --> "0..*" BonusCardRevealResponse : publicBonusReveals
+    GameStateResponse "1" --> "0..1" GameSolutionResponse : solution
+    AccusationResponse "0..*" --> "0..1" Player : winner
+    AccusationResponse "0..*" --> "0..*" GameCard : revealedHiddenCards
+    AccusationResponse "1" --> "0..1" GameSolutionResponse : solution
+    SuggestionResponse "0..*" --> "0..1" GameCard : shownCard
+    NeutralCardResponse "0..*" --> "1" GameCard : revealedCard
+    BonusCardRevealResponse "0..*" --> "0..1" GameCard : revealedCard
+    TurnActionResponse "0..*" --> "1" Turn : turn
+    TurnActionResponse "1" --> "0..1" BonusCardResponse : drawnBonusCard
+    InitialRollResult "1" --> "1..6" PlayerRoll : players
+    ActiveGameResponse ..> Game : from
+    GameHistoryResponse ..> Game : from
+    GameStateResponse ..> Game : from
+    SuggestionResponse ..> Suggestion : from
+    GameSolutionResponse ..> Solution : from
+    BonusCardResponse ..> BonusCard : from
+    BonusCardRevealResponse ..> BonusCardReveal : from
+    NotebookMarkResponse ..> NotebookMark : from
 
     class BaseEntity {
         Integer id
@@ -120,6 +134,9 @@ classDiagram
     class User {
         String username
         String password
+        String email
+        String avatar
+        AccountStatus accountStatus
     }
 
     class Authorities {
@@ -130,7 +147,9 @@ classDiagram
         String name
         String code
         Integer maxPlayers
+        Integer turnDurationSeconds
         GameStatus status
+        Instant endedAt
     }
 
     class Player {
@@ -157,6 +176,10 @@ classDiagram
 
     class WeaponToken {
         WeaponType weapon
+    }
+
+    class CharacterToken {
+        CharacterType character
     }
 
     class Turn {
@@ -224,6 +247,15 @@ classDiagram
 
     class BonusCardReveal
 
+    class NeutralCardConsultation
+
+    class AccountStatus {
+        <<enumeration>>
+        ACTIVE
+        SUSPENDED
+        BLOCKED
+    }
+
     class GameStatus {
         <<enumeration>>
         WAITING
@@ -278,6 +310,7 @@ classDiagram
         BLANK
         X
         QUESTION
+        CONFIRMED
     }
 
     class CharacterType {
@@ -314,15 +347,252 @@ classDiagram
         CENTER
     }
 
-    note for BaseEntity "id obligatorio tras persistir. Lo genera la secuencia entity_sequence"
+    class LoginRequest {
+        <<DTO>>
+        String username
+        String password
+    }
+
+    class SignupRequest {
+        <<DTO>>
+        String username
+        String email
+        String password
+        String avatar
+        String authority
+    }
+
+    class JwtResponse {
+        <<DTO>>
+        String token
+        String type
+        Integer id
+        String username
+        List~String~ roles
+    }
+
+    class MessageResponse {
+        <<DTO>>
+        String message
+    }
+
+    class ProfileUpdateRequest {
+        <<DTO>>
+        String username
+        String email
+        String avatar
+    }
+
+    class ProfileResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String email
+        String avatar
+        String token
+    }
+
+    class PublicUserResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String avatar
+    }
+
+    class AdminUserDetailResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String email
+        String avatar
+        AccountStatus accountStatus
+        String authority
+        long finishedGames
+        long wins
+    }
+
+    class ActiveGameResponse {
+        <<DTO>>
+        Integer id
+        String name
+        Integer participantCount
+        Integer maxPlayers
+        List~String~ players
+        GameStatus status
+    }
+
+    class GameHistoryResponse {
+        <<DTO>>
+        Integer id
+        String name
+        Instant playedAt
+        List~String~ participants
+        boolean won
+    }
+
+    class GameStateResponse {
+        <<DTO>>
+        Integer id
+        String name
+        String code
+        Integer maxPlayers
+        GameStatus status
+        boolean solutionSaved
+    }
+
+    class MoveRequest {
+        <<DTO>>
+        Integer targetBoxId
+        int diceRoll
+    }
+
+    class MoveResponse {
+        <<DTO>>
+        Integer boxId
+        int x
+        int y
+        BoxType type
+        RoomType room
+        String message
+    }
+
+    class ReachableBoxDto {
+        <<DTO>>
+        Integer id
+        int x
+        int y
+        BoxType type
+        RoomType room
+    }
+
+    class InitialRollResult {
+        <<DTO>>
+        Integer playerId
+        Integer diceResult
+        boolean orderDetermined
+    }
+
+    class PlayerRoll {
+        <<DTO>>
+        Integer playerId
+        Integer diceResult
+        Integer turnOrder
+    }
+
+    class TurnActionResponse {
+        <<DTO>>
+        boolean landedOnBonus
+    }
+
+    class SuggestionRequest {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class RefuteRequest {
+        <<DTO>>
+        Integer cardId
+    }
+
+    class SuggestionResponse {
+        <<DTO>>
+        Integer id
+        Integer turnId
+        RoomType room
+        CharacterType character
+        WeaponType weapon
+        SuggestionStatus status
+        Integer currentResponderId
+        String currentResponderName
+        Integer suggestedByPlayerId
+        String suggestedByPlayerName
+        Integer refutedByPlayerId
+        String refutedByPlayerName
+        boolean peekAvailable
+    }
+
+    class NeutralCardResponse {
+        <<DTO>>
+        Integer id
+        boolean availableToConsult
+    }
+
+    class AccusationRequest {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class AccusationResponse {
+        <<DTO>>
+        boolean correct
+        GameStatus gameStatus
+    }
+
+    class GameSolutionResponse {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class BonusCardResponse {
+        <<DTO>>
+        Integer id
+        BonusCardEffect effect
+        boolean immediate
+    }
+
+    class BonusCardRevealResponse {
+        <<DTO>>
+        Integer id
+        Integer targetPlayerId
+        String targetPlayerName
+        Integer requesterPlayerId
+        String requesterPlayerName
+    }
+
+    class RevealCardRequest {
+        <<DTO>>
+        Integer cardId
+    }
+
+    class ExtraQuestionRequest {
+        <<DTO>>
+        Integer bonusCardId
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class NotebookMarkUpdateRequest {
+        <<DTO>>
+        NotebookMarkValue value
+    }
+
+    class NotebookMarkResponse {
+        <<DTO>>
+        Integer id
+        NotebookCategory category
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+        NotebookMarkValue value
+    }
+
+    note for BaseEntity "id obligatorio tras persistir. Lo genera la secuencia entity_sequence. Todas las entidades del diagrama la extienden; los DTO no"
     note for NamedEntity "name longitud 3 a 50. Ninguna entidad de Cluedo extiende esta clase"
-    note for User "username obligatorio y unico. password obligatoria. authority obligatorio: PLAYER o ADMIN"
+    note for User "username obligatorio, unico, longitud maxima 255. password obligatoria. email obligatorio, unico, formato de correo, longitud maxima 100. avatar opcional, longitud maxima 255. accountStatus obligatorio, ACTIVE por defecto. authority obligatorio: PLAYER o ADMIN"
     note for Authorities "authority obligatorio, unico y longitud maxima 20"
-    note for Game "name obligatorio, longitud 3 a 40, no repetido entre partidas en WAITING. code obligatorio, unico, 6 caracteres A-Z o 0-9. maxPlayers obligatorio, minimo 2 y maximo 6. status obligatorio"
+    note for Game "name obligatorio, longitud 3 a 40, no repetido entre partidas en WAITING. code obligatorio, unico, 6 caracteres A-Z o 0-9. maxPlayers obligatorio, minimo 2 y maximo 6. turnDurationSeconds obligatorio: 30, 60, 90, 120 o 150; 60 por defecto. status obligatorio. endedAt solo si status es ENDED"
     note for Player "character obligatorio y unico en la partida. El mismo usuario no se repite en la partida. eliminated obligatorio. turnOrder, si existe, minimo 1. Los dados iniciales son opcionales"
     note for Board "width y height obligatorios, minimo 1. La mansion es 21 por 19. Se crea al iniciar"
     note for Box "x e y obligatorios, minimo 0 y unicos en el tablero. type obligatorio. room solo si la casilla pertenece a una habitacion. En pasillo o puerta solo cabe una ficha; en habitacion caben varias"
     note for WeaponToken "weapon obligatorio y unico en la partida. Al iniciar hay una ficha por arma, en su habitacion inicial"
+    note for CharacterToken "character obligatorio y unico en la partida. Al iniciar se crea una ficha por cada personaje, aunque nadie lo juegue, en su casilla de salida. Sigue al jugador que lo lleva y se traslada a la habitacion al ser sugerido"
     note for Turn "turnNumber obligatorio, minimo 1. status obligatorio. startedAt obligatorio. diceResult, si existe, minimo 0. hasMoved, movementBonus y extraTurn obligatorios. Como mucho una sugerencia por turno"
     note for Suggestion "room, character, weapon, status y finalAccusation obligatorios. room es la habitacion de la ficha. Quien responde y quien consulta son opcionales"
     note for GameDeck "Como mucho 18 cartas. Las 3 de la solucion no se guardan en el mazo"
@@ -335,71 +605,96 @@ classDiagram
     note for Solution "characterSolution, weaponSolution y roomSolution obligatorios. Una sola solucion por partida, creada al iniciar y oculta hasta la acusacion"
     note for NotebookMark "category y value obligatorios. Exactamente uno de character, weapon o room, segun category. Una sola marca por jugador y elemento"
     note for BonusCardReveal "La partida, quien solicita y quien es consultado son obligatorios. Quien solicita y quien es consultado son jugadores distintos. La carta revelada es opcional hasta resolverla"
+    note for NeutralCardConsultation "Jugador, carta y turno obligatorios. Unica por jugador y turno. Solo en partidas de 2, tras una sugerencia NOT_REFUTED del jugador del turno. La carta es neutral: hidden y sin propietario. Un jugador no consulta dos veces la misma carta"
     note for RoomType "CENTER no es carta de habitacion. Es la sala desde la que se acusa"
+    note for LoginRequest "username y password obligatorios"
+    note for SignupRequest "username obligatorio, maximo 255. email obligatorio, formato de correo, maximo 100. password obligatoria, maximo 100. avatar opcional, maximo 255. authority opcional"
+    note for ProfileUpdateRequest "username obligatorio, maximo 255. email obligatorio, formato de correo, maximo 100. avatar opcional, maximo 255"
+    note for GameStateResponse "myHand y myBonusCards solo contienen las cartas del usuario que consulta. solution solo cuando la partida ha terminado"
+    note for MoveRequest "targetBoxId obligatorio. diceRoll minimo 1"
+    note for SuggestionRequest "character y weapon obligatorios. room opcional"
+    note for RefuteRequest "cardId obligatorio"
+    note for SuggestionResponse "shownCard solo se envia a quien sugiere, a quien refuta y a quien la ha espiado"
+    note for AccusationRequest "character, weapon y room obligatorios"
+    note for RevealCardRequest "cardId obligatorio"
+    note for ExtraQuestionRequest "bonusCardId, character, weapon y room obligatorios"
+    note for NotebookMarkUpdateRequest "value obligatorio"
 ```
 
 El mismo diagrama, sin las notas de restricciones:
 
 ```mermaid
 classDiagram
-    BaseEntity <|-- NamedEntity
-    BaseEntity <|-- User
-    BaseEntity <|-- Authorities
-    BaseEntity <|-- Game
-    BaseEntity <|-- Player
-    BaseEntity <|-- Board
-    BaseEntity <|-- Box
-    BaseEntity <|-- WeaponToken
-    BaseEntity <|-- Turn
-    BaseEntity <|-- Suggestion
-    BaseEntity <|-- GameCard
-    BaseEntity <|-- BonusCard
-    BaseEntity <|-- GameDeck
-    BaseEntity <|-- BonusDeck
-    BaseEntity <|-- Solution
-    BaseEntity <|-- NotebookMark
-    BaseEntity <|-- BonusCardReveal
-
     GameCard <|-- RoomCard
     GameCard <|-- WeaponCard
     GameCard <|-- CharacterCard
-
     User "0..*" --> "1" Authorities : authority
     Player "0..*" --> "1" User : participa
     Game "0..*" --> "1" User : anfitrion
     Game "1" <--> "1..6" Player : reune
     Game "0..1" --> "0..1" Player : ganador
-
     Game "1" <--> "0..1" Board : seJuegaEn
     Board "1" *-- "1..*" Box : contiene
     Box "0..1" --> "0..1" Box : pasadizo
     Player "0..*" --> "0..1" Box : ocupa
-
     Game "1" <--> "0..6" WeaponToken : coloca
     WeaponToken "0..*" --> "0..1" Box : reposa
-
+    Game "1" <--> "0..6" CharacterToken : situa
+    CharacterToken "0..*" --> "0..1" Box : seEncuentra
     Game "1" <--> "0..*" Turn : seDivideEn
     Turn "0..*" --> "1" Player : corresponde
     Turn "1" <--> "0..1" Suggestion : formula
     Suggestion "0..*" --> "0..1" Player : responde
     Suggestion "0..*" --> "0..1" Player : consulta
     Suggestion "0..*" --> "0..1" GameCard : muestra
-
+    NeutralCardConsultation "0..1" --> "1" Turn : permite
+    NeutralCardConsultation "0..*" --> "1" Player : consultaNeutral
+    NeutralCardConsultation "0..*" --> "1" GameCard : examina
     Game "1" <--> "0..1" GameDeck : reparte
     GameDeck "1" *-- "0..18" GameCard : agrupa
     GameCard "0..*" <--> "0..1" Player : pertenece
-
     Game "1" <--> "0..1" BonusDeck : incluye
     BonusDeck "1" *-- "0..*" BonusCard : agrupa
     BonusCard "0..*" <--> "0..1" Player : guarda
-
     Game "1" <--> "0..1" Solution : oculta
     Player "1" <--> "0..*" NotebookMark : anota
-
     BonusCardReveal "0..*" --> "1" Game : registra
     BonusCardReveal "0..*" --> "1" Player : solicita
     BonusCardReveal "0..*" --> "1" Player : esConsultado
     BonusCardReveal "0..*" --> "0..1" GameCard : revela
+
+    %% DTO de peticion y respuesta
+    GameStateResponse "0..*" --> "1" User : host
+    GameStateResponse "0..*" --> "1..6" Player : players
+    GameStateResponse "0..*" --> "0..1" Player : winner
+    GameStateResponse "0..*" --> "0..1" Board : board
+    GameStateResponse "0..*" --> "0..1" Turn : activeTurn
+    GameStateResponse "0..*" --> "0..6" WeaponToken : weaponTokens
+    GameStateResponse "0..*" --> "0..6" CharacterToken : characterTokens
+    GameStateResponse "0..*" --> "0..*" GameCard : myHand
+    GameStateResponse "0..*" --> "0..*" GameCard : faceUpCards
+    GameStateResponse "1" --> "0..*" BonusCardResponse : myBonusCards
+    GameStateResponse "1" --> "0..1" SuggestionResponse : activeSuggestion
+    GameStateResponse "1" --> "0..*" BonusCardRevealResponse : pendingBonusReveals
+    GameStateResponse "1" --> "0..*" BonusCardRevealResponse : publicBonusReveals
+    GameStateResponse "1" --> "0..1" GameSolutionResponse : solution
+    AccusationResponse "0..*" --> "0..1" Player : winner
+    AccusationResponse "0..*" --> "0..*" GameCard : revealedHiddenCards
+    AccusationResponse "1" --> "0..1" GameSolutionResponse : solution
+    SuggestionResponse "0..*" --> "0..1" GameCard : shownCard
+    NeutralCardResponse "0..*" --> "1" GameCard : revealedCard
+    BonusCardRevealResponse "0..*" --> "0..1" GameCard : revealedCard
+    TurnActionResponse "0..*" --> "1" Turn : turn
+    TurnActionResponse "1" --> "0..1" BonusCardResponse : drawnBonusCard
+    InitialRollResult "1" --> "1..6" PlayerRoll : players
+    ActiveGameResponse ..> Game : from
+    GameHistoryResponse ..> Game : from
+    GameStateResponse ..> Game : from
+    SuggestionResponse ..> Suggestion : from
+    GameSolutionResponse ..> Solution : from
+    BonusCardResponse ..> BonusCard : from
+    BonusCardRevealResponse ..> BonusCardReveal : from
+    NotebookMarkResponse ..> NotebookMark : from
 
     class BaseEntity {
         Integer id
@@ -412,6 +707,9 @@ classDiagram
     class User {
         String username
         String password
+        String email
+        String avatar
+        AccountStatus accountStatus
     }
 
     class Authorities {
@@ -422,7 +720,9 @@ classDiagram
         String name
         String code
         Integer maxPlayers
+        Integer turnDurationSeconds
         GameStatus status
+        Instant endedAt
     }
 
     class Player {
@@ -449,6 +749,10 @@ classDiagram
 
     class WeaponToken {
         WeaponType weapon
+    }
+
+    class CharacterToken {
+        CharacterType character
     }
 
     class Turn {
@@ -516,6 +820,15 @@ classDiagram
 
     class BonusCardReveal
 
+    class NeutralCardConsultation
+
+    class AccountStatus {
+        <<enumeration>>
+        ACTIVE
+        SUSPENDED
+        BLOCKED
+    }
+
     class GameStatus {
         <<enumeration>>
         WAITING
@@ -570,6 +883,7 @@ classDiagram
         BLANK
         X
         QUESTION
+        CONFIRMED
     }
 
     class CharacterType {
@@ -605,6 +919,901 @@ classDiagram
         GARAGE
         CENTER
     }
+
+    class LoginRequest {
+        <<DTO>>
+        String username
+        String password
+    }
+
+    class SignupRequest {
+        <<DTO>>
+        String username
+        String email
+        String password
+        String avatar
+        String authority
+    }
+
+    class JwtResponse {
+        <<DTO>>
+        String token
+        String type
+        Integer id
+        String username
+        List~String~ roles
+    }
+
+    class MessageResponse {
+        <<DTO>>
+        String message
+    }
+
+    class ProfileUpdateRequest {
+        <<DTO>>
+        String username
+        String email
+        String avatar
+    }
+
+    class ProfileResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String email
+        String avatar
+        String token
+    }
+
+    class PublicUserResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String avatar
+    }
+
+    class AdminUserDetailResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String email
+        String avatar
+        AccountStatus accountStatus
+        String authority
+        long finishedGames
+        long wins
+    }
+
+    class ActiveGameResponse {
+        <<DTO>>
+        Integer id
+        String name
+        Integer participantCount
+        Integer maxPlayers
+        List~String~ players
+        GameStatus status
+    }
+
+    class GameHistoryResponse {
+        <<DTO>>
+        Integer id
+        String name
+        Instant playedAt
+        List~String~ participants
+        boolean won
+    }
+
+    class GameStateResponse {
+        <<DTO>>
+        Integer id
+        String name
+        String code
+        Integer maxPlayers
+        GameStatus status
+        boolean solutionSaved
+    }
+
+    class MoveRequest {
+        <<DTO>>
+        Integer targetBoxId
+        int diceRoll
+    }
+
+    class MoveResponse {
+        <<DTO>>
+        Integer boxId
+        int x
+        int y
+        BoxType type
+        RoomType room
+        String message
+    }
+
+    class ReachableBoxDto {
+        <<DTO>>
+        Integer id
+        int x
+        int y
+        BoxType type
+        RoomType room
+    }
+
+    class InitialRollResult {
+        <<DTO>>
+        Integer playerId
+        Integer diceResult
+        boolean orderDetermined
+    }
+
+    class PlayerRoll {
+        <<DTO>>
+        Integer playerId
+        Integer diceResult
+        Integer turnOrder
+    }
+
+    class TurnActionResponse {
+        <<DTO>>
+        boolean landedOnBonus
+    }
+
+    class SuggestionRequest {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class RefuteRequest {
+        <<DTO>>
+        Integer cardId
+    }
+
+    class SuggestionResponse {
+        <<DTO>>
+        Integer id
+        Integer turnId
+        RoomType room
+        CharacterType character
+        WeaponType weapon
+        SuggestionStatus status
+        Integer currentResponderId
+        String currentResponderName
+        Integer suggestedByPlayerId
+        String suggestedByPlayerName
+        Integer refutedByPlayerId
+        String refutedByPlayerName
+        boolean peekAvailable
+    }
+
+    class NeutralCardResponse {
+        <<DTO>>
+        Integer id
+        boolean availableToConsult
+    }
+
+    class AccusationRequest {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class AccusationResponse {
+        <<DTO>>
+        boolean correct
+        GameStatus gameStatus
+    }
+
+    class GameSolutionResponse {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class BonusCardResponse {
+        <<DTO>>
+        Integer id
+        BonusCardEffect effect
+        boolean immediate
+    }
+
+    class BonusCardRevealResponse {
+        <<DTO>>
+        Integer id
+        Integer targetPlayerId
+        String targetPlayerName
+        Integer requesterPlayerId
+        String requesterPlayerName
+    }
+
+    class RevealCardRequest {
+        <<DTO>>
+        Integer cardId
+    }
+
+    class ExtraQuestionRequest {
+        <<DTO>>
+        Integer bonusCardId
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class NotebookMarkUpdateRequest {
+        <<DTO>>
+        NotebookMarkValue value
+    }
+
+    class NotebookMarkResponse {
+        <<DTO>>
+        Integer id
+        NotebookCategory category
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+        NotebookMarkValue value
+    }
+```
+
+#### Vistas parciales del diagrama de dominio
+
+El diagrama completo, con los DTO, es demasiado grande para leerlo de un vistazo. A continuación se descompone en ocho vistas que siguen las mismas áreas que las vistas del diagrama conceptual. La primera vista del conceptual se divide aquí en dos (usuarios y partidas), porque los DTO de autenticación y perfil son muchos. `GameStateResponse` tiene una vista propia porque reúne el estado de toda la partida.
+
+Cada vista muestra con sus atributos las clases que le son propias, entidades, enumeraciones y DTO. Las clases de otras áreas aparecen sin atributos y solo sirven para situar las asociaciones; su detalle está en su propia vista. Las vistas no llevan notas: las restricciones están en el diagrama completo.
+
+| Vista | Clases propias | Clases de contexto |
+|---|---|---|
+| 1. Usuarios y autenticación | User, Authorities, AccountStatus, LoginRequest, SignupRequest, JwtResponse, MessageResponse, ProfileUpdateRequest, ProfileResponse, PublicUserResponse, AdminUserDetailResponse | — |
+| 2. Partidas y participación | Game, Player, GameStatus, ActiveGameResponse, GameHistoryResponse | User |
+| 3. Tablero y fichas | Board, Box, BoxType, WeaponToken, CharacterToken, MoveRequest, MoveResponse, ReachableBoxDto | Game, Player |
+| 4. Turnos, sugerencias y consulta neutral | Turn, TurnStatus, Suggestion, SuggestionStatus, NeutralCardConsultation, InitialRollResult, PlayerRoll, TurnActionResponse, SuggestionRequest, RefuteRequest, SuggestionResponse, NeutralCardResponse | Game, Player, GameCard, BonusCardResponse |
+| 5. Cartas de juego, solución y acusación | GameDeck, GameCard, RoomCard, WeaponCard, CharacterCard, Solution, AccusationRequest, AccusationResponse, GameSolutionResponse | Game, Player |
+| 6. Cartas bonus | BonusDeck, BonusCard, BonusCardEffect, BonusCardReveal, BonusCardResponse, BonusCardRevealResponse, RevealCardRequest, ExtraQuestionRequest | Game, Player, GameCard |
+| 7. Libreta, enumeraciones comunes y clases base | NotebookMark, NotebookCategory, NotebookMarkValue, NotebookMarkUpdateRequest, NotebookMarkResponse, CharacterType, WeaponType, RoomType, BaseEntity, NamedEntity | Player |
+| 8. Estado de la partida enviado al cliente | GameStateResponse | Game, User, Player, Board, Turn, WeaponToken, CharacterToken, GameCard, BonusCardResponse, SuggestionResponse, BonusCardRevealResponse, GameSolutionResponse |
+
+##### Vista 1: Usuarios y autenticación
+
+Las cuentas de la plataforma y su rol. Los DTO de esta vista son los del registro, el inicio de sesión, el perfil propio y la gestión de usuarios por el administrador. Ninguno guarda referencias a entidades: copian los datos que necesitan.
+
+```mermaid
+classDiagram
+    User "0..*" --> "1" Authorities : authority
+
+    class User {
+        String username
+        String password
+        String email
+        String avatar
+        AccountStatus accountStatus
+    }
+
+    class Authorities {
+        String authority
+    }
+
+    class AccountStatus {
+        <<enumeration>>
+        ACTIVE
+        SUSPENDED
+        BLOCKED
+    }
+
+    class LoginRequest {
+        <<DTO>>
+        String username
+        String password
+    }
+
+    class SignupRequest {
+        <<DTO>>
+        String username
+        String email
+        String password
+        String avatar
+        String authority
+    }
+
+    class JwtResponse {
+        <<DTO>>
+        String token
+        String type
+        Integer id
+        String username
+        List~String~ roles
+    }
+
+    class MessageResponse {
+        <<DTO>>
+        String message
+    }
+
+    class ProfileUpdateRequest {
+        <<DTO>>
+        String username
+        String email
+        String avatar
+    }
+
+    class ProfileResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String email
+        String avatar
+        String token
+    }
+
+    class PublicUserResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String avatar
+    }
+
+    class AdminUserDetailResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String email
+        String avatar
+        AccountStatus accountStatus
+        String authority
+        long finishedGames
+        long wins
+    }
+```
+
+##### Vista 2: Partidas y participación
+
+La partida, sus jugadores, el anfitrión y el ganador. Los DTO resumen una partida para el listado de partidas en curso y para el historial del usuario.
+
+```mermaid
+classDiagram
+    Player "0..*" --> "1" User : participa
+    Game "0..*" --> "1" User : anfitrion
+    Game "1" <--> "1..6" Player : reune
+    Game "0..1" --> "0..1" Player : ganador
+    ActiveGameResponse ..> Game : from
+    GameHistoryResponse ..> Game : from
+
+    class Game {
+        String name
+        String code
+        Integer maxPlayers
+        Integer turnDurationSeconds
+        GameStatus status
+        Instant endedAt
+    }
+
+    class Player {
+        CharacterType character
+        Integer turnOrder
+        Integer initialDiceResult
+        Integer initialDiceOne
+        Integer initialDiceTwo
+        boolean eliminated
+        RoomType lastSuggestionRoom
+    }
+
+    class GameStatus {
+        <<enumeration>>
+        WAITING
+        STARTED
+        ENDED
+    }
+
+    class ActiveGameResponse {
+        <<DTO>>
+        Integer id
+        String name
+        Integer participantCount
+        Integer maxPlayers
+        List~String~ players
+        GameStatus status
+    }
+
+    class GameHistoryResponse {
+        <<DTO>>
+        Integer id
+        String name
+        Instant playedAt
+        List~String~ participants
+        boolean won
+    }
+
+    class User
+```
+
+##### Vista 3: Tablero y fichas
+
+El tablero, sus casillas y las fichas que hay sobre ellas. Los DTO son la petición de movimiento, su resultado y las casillas alcanzables con la tirada.
+
+```mermaid
+classDiagram
+    Game "1" <--> "0..1" Board : seJuegaEn
+    Board "1" *-- "1..*" Box : contiene
+    Box "0..1" --> "0..1" Box : pasadizo
+    Player "0..*" --> "0..1" Box : ocupa
+    Game "1" <--> "0..6" WeaponToken : coloca
+    WeaponToken "0..*" --> "0..1" Box : reposa
+    Game "1" <--> "0..6" CharacterToken : situa
+    CharacterToken "0..*" --> "0..1" Box : seEncuentra
+
+    class Board {
+        Integer width
+        Integer height
+    }
+
+    class Box {
+        Integer x
+        Integer y
+        BoxType type
+        RoomType room
+    }
+
+    class BoxType {
+        <<enumeration>>
+        PATH
+        DOOR
+        ROOM
+        BONUS
+        SECRET_PASSAGE
+    }
+
+    class WeaponToken {
+        WeaponType weapon
+    }
+
+    class CharacterToken {
+        CharacterType character
+    }
+
+    class MoveRequest {
+        <<DTO>>
+        Integer targetBoxId
+        int diceRoll
+    }
+
+    class MoveResponse {
+        <<DTO>>
+        Integer boxId
+        int x
+        int y
+        BoxType type
+        RoomType room
+        String message
+    }
+
+    class ReachableBoxDto {
+        <<DTO>>
+        Integer id
+        int x
+        int y
+        BoxType type
+        RoomType room
+    }
+
+    class Game
+
+    class Player
+```
+
+##### Vista 4: Turnos, sugerencias y consulta neutral
+
+El desarrollo de la partida por turnos. Los DTO cubren la tirada inicial que fija el orden, el resultado de una acción de turno, la sugerencia con su refutación y la consulta de una carta neutral.
+
+```mermaid
+classDiagram
+    Game "1" <--> "0..*" Turn : seDivideEn
+    Turn "0..*" --> "1" Player : corresponde
+    Turn "1" <--> "0..1" Suggestion : formula
+    Suggestion "0..*" --> "0..1" Player : responde
+    Suggestion "0..*" --> "0..1" Player : consulta
+    Suggestion "0..*" --> "0..1" GameCard : muestra
+    NeutralCardConsultation "0..1" --> "1" Turn : permite
+    NeutralCardConsultation "0..*" --> "1" Player : consultaNeutral
+    NeutralCardConsultation "0..*" --> "1" GameCard : examina
+    SuggestionResponse "0..*" --> "0..1" GameCard : shownCard
+    NeutralCardResponse "0..*" --> "1" GameCard : revealedCard
+    TurnActionResponse "0..*" --> "1" Turn : turn
+    TurnActionResponse "1" --> "0..1" BonusCardResponse : drawnBonusCard
+    InitialRollResult "1" --> "1..6" PlayerRoll : players
+    SuggestionResponse ..> Suggestion : from
+
+    class Turn {
+        Integer turnNumber
+        TurnStatus status
+        Integer diceResult
+        Integer diceOne
+        Integer diceTwo
+        boolean hasMoved
+        int movementBonus
+        boolean extraTurn
+        Instant startedAt
+        Instant expiresAt
+    }
+
+    class TurnStatus {
+        <<enumeration>>
+        PENDING
+        ACTIVE
+        FINISHED
+        TIMEOUT
+    }
+
+    class Suggestion {
+        RoomType room
+        CharacterType character
+        WeaponType weapon
+        SuggestionStatus status
+        boolean finalAccusation
+    }
+
+    class SuggestionStatus {
+        <<enumeration>>
+        PENDING
+        REFUTED
+        NOT_REFUTED
+    }
+
+    class NeutralCardConsultation
+
+    class InitialRollResult {
+        <<DTO>>
+        Integer playerId
+        Integer diceResult
+        boolean orderDetermined
+    }
+
+    class PlayerRoll {
+        <<DTO>>
+        Integer playerId
+        Integer diceResult
+        Integer turnOrder
+    }
+
+    class TurnActionResponse {
+        <<DTO>>
+        boolean landedOnBonus
+    }
+
+    class SuggestionRequest {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class RefuteRequest {
+        <<DTO>>
+        Integer cardId
+    }
+
+    class SuggestionResponse {
+        <<DTO>>
+        Integer id
+        Integer turnId
+        RoomType room
+        CharacterType character
+        WeaponType weapon
+        SuggestionStatus status
+        Integer currentResponderId
+        String currentResponderName
+        Integer suggestedByPlayerId
+        String suggestedByPlayerName
+        Integer refutedByPlayerId
+        String refutedByPlayerName
+        boolean peekAvailable
+    }
+
+    class NeutralCardResponse {
+        <<DTO>>
+        Integer id
+        boolean availableToConsult
+    }
+
+    class Game
+
+    class Player
+
+    class GameCard
+
+    class BonusCardResponse
+```
+
+##### Vista 5: Cartas de juego, solución y acusación
+
+El mazo de pistas, la solución oculta y la acusación final, que se compara con ella. La respuesta de la acusación revela la solución y las cartas ocultas.
+
+```mermaid
+classDiagram
+    GameCard <|-- RoomCard
+    GameCard <|-- WeaponCard
+    GameCard <|-- CharacterCard
+    Game "1" <--> "0..1" GameDeck : reparte
+    GameDeck "1" *-- "0..18" GameCard : agrupa
+    GameCard "0..*" <--> "0..1" Player : pertenece
+    Game "1" <--> "0..1" Solution : oculta
+    AccusationResponse "0..*" --> "0..1" Player : winner
+    AccusationResponse "0..*" --> "0..*" GameCard : revealedHiddenCards
+    AccusationResponse "1" --> "0..1" GameSolutionResponse : solution
+    GameSolutionResponse ..> Solution : from
+
+    class GameDeck
+
+    class GameCard {
+        <<abstract>>
+        boolean hidden
+    }
+
+    class RoomCard {
+        RoomType room
+    }
+
+    class WeaponCard {
+        WeaponType weapon
+    }
+
+    class CharacterCard {
+        CharacterType character
+    }
+
+    class Solution {
+        CharacterType characterSolution
+        WeaponType weaponSolution
+        RoomType roomSolution
+    }
+
+    class AccusationRequest {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class AccusationResponse {
+        <<DTO>>
+        boolean correct
+        GameStatus gameStatus
+    }
+
+    class GameSolutionResponse {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class Game
+
+    class Player
+```
+
+##### Vista 6: Cartas bonus
+
+El mazo bonus, las cartas de cada jugador y las revelaciones que piden. Los DTO son la carta bonus vista por su dueño, la revelación, la elección de carta al revelar y la pregunta extra.
+
+```mermaid
+classDiagram
+    Game "1" <--> "0..1" BonusDeck : incluye
+    BonusDeck "1" *-- "0..*" BonusCard : agrupa
+    BonusCard "0..*" <--> "0..1" Player : guarda
+    BonusCardReveal "0..*" --> "1" Game : registra
+    BonusCardReveal "0..*" --> "1" Player : solicita
+    BonusCardReveal "0..*" --> "1" Player : esConsultado
+    BonusCardReveal "0..*" --> "0..1" GameCard : revela
+    BonusCardRevealResponse "0..*" --> "0..1" GameCard : revealedCard
+    BonusCardResponse ..> BonusCard : from
+    BonusCardRevealResponse ..> BonusCardReveal : from
+
+    class BonusDeck
+
+    class BonusCard {
+        BonusCardEffect effect
+        boolean immediate
+        boolean used
+        Integer deckOrder
+    }
+
+    class BonusCardEffect {
+        <<enumeration>>
+        EXTRA_DICE_6
+        EXTRA_TURN
+        TELEPORT_ANY_ROOM
+        PEEK_CARD
+        EXTRA_QUESTION
+        REVEAL_CARD
+        SKIP_REFUTATION
+    }
+
+    class BonusCardReveal
+
+    class BonusCardResponse {
+        <<DTO>>
+        Integer id
+        BonusCardEffect effect
+        boolean immediate
+    }
+
+    class BonusCardRevealResponse {
+        <<DTO>>
+        Integer id
+        Integer targetPlayerId
+        String targetPlayerName
+        Integer requesterPlayerId
+        String requesterPlayerName
+    }
+
+    class RevealCardRequest {
+        <<DTO>>
+        Integer cardId
+    }
+
+    class ExtraQuestionRequest {
+        <<DTO>>
+        Integer bonusCardId
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class Game
+
+    class Player
+
+    class GameCard
+```
+
+##### Vista 7: Libreta, enumeraciones comunes y clases base
+
+La libreta de investigación con sus DTO, las tres enumeraciones que usan casi todas las vistas y las clases base del marco, que se muestran sueltas.
+
+```mermaid
+classDiagram
+    Player "1" <--> "0..*" NotebookMark : anota
+    NotebookMarkResponse ..> NotebookMark : from
+
+    class NotebookMark {
+        NotebookCategory category
+        NotebookMarkValue value
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class NotebookCategory {
+        <<enumeration>>
+        SUSPECT
+        WEAPON
+        ROOM
+    }
+
+    class NotebookMarkValue {
+        <<enumeration>>
+        BLANK
+        X
+        QUESTION
+        CONFIRMED
+    }
+
+    class NotebookMarkUpdateRequest {
+        <<DTO>>
+        NotebookMarkValue value
+    }
+
+    class NotebookMarkResponse {
+        <<DTO>>
+        Integer id
+        NotebookCategory category
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+        NotebookMarkValue value
+    }
+
+    class CharacterType {
+        <<enumeration>>
+        AMAPOLA
+        RUBIO
+        BLANCO
+        PRADO
+        CELESTE
+        MORA
+    }
+
+    class WeaponType {
+        <<enumeration>>
+        CANDELABRO
+        CUCHILLO
+        TUBERIA_PLOMO
+        PISTOLA
+        CUERDA
+        LLAVE_INGLESA
+    }
+
+    class RoomType {
+        <<enumeration>>
+        KITCHEN
+        DINING_ROOM
+        LOUNGE
+        PATIO
+        GAME_ROOM
+        STUDY
+        BEDROOM
+        BATHROOM
+        GARAGE
+        CENTER
+    }
+
+    class BaseEntity {
+        Integer id
+    }
+
+    class NamedEntity {
+        String name
+    }
+
+    class Player
+```
+
+##### Vista 8: Estado de la partida enviado al cliente
+
+`GameStateResponse` es la foto completa de la partida que recibe el frontend en cada consulta. Referencia casi todas las entidades y varios DTO de otras vistas, así que tiene una vista propia.
+
+```mermaid
+classDiagram
+    GameStateResponse "0..*" --> "1" User : host
+    GameStateResponse "0..*" --> "1..6" Player : players
+    GameStateResponse "0..*" --> "0..1" Player : winner
+    GameStateResponse "0..*" --> "0..1" Board : board
+    GameStateResponse "0..*" --> "0..1" Turn : activeTurn
+    GameStateResponse "0..*" --> "0..6" WeaponToken : weaponTokens
+    GameStateResponse "0..*" --> "0..6" CharacterToken : characterTokens
+    GameStateResponse "0..*" --> "0..*" GameCard : myHand
+    GameStateResponse "0..*" --> "0..*" GameCard : faceUpCards
+    GameStateResponse "1" --> "0..*" BonusCardResponse : myBonusCards
+    GameStateResponse "1" --> "0..1" SuggestionResponse : activeSuggestion
+    GameStateResponse "1" --> "0..*" BonusCardRevealResponse : pendingBonusReveals
+    GameStateResponse "1" --> "0..*" BonusCardRevealResponse : publicBonusReveals
+    GameStateResponse "1" --> "0..1" GameSolutionResponse : solution
+    GameStateResponse ..> Game : from
+
+    class GameStateResponse {
+        <<DTO>>
+        Integer id
+        String name
+        String code
+        Integer maxPlayers
+        GameStatus status
+        boolean solutionSaved
+    }
+
+    class Game
+
+    class User
+
+    class Player
+
+    class Board
+
+    class Turn
+
+    class WeaponToken
+
+    class CharacterToken
+
+    class GameCard
+
+    class BonusCardResponse
+
+    class SuggestionResponse
+
+    class BonusCardRevealResponse
+
+    class GameSolutionResponse
 ```
 
 ### Diagrama de Capas (incluyendo Controladores, Servicios y Repositorios)
