@@ -39,10 +39,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import es.us.dp1.L5_5_26_27.cluedo.auth.payload.response.MessageResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 @RestController
 @RequestMapping("/api/v1/users")
 @SecurityRequirement(name = "bearerAuth")
+@Tag(name = "Administración de usuarios", description = "Operaciones de administración de cuentas y roles; requieren permisos de administrador")
 class UserRestController {
 
 	private final UserService userService;
@@ -54,6 +57,7 @@ class UserRestController {
 		this.authService = authService;
 	}
 
+	@Operation(summary = "Listar usuarios", description = "Lista las cuentas de usuario. El parámetro auth permite filtrar por autoridad/rol.")
 	@GetMapping
 	public ResponseEntity<List<User>> findAll(@RequestParam(required = false) String auth) {
 		List<User> res;
@@ -64,22 +68,26 @@ class UserRestController {
 		return new ResponseEntity<>(res, HttpStatus.OK);
 	}
 
+	@Operation(summary = "Listar roles disponibles", description = "Devuelve las autoridades configuradas en el sistema.")
 	@GetMapping("authorities")
 	public ResponseEntity<List<Authorities>> findAllAuths() {
 		List<Authorities> res = (List<Authorities>) authService.findAll();
 		return new ResponseEntity<>(res, HttpStatus.OK);
 	}
 
+	@Operation(summary = "Consultar usuario por ID", description = "Devuelve los datos de una cuenta. Requiere permisos de administrador.")
 	@GetMapping(value = "{id}")
 	public ResponseEntity<User> findById(@PathVariable("id") Integer id) {
 		return new ResponseEntity<>(userService.findUser(id), HttpStatus.OK);
 	}
 
+	@Operation(summary = "Consultar detalles administrativos", description = "Devuelve información ampliada de una cuenta para administración.")
 	@GetMapping(value = "{id}/details")
 	public ResponseEntity<AdminUserDetailResponse> findAdminDetails(@PathVariable("id") Integer id) {
 		return new ResponseEntity<>(userService.findAdminUserDetails(id), HttpStatus.OK);
 	}
 
+	@Operation(summary = "Crear usuario", description = "Crea una cuenta administrativa. La contraseña y el rol son obligatorios. Devuelve 201 al crearla.")
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public ResponseEntity<User> create(@RequestBody @Valid User user) {
@@ -94,6 +102,7 @@ class UserRestController {
 		return new ResponseEntity<>(savedUser, HttpStatus.CREATED);
 	}
 
+	@Operation(summary = "Actualizar usuario", description = "Actualiza una cuenta existente. Un administrador no puede degradar ni bloquear su propia cuenta.")
 	@PutMapping(value = "{userId}")
 	@ResponseStatus(HttpStatus.OK)
 	public ResponseEntity<User> update(@PathVariable("userId") Integer id, @RequestBody @Valid User user) {
@@ -120,6 +129,7 @@ class UserRestController {
 		return new ResponseEntity<>(this.userService.updateUser(user, id), HttpStatus.OK);
 	}
 
+	@Operation(summary = "Eliminar usuario", description = "Elimina una cuenta existente. No se permite que el administrador elimine su propia cuenta.")
 	@DeleteMapping(value = "{userId}")
 	@ResponseStatus(HttpStatus.OK)
 	public ResponseEntity<MessageResponse> delete(@PathVariable("userId") int id) {
