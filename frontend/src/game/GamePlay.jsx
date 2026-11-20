@@ -811,6 +811,12 @@ export default function GamePlay() {
                 refutedSuggestion={refutedModalSuggestion}
                 onOpenNotebook={() => setNotebookOpen(true)}
             />
+            <InvestigationNotebook
+                gameCode={gameCode}
+                myHand={myHand}
+                isOpen={notebookOpen}
+                onClose={() => setNotebookOpen(false)}
+            />
 
             <main className="gameplay-main">
                 <section className="gameplay-board-section" aria-label="Tablero de juego">
@@ -819,6 +825,7 @@ export default function GamePlay() {
                         boxes={gameState.board?.boxes || []}
                         players={gameState.players || []}
                         weapons={gameState.weaponTokens || []}
+                        characterTokens={gameState.characterTokens || []}
                         activeTurn={gameState.activeTurn}
                         cols={21}
                         rows={19}
@@ -847,13 +854,6 @@ export default function GamePlay() {
                         gameCode={gameCode}
                     />
                 </section>
-
-                <InvestigationNotebook
-                    gameCode={gameCode}
-                    myHand={myHand}
-                    isOpen={notebookOpen}
-                    onClose={() => setNotebookOpen(false)}
-                />
 
                 <TurnActions
                     isInitialRoll={isInitialRoll}
@@ -923,25 +923,25 @@ export default function GamePlay() {
                         <div className="gameplay-suggestion-summary gameplay-resolved-banner" role="status">
                             {lastResolvedSuggestion.status === 'REFUTED' ? (
                                 lastResolvedSuggestion.shownCard ? (
-                            <span>
-                                Tu hipótesis fue refutada por <strong>{lastResolvedSuggestion.refutedByPlayerName || 'un jugador'}</strong>.{' '}
-                                <button
-                                    type="button"
-                                    className="gameplay-refuted-reopen-btn"
-                                    onClick={() => setRefutedModalOpen(true)}
-                                >
-                                    👁️ Ver carta mostrada
-                                </button>
-                            </span>
+                                    <span>
+                                        Tu hipótesis fue refutada por <strong>{lastResolvedSuggestion.refutedByPlayerName || 'un jugador'}</strong>.{' '}
+                                        <button
+                                            type="button"
+                                            className="gameplay-refuted-reopen-btn"
+                                            onClick={() => setRefutedModalOpen(true)}
+                                        >
+                                            👁️ Ver carta mostrada
+                                        </button>
+                                    </span>
+                                ) : (
+                                    <span>
+                                        <strong>Tu hipótesis ha sido refutada.</strong>
+                                    </span>
+                                )
                             ) : (
-                            <span>
-                                <strong>Tu hipótesis ha sido refutada.</strong>
-                            </span>
-                            )
-                            ) : (
-                            <span>
-                                <strong>Nadie ha podido refutar tu hipótesis.</strong>
-                            </span>
+                                <span>
+                                    <strong>Nadie ha podido refutar tu hipótesis.</strong>
+                                </span>
                             )}
                             <button
                                 type="button"

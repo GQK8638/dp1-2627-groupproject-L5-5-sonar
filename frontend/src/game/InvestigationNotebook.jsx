@@ -144,21 +144,19 @@ export default function InvestigationNotebook({ gameCode, myHand = [], isOpen, o
         }
     };
 
+    if (!isOpen) return null;
+
     return (
         <>
-            {isOpen && (
-                <div
-                    className="notebook-backdrop"
-                    onClick={onClose}
-                    data-testid="notebook-backdrop"
-                    aria-hidden="true"
-                />
-            )}
+            <div
+                className="notebook-backdrop"
+                onClick={onClose}
+                data-testid="notebook-backdrop"
+                aria-hidden="true"
+            />
             <aside
-                className={`investigation-notebook ${isOpen ? 'is-open' : ''}`}
+                className="investigation-notebook is-open"
                 aria-label="Libreta de investigación"
-                aria-hidden={!isOpen}
-                inert={!isOpen ? '' : undefined}
             >
                 <header className="notebook-header">
                     <div>

@@ -7,6 +7,7 @@ import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardResponse;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRevealResponse;
+import es.us.dp1.L5_5_26_27.cluedo.character.CharacterToken;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 import es.us.dp1.L5_5_26_27.cluedo.suggestion.SuggestionResponse;
 import es.us.dp1.L5_5_26_27.cluedo.turn.Turn;
@@ -24,6 +25,7 @@ public record GameStateResponse(
 		Board board,
 		Turn activeTurn,
 		List<WeaponToken> weaponTokens,
+		List<CharacterToken> characterTokens,
 		List<GameCard> myHand,
 		List<BonusCardResponse> myBonusCards,
 		List<GameCard> faceUpCards,
@@ -41,7 +43,7 @@ public record GameStateResponse(
 			List<GameCard> myHand,
 			List<BonusCard> myBonusCards,
 			List<GameCard> faceUpCards) {
-		return from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards, null, List.of(), List.of());
+		return from(game, activeTurn, weaponTokens, game.getCharacterTokens(), myHand, myBonusCards, faceUpCards, null, List.of(), List.of());
 	}
 
 	public static GameStateResponse from(
@@ -52,7 +54,7 @@ public record GameStateResponse(
 			List<BonusCard> myBonusCards,
 			List<GameCard> faceUpCards,
 			SuggestionResponse activeSuggestion) {
-		return from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards,
+		return from(game, activeTurn, weaponTokens, game.getCharacterTokens(), myHand, myBonusCards, faceUpCards,
 				activeSuggestion, List.of(), List.of());
 	}
 
@@ -60,6 +62,21 @@ public record GameStateResponse(
 			Game game,
 			Turn activeTurn,
 			List<WeaponToken> weaponTokens,
+			List<GameCard> myHand,
+			List<BonusCard> myBonusCards,
+			List<GameCard> faceUpCards,
+			SuggestionResponse activeSuggestion,
+			List<BonusCardRevealResponse> pendingBonusReveals,
+			List<BonusCardRevealResponse> publicBonusReveals) {
+		return from(game, activeTurn, weaponTokens, game.getCharacterTokens(), myHand, myBonusCards, faceUpCards,
+				activeSuggestion, pendingBonusReveals, publicBonusReveals);
+	}
+
+	public static GameStateResponse from(
+			Game game,
+			Turn activeTurn,
+			List<WeaponToken> weaponTokens,
+			List<CharacterToken> characterTokens,
 			List<GameCard> myHand,
 			List<BonusCard> myBonusCards,
 			List<GameCard> faceUpCards,
@@ -77,6 +94,7 @@ public record GameStateResponse(
 				game.getBoard(),
 				activeTurn,
 				weaponTokens,
+				characterTokens != null ? characterTokens : List.of(),
 				myHand,
 				myBonusCards.stream().map(BonusCardResponse::from).toList(),
 				faceUpCards,

@@ -1321,6 +1321,7 @@
         font-size: 0.8rem;
     }
     .suggestion-choices-grid {
+        grid-template-columns: repeat(3, 1fr);
         gap: 0.35rem;
     }
     .suggestion-choice-card {

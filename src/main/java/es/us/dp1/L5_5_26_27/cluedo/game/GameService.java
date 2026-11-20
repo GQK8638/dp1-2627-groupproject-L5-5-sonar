@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Random;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -28,6 +27,8 @@ import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidGameNameE
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.InvalidPlayerCountException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.PlayerAlreadyInGameException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
+import es.us.dp1.L5_5_26_27.cluedo.character.CharacterToken;
+import es.us.dp1.L5_5_26_27.cluedo.character.CharacterTokenService;
 import es.us.dp1.L5_5_26_27.cluedo.notebook.NotebookService;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
@@ -48,7 +49,6 @@ public class GameService {
 
 	private static final String CODE_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 	private static final int CODE_LENGTH = 6;
-	private static final Set<Integer> ALLOWED_TURN_DURATIONS = Set.of(30, 60, 90, 120, 150);
 
 	private final GameRepository gameRepository;
 	private final PlayerRepository playerRepository;
@@ -59,6 +59,7 @@ public class GameService {
 	private final WeaponTokenRepository weaponTokenRepository;
 	private final BoardService boardService;
 	private final TurnRepository turnRepository;
+	private final CharacterTokenService characterTokenService;
 	private final Random random = new Random();
 
 	@Autowired
@@ -71,7 +72,8 @@ public class GameService {
 			WeaponTokenService weaponTokenService,
 			WeaponTokenRepository weaponTokenRepository,
 			BoardService boardService,
-			TurnRepository turnRepository) {
+			TurnRepository turnRepository,
+			CharacterTokenService characterTokenService) {
 		this.gameRepository = gameRepository;
 		this.playerRepository = playerRepository;
 		this.userService = userService;
@@ -81,15 +83,11 @@ public class GameService {
 		this.weaponTokenRepository = weaponTokenRepository;
 		this.boardService = boardService;
 		this.turnRepository = turnRepository;
+		this.characterTokenService = characterTokenService;
 	}
 
 	@Transactional
 	public Game createGame(String name, Integer maxPlayers, CharacterType character) {
-		return createGame(name, maxPlayers, character, 60);
-	}
-
-	@Transactional
-	public Game createGame(String name, Integer maxPlayers, CharacterType character, Integer turnDurationSeconds) {
 		String roomName = name == null ? "" : name.trim();
 		if (roomName.length() < 3 || roomName.length() > 40) {
 			throw new InvalidGameNameException();
@@ -100,9 +98,6 @@ public class GameService {
 		if (character == null) {
 			throw new CharacterSelectionRequiredException();
 		}
-		if (turnDurationSeconds == null || !ALLOWED_TURN_DURATIONS.contains(turnDurationSeconds)) {
-			throw new IllegalArgumentException("El tiempo por turno debe ser 30, 60, 90, 120 o 150 segundos");
-		}
 		if (gameRepository.existsByNameIgnoreCaseAndStatus(roomName, GameStatus.WAITING)) {
 			throw new DuplicateGameNameException();
 		}
@@ -112,7 +107,6 @@ public class GameService {
 		Game game = new Game();
 		game.setName(roomName);
 		game.setMaxPlayers(maxPlayers);
-		game.setTurnDurationSeconds(turnDurationSeconds);
 		game.setStatus(GameStatus.WAITING);
 		game.setCode(generateCode());
 		game.setHost(host);
@@ -243,7 +237,14 @@ public class GameService {
 				? cardService.getPublicReveals(game)
 				: List.of();
 
-		return GameStateResponse.from(game, activeTurn, weaponTokens, myHand, myBonusCards, faceUpCards,
+		List<CharacterToken> characterTokens = game.getStatus() == GameStatus.STARTED || game.getStatus() == GameStatus.ENDED
+				? characterTokenService.findByGame(game)
+				: List.of();
+		if (game.getStatus() == GameStatus.STARTED && characterTokens.isEmpty() && game.getBoard() != null) {
+			characterTokens = characterTokenService.createForGame(game);
+		}
+
+		return GameStateResponse.from(game, activeTurn, weaponTokens, characterTokens, myHand, myBonusCards, faceUpCards,
 				activeSuggestionResponse, pendingBonusReveals, publicBonusReveals);
 
 	}
@@ -299,6 +300,7 @@ public class GameService {
 		cardService.createBonusDeck(game);
 		notebookService.initializeForGame(game);
 		weaponTokenService.createForGame(game);
+		characterTokenService.createForGame(game);
 
 		return gameRepository.save(game);
 	}

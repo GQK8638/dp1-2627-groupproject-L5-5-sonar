@@ -11,6 +11,7 @@ import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout.Coord;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout.SecretPassage;
 import es.us.dp1.L5_5_26_27.cluedo.boxMovement.Box;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
+import es.us.dp1.L5_5_26_27.cluedo.character.CharacterTokenRepository;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.BoardNotInitializedException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.DiceNotRolledException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
@@ -40,6 +41,9 @@ public class BoardService {
 	private final TurnRepository turnRepository;
 	private final BoardMovementCalculator movementCalculator;
 	private final BoardInitializer boardInitializer;
+
+	@Autowired(required = false)
+	private CharacterTokenRepository characterTokenRepository;
 
 	@Autowired
 	public BoardService(BoardRepository boardRepository, PlayerRepository playerRepository,
@@ -145,12 +149,14 @@ public class BoardService {
 				player.setLastSuggestionRoom(null);
 			}
 			playerRepository.save(player);
+			syncCharacterToken(player, centerBox);
 			return centerBox;
 		}
 
 		player.setCurrentBox(target);
 		player.setLastSuggestionRoom(null);
 		playerRepository.save(player);
+		syncCharacterToken(player, target);
 		return target;
 	}
 
@@ -179,6 +185,7 @@ public class BoardService {
 		player.setCurrentBox(destBox);
 		player.setLastSuggestionRoom(destBox.getRoom());
 		playerRepository.save(player);
+		syncCharacterToken(player, destBox);
 		return destBox;
 	}
 
@@ -197,7 +204,17 @@ public class BoardService {
 		player.setCurrentBox(destination);
 		player.setLastSuggestionRoom(room);
 		playerRepository.save(player);
+		syncCharacterToken(player, destination);
 		return destination;
+	}
+
+	private void syncCharacterToken(Player player, Box box) {
+		if (characterTokenRepository != null && player != null && player.getGame() != null && player.getCharacter() != null) {
+			characterTokenRepository.findByGameAndCharacter(player.getGame(), player.getCharacter()).ifPresent(token -> {
+				token.setCurrentBox(box);
+				characterTokenRepository.save(token);
+			});
+		}
 	}
 
 	private Game findGameByIdOrCode(String gameId) {
