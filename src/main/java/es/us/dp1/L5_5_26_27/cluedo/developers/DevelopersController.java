@@ -10,12 +10,16 @@ import org.apache.maven.model.io.xpp3.MavenXpp3Reader;
 import org.codehaus.plexus.util.xml.pull.XmlPullParserException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 @RestController
+@Tag(name = "Información del proyecto", description = "Información pública sobre el equipo de desarrollo")
 public class DevelopersController {
 
     List<Developer> developers;
 
+    @Operation(summary = "Consultar equipo de desarrollo")
     @GetMapping("/api/v1/developers")
     public List<Developer> getDevelopers() {
         if (developers == null)
