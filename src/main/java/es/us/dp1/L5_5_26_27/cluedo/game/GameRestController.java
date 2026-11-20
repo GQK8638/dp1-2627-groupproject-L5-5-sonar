@@ -31,7 +31,8 @@ class GameRestController {
 
 	@PostMapping
 	public ResponseEntity<Game> create(@RequestBody @Valid Game game, @RequestParam CharacterType character) {
-		Game created = gameService.createGame(game.getName(), game.getMaxPlayers(), character);
+		Game created = gameService.createGame(game.getName(), game.getMaxPlayers(), character,
+				game.getTurnDurationSeconds());
 		return new ResponseEntity<>(created, HttpStatus.CREATED);
 	}
 
