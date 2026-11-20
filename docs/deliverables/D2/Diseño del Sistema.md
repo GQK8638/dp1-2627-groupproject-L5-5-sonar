@@ -801,6 +801,37 @@ Cada jugador necesita conservar sus deducciones al cerrar y volver a abrir la pa
 
 Se adopta la segunda alternativa. Al iniciar la partida, `NotebookService.initializeForGame` crea una `NotebookMark` en blanco por jugador y por sospechoso, arma y habitación de carta. `InvestigationNotebook` pide las marcas del jugador autenticado con `GET /games/{code}/notebook/marks` y guarda cada cambio con `PUT /games/{code}/notebook/marks/{id}`. El servicio resuelve la partida y el jugador a partir del usuario autenticado, y solo actualiza una marca si pertenece a ese jugador. Las marcas quedan fuera del estado común de la partida. Las cartas que el jugador tiene en la mano se muestran tachadas en la libreta y no se pueden cambiar desde ella.
 
+### Decisión 10: Compartir identidad persistente mediante superclases JPA
+#### Descripción del problema:
+
+Las entidades del juego requieren identificadores persistentes comunes, y algunos modelos también comparten atributos de nombre o datos de persona. Repetir esas propiedades en cada entidad aumenta duplicación y puede producir mapeos inconsistentes.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 10.a*: Declarar y mapear identificadores y atributos comunes de forma independiente en cada entidad.
+
+*Alternativa 10.b*: Extraer los campos comunes a superclases mapeadas por JPA para que las entidades los hereden sin crear tablas propias para esas clases base.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa mediante `BaseEntity`, anotada con `@MappedSuperclass`, que define el identificador `id` con una secuencia y el método `isNew`. `NamedEntity` hereda de `BaseEntity` y añade el campo `name`; `Person`, también anotada con `@MappedSuperclass`, reúne `firstName` y `lastName`. Las entidades como `Game`, `Player`, `Turn` y `Box` extienden `BaseEntity`, reutilizando el mapeo de identidad. La decisión aplica reutilización y alta cohesión a los datos comunes sin convertir las clases base en entidades persistentes independientes.
+
+### Decisión 11: Separar validación de entrada de reglas semánticas del juego
+#### Descripción del problema:
+
+Las peticiones de acciones de Cluedo pueden estar mal formadas, por ejemplo sin arma o habitación, o ser estructuralmente válidas pero incompatibles con el turno y las reglas de la partida. Ambas clases de error necesitan detectarse en límites distintos.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 11.a*: Concentrar toda la validación en los controladores o en la interfaz, mezclando formato de datos con reglas de negocio y dejando reglas expuestas a peticiones directas.
+
+*Alternativa 11.b*: Validar la forma de las peticiones con Bean Validation y comprobar las precondiciones del juego en los servicios mediante excepciones de dominio.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. Objetos de entrada como `AccusationRequest`, `SuggestionRequest` y `MoveRequest` declaran restricciones como `@NotNull`, y los controladores correspondientes reciben esas peticiones con `@Valid`; `ExceptionHandlerController` transforma `MethodArgumentNotValidException` en una respuesta HTTP 400. Las condiciones que dependen del estado se comprueban en los servicios: por ejemplo, `TurnService.validateAction` verifica que el turno esté activo, corresponda al usuario autenticado y no haya expirado, y lanza excepciones específicas. Así, las restricciones del formato quedan cerca del contrato HTTP y las reglas semánticas junto a la lógica de aplicación, donde también protegen las operaciones fuera de React.
+
+
 ## Refactorizaciones aplicadas
 
 ### Refactorización 1: Agrupar las salas del tablero en un módulo propio
@@ -956,3 +987,24 @@ La capa de presentación dependía directamente de la de persistencia y se salta
 
 #### Ventajas que presenta la nueva versión del código respecto de la versión original
 `BoardController` queda limitado a la petición y a la respuesta. La regla de quién puede moverse está junto al resto de reglas del tablero, así que se puede probar sin levantar la capa HTTP. Los endpoints, los códigos de estado y los datos devueltos se mantienen. `BoardControllerTests` sigue comprobando el 200 y el 400, y `BoardServiceTests` comprueba la resolución por id o por código, la partida inexistente y el usuario que no participa.
+
+### Refactorización 6: Evitar el desplazamiento de la cola en el recorrido BFS
+#### Estado inicial del código
+`findPath.js` usa una búsqueda en anchura (BFS) para calcular el recorrido de animación. En cada iteración extraía el primer elemento con `queue.shift()`. En JavaScript, esa operación desplaza los elementos restantes del array, por lo que el coste de procesar la cola crece con cada extracción.
+
+#### Estado del código refactorizado
+La cola conserva el array y el orden FIFO, pero se lee con un índice creciente. Los elementos ya procesados quedan antes de `queueIndex` y no se vuelven a desplazar:
+```javascript
+let queueIndex = 0;
+while (queueIndex < queue.length) {
+    const { box: current, hasLeftStartingRoom } = queue[queueIndex];
+    queueIndex += 1;
+    // El resto del procesamiento BFS permanece igual.
+}
+```
+
+#### Problema que nos hizo realizar la refactorización
+`Array.shift()` obliga a reorganizar las posiciones del array al retirar el primer elemento. En un recorrido BFS que puede visitar muchas casillas, ese trabajo adicional no aporta nada al algoritmo.
+
+#### Ventajas que presenta la nueva versión del código respecto de la versión original
+Cada casilla sigue procesándose en el mismo orden y con las mismas reglas de recorrido, pero extraer un elemento ya no requiere desplazar el resto de la cola. La búsqueda pasa a recorrer la cola con coste lineal respecto al número de elementos encolados, en vez del coste acumulado de los desplazamientos.
