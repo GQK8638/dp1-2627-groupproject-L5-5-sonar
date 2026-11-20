@@ -364,6 +364,9 @@ classDiagram
     Suggestion "0..*" -- "0..1" Player : responde
     Suggestion "0..*" -- "0..1" Player : consulta
     Suggestion "0..*" -- "0..1" GameCard : muestra
+    Turn "1" -- "0..1" NeutralCardConsultation : permite
+    Player "1" -- "0..*" NeutralCardConsultation : consultaNeutral
+    NeutralCardConsultation "0..*" -- "1" GameCard : examina
 
     Game "1" -- "0..1" GameDeck : reparte
     GameDeck "1" *-- "0..18" GameCard : agrupa
@@ -387,6 +390,9 @@ classDiagram
     class User {
         username
         password
+        email
+        avatar
+        accountStatus
         authority
     }
 
@@ -404,7 +410,9 @@ classDiagram
         name
         code
         maxPlayers
+        turnDurationSeconds
         status
+        endedAt
     }
 
     class Board {
@@ -487,6 +495,8 @@ classDiagram
     }
 
     class BonusCardReveal
+
+    class NeutralCardConsultation
 
     class CharacterType {
         <<enumeration>>
@@ -522,8 +532,8 @@ classDiagram
         CENTER
     }
 
-    note for User "username obligatorio y unico. password obligatoria. authority obligatorio: PLAYER o ADMIN"
-    note for Game "name obligatorio, longitud 3 a 40, no repetido entre partidas en espera. code obligatorio, unico, 6 caracteres A-Z o 0-9. maxPlayers obligatorio, minimo 2 y maximo 6. status obligatorio: WAITING, STARTED o ENDED. Para iniciar: lo pide el anfitrion; minimo 2 jugadores en modo de dos y minimo 3 en modo clasico"
+    note for User "username obligatorio y unico. password obligatoria. email obligatorio, unico, con formato de correo, maximo 100 caracteres. avatar opcional. accountStatus obligatorio: ACTIVE, SUSPENDED o BLOCKED; al crear la cuenta es ACTIVE. authority obligatorio: PLAYER o ADMIN"
+    note for Game "name obligatorio, longitud 3 a 40, no repetido entre partidas en espera. code obligatorio, unico, 6 caracteres A-Z o 0-9. maxPlayers obligatorio, minimo 2 y maximo 6. turnDurationSeconds obligatorio: 30, 60, 90, 120 o 150; por defecto 60. status obligatorio: WAITING, STARTED o ENDED. endedAt solo cuando status es ENDED. Para iniciar: lo pide el anfitrion; minimo 2 jugadores en modo de dos y minimo 3 en modo clasico"
     note for Player "character obligatorio y unico dentro de la partida. Un mismo usuario no se repite en la misma partida. eliminated obligatorio. turnOrder, si existe, minimo 1"
     note for Board "width y height obligatorios, minimo 1. El tablero de la mansion es 21 por 19. Se crea al iniciar la partida"
     note for Box "x e y obligatorias, minimo 0, unicas en el tablero. type obligatorio: PATH, DOOR, ROOM, BONUS o SECRET_PASSAGE. room solo si la casilla pertenece a una habitacion. En pasillo o puerta solo cabe una ficha; en habitacion caben varias"
@@ -537,13 +547,16 @@ classDiagram
     note for BonusDeck "Solo existe si la partida tiene mas de 2 jugadores. No se usa en el modo de dos"
     note for BonusCard "effect, immediate y used obligatorios. effect: EXTRA_DICE_6, EXTRA_TURN, TELEPORT_ANY_ROOM, PEEK_CARD, EXTRA_QUESTION, REVEAL_CARD o SKIP_REFUTATION. Sin jugador si sigue en el mazo o esta descartada"
     note for Solution "characterSolution, weaponSolution y roomSolution obligatorios. Una sola solucion por partida, creada al iniciar y oculta hasta la acusacion"
-    note for NotebookMark "category y value obligatorios. category: SUSPECT, WEAPON o ROOM. value: BLANK, X o QUESTION. Exactamente uno de character, weapon o room, segun category. Una sola marca por jugador y elemento"
+    note for NotebookMark "category y value obligatorios. category: SUSPECT, WEAPON o ROOM. value: BLANK, X, QUESTION o CONFIRMED. Exactamente uno de character, weapon o room, segun category. Una sola marca por jugador y elemento"
     note for BonusCardReveal "Cada revelacion tiene un jugador que solicita y otro distinto que es consultado. La carta revelada es opcional hasta que se resuelve"
+    note for NeutralCardConsultation "Solo en partidas de 2 jugadores. La hace el jugador del turno cuando su sugerencia no ha sido refutada. La carta consultada es neutral: oculta y sin propietario. Como mucho una consulta por jugador y turno, y un jugador no consulta dos veces la misma carta"
 ```
 
 Un usuario de la plataforma no es, por sí mismo, un jugador de una partida. La participación se modela con `Player`: cada participación pertenece a un usuario y a una partida, y lleva el personaje elegido en esa partida. El mismo usuario puede participar en varias partidas con personajes distintos. Por eso no hace falta una clase intermedia aparte, ni una herencia entre usuario y jugador.
 
 El anfitrión es el usuario que crea la sala. El ganador, si la partida ya ha terminado, es uno de sus jugadores. El tablero, el mazo, el sobre, las fichas de arma y la libreta aparecen al iniciar la partida; durante la espera la sala solo tiene jugadores. Las fichas de personaje son los propios jugadores colocados en una casilla. Las fichas de arma son `WeaponToken`.
+
+En las partidas de dos jugadores, cuando nadie puede refutar una sugerencia, el jugador del turno puede mirar una de las cartas neutrales apartadas. Cada una de esas consultas queda registrada como `NeutralCardConsultation`, que recuerda quién miró qué carta y en qué turno, para impedir que se repita.
 
 El mismo diagrama, sin las notas de restricciones:
 
@@ -568,6 +581,9 @@ classDiagram
     Suggestion "0..*" -- "0..1" Player : responde
     Suggestion "0..*" -- "0..1" Player : consulta
     Suggestion "0..*" -- "0..1" GameCard : muestra
+    Turn "1" -- "0..1" NeutralCardConsultation : permite
+    Player "1" -- "0..*" NeutralCardConsultation : consultaNeutral
+    NeutralCardConsultation "0..*" -- "1" GameCard : examina
 
     Game "1" -- "0..1" GameDeck : reparte
     GameDeck "1" *-- "0..18" GameCard : agrupa
@@ -591,6 +607,9 @@ classDiagram
     class User {
         username
         password
+        email
+        avatar
+        accountStatus
         authority
     }
 
@@ -608,7 +627,9 @@ classDiagram
         name
         code
         maxPlayers
+        turnDurationSeconds
         status
+        endedAt
     }
 
     class Board {
@@ -691,6 +712,248 @@ classDiagram
     }
 
     class BonusCardReveal
+
+    class NeutralCardConsultation
+
+    class CharacterType {
+        <<enumeration>>
+        AMAPOLA
+        RUBIO
+        BLANCO
+        PRADO
+        CELESTE
+        MORA
+    }
+
+    class WeaponType {
+        <<enumeration>>
+        CANDELABRO
+        CUCHILLO
+        TUBERIA_PLOMO
+        PISTOLA
+        CUERDA
+        LLAVE_INGLESA
+    }
+
+    class RoomType {
+        <<enumeration>>
+        KITCHEN
+        DINING_ROOM
+        LOUNGE
+        PATIO
+        GAME_ROOM
+        STUDY
+        BEDROOM
+        BATHROOM
+        GARAGE
+        CENTER
+    }
+```
+
+### Vistas parciales del diagrama conceptual
+
+El diagrama completo es demasiado grande para leerlo de un vistazo, así que a continuación se descompone en seis vistas, una por área del juego. Cada vista muestra con sus atributos las clases que le son propias. Las clases de otras áreas que aparecen sin atributos solo están para situar las asociaciones; su detalle está en su propia vista. Para que se lean mejor, las vistas no llevan notas: las restricciones de cada clase están en el diagrama completo. Las vistas no añaden nada nuevo: todas las clases y asociaciones salen del diagrama completo.
+
+| Vista | Clases propias | Clases de contexto |
+|---|---|---|
+| 1. Usuarios, partidas y participación | User, Game, Player | — |
+| 2. Tablero y fichas | Board, Box, WeaponToken | Game, Player |
+| 3. Turnos, sugerencias y consulta neutral | Turn, Suggestion, NeutralCardConsultation | Game, Player, GameCard |
+| 4. Cartas de juego y solución | GameDeck, GameCard, RoomCard, WeaponCard, CharacterCard, Solution | Game, Player |
+| 5. Cartas bonus | BonusDeck, BonusCard, BonusCardReveal | Game, Player, GameCard |
+| 6. Libreta de investigación y tipos del juego | NotebookMark, CharacterType, WeaponType, RoomType | Player |
+
+#### Vista 1: Usuarios, partidas y participación
+
+Quién juega y en qué partida. Un usuario crea salas como anfitrión y participa en partidas a través de `Player`, que lleva el personaje elegido y el orden de turno. Al terminar, uno de los jugadores queda como ganador.
+
+```mermaid
+classDiagram
+    User "1" -- "0..*" Player : participa
+    User "1" -- "0..*" Game : anfitrion
+    Game "1" -- "1..6" Player : reune
+    Game "0..1" -- "0..1" Player : ganador
+
+    class User {
+        username
+        password
+        email
+        avatar
+        accountStatus
+        authority
+    }
+
+    class Game {
+        name
+        code
+        maxPlayers
+        turnDurationSeconds
+        status
+        endedAt
+    }
+
+    class Player {
+        character
+        turnOrder
+        initialDiceResult
+        initialDiceOne
+        initialDiceTwo
+        eliminated
+        lastSuggestionRoom
+    }
+```
+
+#### Vista 2: Tablero y fichas
+
+El espacio físico de la partida. El tablero se compone de casillas, algunas unidas por pasadizos secretos. Sobre las casillas se colocan las fichas de personaje (los propios jugadores) y las fichas de arma.
+
+```mermaid
+classDiagram
+    Game "1" -- "0..1" Board : seJuegaEn
+    Board "1" *-- "1..*" Box : contiene
+    Box "0..1" -- "0..1" Box : pasadizo
+    Player "0..*" -- "0..1" Box : ocupa
+    Game "1" -- "0..6" WeaponToken : coloca
+    WeaponToken "0..*" -- "0..1" Box : reposa
+
+    class Board {
+        width
+        height
+    }
+
+    class Box {
+        x
+        y
+        type
+        room
+    }
+
+    class WeaponToken {
+        weapon
+    }
+```
+
+#### Vista 3: Turnos, sugerencias y consulta neutral
+
+El desarrollo de la partida. La partida avanza en turnos; en cada turno el jugador puede formular una sugerencia (o la acusación final), que otro jugador refuta enseñando una carta. En partidas de dos, si nadie refuta, el jugador del turno puede consultar una carta neutral.
+
+```mermaid
+classDiagram
+    Game "1" -- "0..*" Turn : seDivideEn
+    Turn "0..*" -- "1" Player : corresponde
+    Turn "1" -- "0..1" Suggestion : formula
+    Suggestion "0..*" -- "0..1" Player : responde
+    Suggestion "0..*" -- "0..1" Player : consulta
+    Suggestion "0..*" -- "0..1" GameCard : muestra
+    Turn "1" -- "0..1" NeutralCardConsultation : permite
+    Player "1" -- "0..*" NeutralCardConsultation : consultaNeutral
+    NeutralCardConsultation "0..*" -- "1" GameCard : examina
+
+    class Turn {
+        turnNumber
+        status
+        diceResult
+        diceOne
+        diceTwo
+        hasMoved
+        movementBonus
+        extraTurn
+        startedAt
+        expiresAt
+    }
+
+    class Suggestion {
+        room
+        character
+        weapon
+        status
+        finalAccusation
+    }
+
+    class NeutralCardConsultation
+```
+
+#### Vista 4: Cartas de juego y solución
+
+Las cartas del misterio. Al iniciar la partida se forma el mazo con las cartas de habitación, arma y personaje; tres de ellas forman la solución oculta en el sobre y el resto se reparte entre los jugadores (o queda apartado como carta neutral).
+
+```mermaid
+classDiagram
+    Game "1" -- "0..1" GameDeck : reparte
+    GameDeck "1" *-- "0..18" GameCard : agrupa
+    GameCard "0..*" -- "0..1" Player : pertenece
+    GameCard <|-- RoomCard
+    GameCard <|-- WeaponCard
+    GameCard <|-- CharacterCard
+    Game "1" -- "0..1" Solution : oculta
+
+    class GameDeck
+
+    class GameCard {
+        <<abstract>>
+        hidden
+    }
+
+    class RoomCard {
+        room
+    }
+
+    class WeaponCard {
+        weapon
+    }
+
+    class CharacterCard {
+        character
+    }
+
+    class Solution {
+        characterSolution
+        weaponSolution
+        roomSolution
+    }
+```
+
+#### Vista 5: Cartas bonus
+
+Las cartas especiales que se roban en las casillas bonus. Solo existen en partidas de más de dos jugadores. Algunas permiten pedir a otro jugador que revele una carta, y cada petición queda registrada.
+
+```mermaid
+classDiagram
+    Game "1" -- "0..1" BonusDeck : incluye
+    BonusDeck "1" *-- "0..*" BonusCard : agrupa
+    BonusCard "0..*" -- "0..1" Player : guarda
+    Game "1" -- "0..*" BonusCardReveal : registra
+    Player "1" -- "0..*" BonusCardReveal : solicita
+    Player "1" -- "0..*" BonusCardReveal : esConsultado
+    BonusCardReveal "0..*" -- "0..1" GameCard : revela
+
+    class BonusDeck
+
+    class BonusCard {
+        effect
+        immediate
+        used
+        deckOrder
+    }
+
+    class BonusCardReveal
+```
+
+#### Vista 6: Libreta de investigación y tipos del juego
+
+La libreta de cada jugador y los catálogos fijos del juego. Cada marca de la libreta se refiere a un sospechoso, un arma o una habitación, tomados de las tres enumeraciones, que también usan las cartas, las fichas, las sugerencias y la solución.
+
+```mermaid
+classDiagram
+    Player "1" -- "0..*" NotebookMark : anota
+
+    class NotebookMark {
+        category
+        value
+        character
+        weapon
+        room
+    }
 
     class CharacterType {
         <<enumeration>>
