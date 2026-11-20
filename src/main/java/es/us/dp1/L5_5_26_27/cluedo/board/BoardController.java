@@ -18,6 +18,8 @@ import es.us.dp1.L5_5_26_27.cluedo.boxMovement.ReachableBoxDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 
 @RestController
@@ -34,6 +36,12 @@ public class BoardController {
 
 	@GetMapping("/reachable")
 	@Operation(summary = "Obtener casillas alcanzables según la tirada de dados para el jugador autenticado")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Lista de casillas alcanzables"),
+		@ApiResponse(responseCode = "400", description = "Resultado de dados inválido"),
+		@ApiResponse(responseCode = "403", description = "El usuario no participa en la partida"),
+		@ApiResponse(responseCode = "404", description = "Partida inexistente")
+	})
 	public ResponseEntity<List<ReachableBoxDto>> getReachable(
 			@PathVariable String gameId,
 			@RequestParam int diceRoll) {
@@ -47,6 +55,12 @@ public class BoardController {
 
 	@PostMapping("/move")
 	@Operation(summary = "Realizar movimiento a una casilla objetivo")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Movimiento realizado; devuelve los datos de la casilla destino"),
+		@ApiResponse(responseCode = "400", description = "Petición inválida o movimiento no permitido"),
+		@ApiResponse(responseCode = "403", description = "El usuario no participa en la partida"),
+		@ApiResponse(responseCode = "404", description = "Partida o casilla inexistente")
+	})
 	public ResponseEntity<MoveResponse> move(
 			@PathVariable String gameId,
 			@RequestBody @Valid MoveRequest request) {

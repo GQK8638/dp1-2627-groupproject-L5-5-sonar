@@ -28,13 +28,19 @@ import es.us.dp1.L5_5_26_27.cluedo.auth.payload.request.LoginRequest;
 import es.us.dp1.L5_5_26_27.cluedo.auth.payload.request.SignupRequest;
 import es.us.dp1.L5_5_26_27.cluedo.auth.payload.response.MessageResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.Parameter;
 
 import org.springframework.security.authentication.BadCredentialsException;
 
 
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Authentication", description = "The Authentication API based on JWT")
+@Tag(name = "Autenticación", description = "Registro, inicio y cierre de sesión mediante JWT")
 public class AuthController {
 
 	private final AuthenticationManager authenticationManager;
@@ -51,6 +57,11 @@ public class AuthController {
 		this.authService = authService;
 	}
 
+	@Operation(summary = "Iniciar sesión", description = "Autentica con usuario y contraseña. Devuelve un JWT que debe enviarse como Bearer token en las operaciones protegidas.")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Credenciales válidas; devuelve el JWT, el usuario y sus roles", content = @Content(schema = @Schema(implementation = JwtResponse.class))),
+		@ApiResponse(responseCode = "400", description = "Credenciales incorrectas o campos obligatorios ausentes")
+	})
 	@PostMapping("/signin")
 	public ResponseEntity authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
 		try{
@@ -70,12 +81,16 @@ public class AuthController {
 		}
 	}
 
+	@Operation(summary = "Validar token JWT", description = "Indica si el token proporcionado sigue siendo válido. El token se envía como parámetro de consulta.")
+	@ApiResponse(responseCode = "200", description = "Devuelve true si el token es válido; false en caso contrario")
 	@GetMapping("/validate")
-	public ResponseEntity<Boolean> validateToken(@RequestParam String token) {
+	public ResponseEntity<Boolean> validateToken(@Parameter(description = "JWT que se desea validar", example = "eyJhbGciOiJIUzI1NiJ9...") @RequestParam String token) {
 		Boolean isValid = jwtUtils.validateJwtToken(token);
 		return ResponseEntity.ok(isValid);
 	}
 
+	@Operation(summary = "Cerrar sesión", description = "Limpia el contexto de autenticación de esta petición. El cliente debe descartar el token JWT.")
+	@ApiResponse(responseCode = "200", description = "Sesión cerrada para la petición actual")
 	@PostMapping("/signout")
 	public ResponseEntity<MessageResponse> logoutUser() {
 		SecurityContextHolder.clearContext();
@@ -83,6 +98,11 @@ public class AuthController {
 	}
 
 	
+	@Operation(summary = "Registrar usuario", description = "Crea una cuenta. El nombre de usuario y el correo deben ser únicos.")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Cuenta creada correctamente", content = @Content(schema = @Schema(implementation = MessageResponse.class))),
+		@ApiResponse(responseCode = "400", description = "Datos inválidos o nombre/correo ya registrados")
+	})
 	@PostMapping("/signup")	
 	public ResponseEntity<MessageResponse> registerUser(@Valid @RequestBody SignupRequest signUpRequest) {
 		if (userService.existsUser(signUpRequest.getUsername()).equals(true)) {
