@@ -640,22 +640,165 @@ Por ejemplo, para la pantalla de visualización de métricas del usuario en un h
     - $\color{red}{\textsf{FrequentCoPlayersTable – Muestra los jugadores  con los que más se  ha jugado (de M en M donde M es un parámetro definido por la configuración del componente). Concretamente, se mostrarán la el nombre, la fecha de la última partida, la localización del jugador el porcentaje de partidas jugadas por ambos en las que el usuario ha ganado y si el jugador es amigo o no del usuario.}}$
 
 ## Patrones de diseño y arquitectónicos aplicados
-En esta sección de especificar el conjunto de patrones de diseño y arquitectónicos aplicados durante el proyecto. Para especificar la aplicación de cada patrón puede usar la siguiente plantilla:
 
-### Patrón: < Nombre del patrón >
-*Tipo*: Arquitectónico | de Diseño
+### Patrón: Arquitectura en 3 Capas 
+*Tipo*: Arquitectónico
 
 *Contexto de Aplicación*
 
-Describir las partes de la aplicación donde se ha aplicado el patrón. Si se considera oportuno especificar el paquete donde se han incluido los elementos asociados a la aplicación del patrón.
+El backend separa la exposición HTTP, la lógica de aplicación y el acceso a datos. Los controladores REST de paquetes como `game`, `turn`, `board`, `suggestion` y `accusation` reciben peticiones; servicios como `GameService`, `TurnService` y `BoardService` aplican las reglas del juego; y repositorios JPA como `GameRepository`, `TurnRepository` y `BoardRepository` consultan y persisten entidades. React constituye la capa de presentación del cliente y accede al backend mediante sus módulos de servicios HTTP.
 
 *Clases o paquetes creados*
 
-Indicar las clases o paquetes creados como resultado de la aplicación del patrón.
+- `es.us.dp1.L5_5_26_27.cluedo.game`: `GameRestController`, `GameService`, `GameRepository`.
+- `es.us.dp1.L5_5_26_27.cluedo.turn`: `TurnRestController`, `TurnService`, `TurnRepository`.
+- `es.us.dp1.L5_5_26_27.cluedo.board`: `BoardController`, `BoardService`, `BoardRepository`.
+- Paquetes de dominio como `suggestion`, `accusation`, `card`, `player`, `character`, `weapon` y `notebook`, con controladores, servicios y repositorios propios donde corresponde.
+- Frontend: `frontend/src/App.jsx`, `frontend/src/services/api.js` y módulos como `frontend/src/services/games.js`.
 
 *Ventajas alcanzadas al aplicar el patrón*
 
-Describir porqué era interesante aplicar el patrón.
+La separación asigna responsabilidades concretas a cada capa: los controladores gestionan el protocolo HTTP, los servicios concentran reglas y transacciones, y los repositorios encapsulan la persistencia. Esto reduce el acoplamiento entre reglas de Cluedo, base de datos e interfaz, mejora la cohesión y permite evolucionar o verificar cada parte con menor impacto en las demás.
+
+### Patrón: API REST y Single Page Application (SPA)
+*Tipo*: Arquitectónico
+
+*Contexto de Aplicación*
+
+La aplicación presenta una interfaz React de una sola página que consume endpoints HTTP del backend Spring. Los controladores bajo `cluedo` exponen recursos de autenticación, partidas, turnos, tablero, perfil y libreta; en el cliente, `services/api.js` centraliza el acceso y `services/games.js`, `services/auth.js` y otros módulos implementan llamadas por funcionalidad. La interfaz actualiza vistas y estado sin requerir una navegación tradicional entre páginas.
+
+*Clases o paquetes creados*
+
+- Backend: `GameRestController`, `TurnRestController`, `BoardController`, `SuggestionRestController`, `AccusationRestController`, `NotebookRestController`, `AuthController`, `ProfileRestController`.
+- Frontend: `frontend/src/App.jsx`, `frontend/src/index.jsx`, `frontend/src/services/api.js`, `frontend/src/services/games.js`, `frontend/src/services/auth.js`, `frontend/src/game/GamePlay.jsx`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+La API proporciona un contrato HTTP independiente de la presentación, mientras que la SPA compone pantallas y conserva el estado de interacción en el navegador. Esta separación permite desarrollar y mantener cliente y servidor por separado, reutilizar endpoints desde distintas vistas y centralizar en el backend la validación de las operaciones y permisos.
+
+### Patrón: Capa de Servicio y Modelo de Dominio (Service Layer + Domain Model)
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+Los servicios coordinan casos de uso y reglas del juego utilizando un modelo persistente que representa conceptos del dominio. Por ejemplo, `TurnService` controla el ciclo de vida de turnos y `SuggestionService` gestiona sugerencias y refutaciones; `Game`, `Turn`, `Player`, `Board`, `Box`, `Suggestion` y las entidades de cartas representan el estado y las relaciones de la partida mediante JPA. Las entidades no sustituyen a los servicios como punto de coordinación de los casos de uso.
+
+*Clases o paquetes creados*
+
+- Servicios: `GameService`, `TurnService`, `BoardService`, `SuggestionService`, `AccusationService`, `CardService`, `NotebookService`.
+- Modelo de dominio: `Game`, `Turn`, `Player`, `Board`, `Box`, `Suggestion`, `Solution`, `GameCard`, `NotebookMark`.
+- Estados del turno: `TurnStatus`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+La capa de servicio ofrece operaciones de aplicación con reglas centralizadas y transacciones, evitando que estas queden dispersas entre controladores. El modelo de dominio expresa los conceptos y asociaciones propios de Cluedo, lo que favorece alta cohesión, reglas consistentes entre distintos clientes y cambios localizados cuando evoluciona el juego.
+
+### Patrón: Repositorio (Repository)
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+Los repositorios de Spring Data JPA abstraen las consultas y operaciones de persistencia sobre entidades del dominio. Los servicios los utilizan para recuperar partidas, turnos, jugadores, cartas y otros datos sin incorporar consultas SQL ni detalles de Hibernate a la lógica de cada caso de uso.
+
+*Clases o paquetes creados*
+
+- `game.GameRepository`, `turn.TurnRepository`, `board.BoardRepository`, `player.PlayerRepository`.
+- `suggestion.SuggestionRepository`, `notebook.NotebookMarkRepository`.
+- `card.GameCardRepository`, `card.GameDeckRepository`, `card.SolutionRepository`.
+- `character.CharacterTokenRepository`, `weapon.WeaponTokenRepository`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+El patrón oculta los mecanismos de consulta tras interfaces enfocadas a cada entidad, manteniendo los servicios centrados en reglas de aplicación. Spring Data reduce código repetitivo, facilita reutilizar consultas y limita el acoplamiento entre el dominio y la tecnología de persistencia.
+
+### Patrón: Data Transfer Object (DTO)
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+Los controladores reciben solicitudes y devuelven respuestas mediante tipos de transporte específicos en lugar de exponer directamente todas las entidades JPA. En los paquetes funcionales hay objetos `Request`, `Response` y `Dto` que definen los datos aceptados y publicados por la API. En particular, `GameStateResponse` permite construir el estado visible de la partida para el usuario y separar esa representación de las relaciones internas y los datos secretos.
+
+*Clases o paquetes creados*
+
+- `game.GameStateResponse`, `game.GameHistoryResponse`, `game.ActiveGameResponse`, `game.GameSolutionResponse`.
+- `turn.TurnActionResponse`.
+- `suggestion.SuggestionRequest`, `suggestion.SuggestionResponse`, `suggestion.RefuteRequest`.
+- `accusation.AccusationRequest`, `accusation.AccusationResponse`.
+- `boxMovement.MoveRequest`, `boxMovement.MoveResponse`, `boxMovement.ReachableBoxDto`.
+- `notebook.NotebookMarkUpdateRequest`, `notebook.NotebookMarkResponse`.
+- `user.ProfileUpdateRequest`, `user.ProfileResponse`, `user.PublicUserResponse`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+Los DTO definen contratos explícitos para cada operación, evitan acoplar la API al esquema completo de persistencia y permiten validar entradas en el límite HTTP. También ayudan a controlar qué información se comparte, aspecto esencial para no revelar la solución ni las cartas privadas de otros participantes.
+
+### Patrón: Inyección de Dependencias (Dependency Injection)
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+Spring administra los componentes y conecta sus dependencias. Los servicios reciben repositorios y otros servicios para ejecutar operaciones, y la configuración de seguridad declara componentes como `SecurityFilterChain`, `PasswordEncoder` y `AuthenticationManager` mediante beans. En `SecurityConfiguration` se observan dependencias inyectadas con `@Autowired`; los componentes de aplicación se registran mediante anotaciones de Spring.
+
+*Clases o paquetes creados*
+
+- Servicios y controladores anotados como componentes Spring, entre ellos `GameService`, `TurnService`, `GameRestController` y `TurnRestController`.
+- Interfaces de repositorio Spring Data como `GameRepository` y `TurnRepository`.
+- `configuration.SecurityConfiguration`, `configuration.jwt.AuthTokenFilter`, `configuration.services.UserDetailsServiceImpl`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+La creación y conexión de dependencias queda a cargo del contenedor, lo que reduce el acoplamiento a implementaciones concretas y evita que cada clase construya manualmente sus colaboradores. Esto facilita sustituir dependencias, mantener responsabilidades claras y aislar componentes en pruebas.
+
+### Patrón: Cadena de filtros de seguridad y manejo centralizado de excepciones
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+Spring Security procesa las peticiones HTTP mediante una cadena de filtros configurada en `SecurityConfiguration`. `AuthTokenFilter` valida el token JWT antes de que la petición alcance los controladores; las reglas de autorización determinan el acceso según ruta y autoridad. El manejo global de excepciones complementa este flujo: `ExceptionHandlerController`, anotado con `@RestControllerAdvice`, transforma excepciones de aplicación y validación en respuestas HTTP uniformes. El manejador global es un mecanismo transversal complementario, no un eslabón de la cadena JWT.
+
+*Clases o paquetes creados*
+
+- `configuration.SecurityConfiguration` y su `SecurityFilterChain`.
+- `configuration.jwt.AuthTokenFilter`, `configuration.jwt.JwtUtils`, `configuration.jwt.AuthEntryPointJwt`.
+- `configuration.services.UserDetailsServiceImpl`, `configuration.services.UserDetailsImpl`.
+- `exceptions.ExceptionHandlerController`, `exceptions.ErrorMessage` y excepciones de dominio como `NotYourTurnException`, `TurnExpiredException` y `ResourceNotFoundException`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+El procesamiento de autenticación y autorización se aplica de forma consistente antes de ejecutar las operaciones de negocio, y centralizar la conversión de errores evita repetir esa tarea en cada controlador. Las responsabilidades de seguridad y tratamiento HTTP quedan separadas de las reglas de Cluedo, lo que mejora la mantenibilidad y reduce el riesgo de accesos indebidos o respuestas inconsistentes.
+
+### Patrón: Estado (State) para el ciclo de vida del turno
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+El ciclo de vida del turno se representa con el atributo de estado de `Turn` y el enum `TurnStatus`, con valores como `ACTIVE` y `TIMEOUT`. `TurnService` consulta y modifica ese estado al iniciar, terminar o expirar un turno, y valida las acciones según el estado actual. La implementación utiliza un estado explícito y transiciones coordinadas por el servicio; no una jerarquía de clases de estado polimórficas.
+
+*Clases o paquetes creados*
+
+- `turn.Turn`, `turn.TurnStatus`, `turn.TurnService`, `turn.TurnRepository`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+El estado explícito permite persistir y consultar el ciclo de vida, y hace visibles las condiciones que habilitan cada acción. Centralizar sus transiciones en `TurnService` reduce cambios incoherentes y facilita añadir o ajustar reglas del turno sin repartirlas por los controladores.
+
+### Patrón: Hooks reutilizables en React (Custom Hooks)
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+El cliente encapsula estado y comportamiento reutilizable de React en hooks propios. `useAuth` gestiona el acceso al contexto de autenticación, `useFetchState` agrupa estado de carga y datos, y `useBoardMovement` concentra cálculos y comportamiento de movimiento del tablero para no mezclar esa lógica con el marcado de los componentes.
+
+*Clases o paquetes creados*
+
+- `frontend/src/hooks/useAuth.js`.
+- `frontend/src/hooks/useFetchState.js`.
+- `frontend/src/hooks/useBoardMovement.js`.
+- `frontend/src/hooks/useLocalStorage.js`, `frontend/src/hooks/useForceReload.js`, `frontend/src/hooks/useErrorModal.jsx`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+Los hooks permiten reutilizar comportamiento con estado sin duplicar efectos y manejadores en cada pantalla. La separación de la lógica de interfaz y los componentes visuales mejora la cohesión, hace más legibles componentes como `GamePlay` y facilita comprobar las funciones de forma aislada.
 
 ## Decisiones de diseño
 _Decisiones de diseño observables en la implementación actual._
@@ -722,7 +865,37 @@ Las reglas necesitan validar posiciones, ocupación, movimiento y pasadizos, y l
 
 Se adopta la segunda alternativa. Board y Box son entidades; las coordenadas y el tipo de cada Box forman la representación persistente del tablero. BoardService calcula destinos alcanzables, valida los movimientos y gestiona los pasadizos secretos. React representa la cuadrícula, los jugadores y las armas a partir del estado recibido, pero la regla de movimiento no depende de la interfaz.
 
-### Decisión 5: Validación de acciones en el servidor
+### Decisión 5: Duración configurable del turno
+#### Descripción del problema:
+
+Los jugadores necesitan disponer de un tiempo limitado para realizar sus acciones, pero la duración debe poder adaptarse a las preferencias de cada partida.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 5.a*: Fijar una duración única para todos los turnos, lo que simplifica la configuración pero impide que los jugadores la adapten.
+
+*Alternativa 5.b*: Permitir que quien crea la partida elija la duración de cada turno.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. Al crear una partida, el usuario configura `turnDurationSeconds`; el servidor guarda ese valor en `Game` y lo utiliza para calcular la expiración de cada turno. `Turn` persiste las fechas de inicio y expiración, y `TurnService` finaliza automáticamente los turnos vencidos. Así, todos los turnos de una partida respetan el tiempo elegido por su creador.
+
+### Decisión 6: Habitaciones formadas por varias casillas
+#### Descripción del problema:
+
+En la cuadrícula, una habitación ocupa varias casillas, pero las reglas del juego tratan la habitación completa como una única ubicación lógica. La asignación de casillas debe ser coherente al dibujar el tablero y al validar las acciones.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 6.a*: Tratar cada casilla como una ubicación independiente, lo que dividiría una misma habitación en varias posiciones para las reglas.
+
+*Alternativa 6.b*: Asignar a cada casilla de la habitación el mismo identificador de habitación y tratar el conjunto como una sola ubicación lógica.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. Cada `Box` conserva sus coordenadas individuales en el tablero, pero todas las casillas que pertenecen a una misma habitación comparten el valor `room`. El diseño agrupa las casillas mediante `BoardLayout` en el servidor y el mapa de habitaciones del cliente; así se representa la cuadrícula con casillas separadas, mientras que sugerencias, entradas y movimientos reconocen la habitación como una unidad.
+
+### Decisión 9: Validación de acciones en el servidor
 #### Descripción del problema:
 
 Las acciones dependen del jugador activo y del estado y tiempo del turno; la interfaz por sí sola no puede impedir peticiones inválidas.
@@ -754,48 +927,48 @@ Los clientes necesitan conocer los cambios de estado realizados por otros partic
 
 GamePlay adopta la alternativa 6.b: consulta /games/{code} cada dos segundos y actualiza el estado React. Esta es la sincronización implementada actualmente; las notificaciones WebSocket descritas en los requisitos no están implementadas.
 
-### Decisión 7: Separación por capas y transacciones de aplicación
+### Decisión 9: Separación por capas y transacciones de aplicación
 #### Descripción del problema:
 
 El sistema debe separar la exposición HTTP, las reglas de negocio y el acceso a datos para evitar que los controladores gestionen directamente la persistencia o las reglas del juego.
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 7.a*: Implementar la lógica directamente en los controladores y acceder desde ellos a los repositorios.
+*Alternativa 9.a*: Implementar la lógica directamente en los controladores y acceder desde ellos a los repositorios.
 
-*Alternativa 7.b*: Separar la aplicación en controladores REST, servicios de negocio y repositorios JPA, usando servicios transaccionales para las operaciones que modifican el estado.
+*Alternativa 9.b*: Separar la aplicación en controladores REST, servicios de negocio y repositorios JPA, usando servicios transaccionales para las operaciones que modifican el estado.
 
 #### Justificación de la solución adoptada
 
 Se adopta la segunda alternativa. Los controladores reciben las peticiones y delegan en servicios como `GameService`, `TurnService`, `BoardService` y `CardService`; los servicios aplican las reglas y utilizan repositorios para persistir entidades. Las operaciones que cambian el estado se marcan como transaccionales, de modo que una acción del juego se confirma completa o se revierte ante un error. Esta separación facilita las pruebas unitarias y de integración y mantiene una única autoridad para las reglas.
 
-### Decisión 8: Gestión de fallos de conexión y errores de dominio
+### Decisión 10: Gestión de fallos de conexión y errores de dominio
 #### Descripción del problema:
 
 Las peticiones pueden fallar por pérdida de conexión, partida inexistente, permisos insuficientes o acciones no válidas. La interfaz debe informar del problema sin mostrar un estado de partida incorrecto.
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 8.a*: Ignorar los errores y conservar indefinidamente el último estado mostrado.
+*Alternativa 10.a*: Ignorar los errores y conservar indefinidamente el último estado mostrado.
 
-*Alternativa 8.b*: Propagar errores explícitos desde el backend y mostrar un estado de error o un mensaje contextual en React.
+*Alternativa 10.b*: Propagar errores explícitos desde el backend y mostrar un estado de error o un mensaje contextual en React.
 
 #### Justificación de la solución adoptada
 
 Se adopta la segunda alternativa. El backend usa excepciones de dominio para rechazar partidas inexistentes, accesos no autorizados y acciones incompatibles con el turno. El frontend interpreta el mensaje de la respuesta, muestra el error al usuario y, si todavía no dispone del estado de la partida, ofrece volver a una pantalla segura en lugar de presentar una partida ficticia. Durante la actualización periódica conserva el estado cargado, pero informa del fallo para que el usuario conozca que la información puede no estar actualizada.
 
-### Decisión 9: Persistencia de las marcas de la libreta
+### Decisión 11: Persistencia de las marcas de la libreta
 #### Descripción del problema:
 
 Cada jugador necesita conservar sus deducciones al cerrar y volver a abrir la partida, también desde otro navegador. Las marcas son privadas y no forman parte de las reglas compartidas ni del estado que consultan los demás participantes.
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 9.a*: Guardar las marcas únicamente en el estado React, perdiéndolas al recargar la página.
+*Alternativa 11.a*: Guardar las marcas únicamente en el estado React, perdiéndolas al recargar la página.
 
-*Alternativa 9.b*: Persistirlas en el backend, asociadas al jugador de la partida, y consultarlas con el usuario autenticado.
+*Alternativa 11.b*: Persistirlas en el backend, asociadas al jugador de la partida, y consultarlas con el usuario autenticado.
 
-*Alternativa 9.c*: Guardarlas en el almacenamiento local del navegador, aisladas por código de partida y usuario. Sobreviven a una recarga en ese navegador, pero no se recuperan en otro dispositivo ni si se borra el almacenamiento.
+*Alternativa 11.c*: Guardarlas en el almacenamiento local del navegador, aisladas por código de partida y usuario. Sobreviven a una recarga en ese navegador, pero no se recuperan en otro dispositivo ni si se borra el almacenamiento.
 
 #### Justificación de la solución adoptada
 
