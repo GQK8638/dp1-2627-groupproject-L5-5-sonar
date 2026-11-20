@@ -357,6 +357,8 @@ classDiagram
 
     Game "1" -- "0..6" WeaponToken : coloca
     WeaponToken "0..*" -- "0..1" Box : reposa
+    Game "1" -- "0..6" CharacterToken : situa
+    CharacterToken "0..*" -- "0..1" Box : seEncuentra
 
     Game "1" -- "0..*" Turn : seDivideEn
     Turn "0..*" -- "1" Player : corresponde
@@ -429,6 +431,10 @@ classDiagram
 
     class WeaponToken {
         weapon
+    }
+
+    class CharacterToken {
+        character
     }
 
     class Turn {
@@ -538,6 +544,7 @@ classDiagram
     note for Board "width y height obligatorios, minimo 1. El tablero de la mansion es 21 por 19. Se crea al iniciar la partida"
     note for Box "x e y obligatorias, minimo 0, unicas en el tablero. type obligatorio: PATH, DOOR, ROOM, BONUS o SECRET_PASSAGE. room solo si la casilla pertenece a una habitacion. En pasillo o puerta solo cabe una ficha; en habitacion caben varias"
     note for WeaponToken "weapon obligatorio y unico en la partida. Al iniciar hay una ficha por cada arma, en su habitacion inicial"
+    note for CharacterToken "character obligatorio y unico en la partida. Al iniciar hay una ficha por cada personaje, aunque nadie lo juegue, en su casilla de salida. Sigue al jugador que lo lleva y, al ser sugerido, se traslada a la habitacion de la sugerencia"
     note for Turn "turnNumber obligatorio, minimo 1. status obligatorio: PENDING, ACTIVE, FINISHED o TIMEOUT. startedAt obligatorio. Como mucho una sugerencia por turno"
     note for Suggestion "room, character, weapon, status y finalAccusation obligatorios. status: PENDING, REFUTED o NOT_REFUTED. room es la habitacion en la que esta la ficha"
     note for GameCard "hidden obligatorio. Sin propietario si es carta neutral o sobrante. Al iniciar hay 18 cartas en el mazo: las 3 de la solucion no se reparten. En partidas de 2 se apartan 4 cartas ocultas sin propietario"
@@ -554,7 +561,7 @@ classDiagram
 
 Un usuario de la plataforma no es, por sí mismo, un jugador de una partida. La participación se modela con `Player`: cada participación pertenece a un usuario y a una partida, y lleva el personaje elegido en esa partida. El mismo usuario puede participar en varias partidas con personajes distintos. Por eso no hace falta una clase intermedia aparte, ni una herencia entre usuario y jugador.
 
-El anfitrión es el usuario que crea la sala. El ganador, si la partida ya ha terminado, es uno de sus jugadores. El tablero, el mazo, el sobre, las fichas de arma y la libreta aparecen al iniciar la partida; durante la espera la sala solo tiene jugadores. Las fichas de personaje son los propios jugadores colocados en una casilla. Las fichas de arma son `WeaponToken`.
+El anfitrión es el usuario que crea la sala. El ganador, si la partida ya ha terminado, es uno de sus jugadores. El tablero, el mazo, el sobre, las fichas de arma y la libreta aparecen al iniciar la partida; durante la espera la sala solo tiene jugadores. Las fichas que hay sobre el tablero son `CharacterToken` (una por cada personaje, lo juegue alguien o no) y `WeaponToken` (una por cada arma). La ficha de un personaje acompaña al jugador que lo lleva, y cualquier ficha de personaje se traslada a la habitación cuando ese personaje es sugerido.
 
 En las partidas de dos jugadores, cuando nadie puede refutar una sugerencia, el jugador del turno puede mirar una de las cartas neutrales apartadas. Cada una de esas consultas queda registrada como `NeutralCardConsultation`, que recuerda quién miró qué carta y en qué turno, para impedir que se repita.
 
@@ -574,6 +581,8 @@ classDiagram
 
     Game "1" -- "0..6" WeaponToken : coloca
     WeaponToken "0..*" -- "0..1" Box : reposa
+    Game "1" -- "0..6" CharacterToken : situa
+    CharacterToken "0..*" -- "0..1" Box : seEncuentra
 
     Game "1" -- "0..*" Turn : seDivideEn
     Turn "0..*" -- "1" Player : corresponde
@@ -646,6 +655,10 @@ classDiagram
 
     class WeaponToken {
         weapon
+    }
+
+    class CharacterToken {
+        character
     }
 
     class Turn {
@@ -757,7 +770,7 @@ El diagrama completo es demasiado grande para leerlo de un vistazo, así que a c
 | Vista | Clases propias | Clases de contexto |
 |---|---|---|
 | 1. Usuarios, partidas y participación | User, Game, Player | — |
-| 2. Tablero y fichas | Board, Box, WeaponToken | Game, Player |
+| 2. Tablero y fichas | Board, Box, WeaponToken, CharacterToken | Game, Player |
 | 3. Turnos, sugerencias y consulta neutral | Turn, Suggestion, NeutralCardConsultation | Game, Player, GameCard |
 | 4. Cartas de juego y solución | GameDeck, GameCard, RoomCard, WeaponCard, CharacterCard, Solution | Game, Player |
 | 5. Cartas bonus | BonusDeck, BonusCard, BonusCardReveal | Game, Player, GameCard |
@@ -805,7 +818,7 @@ classDiagram
 
 #### Vista 2: Tablero y fichas
 
-El espacio físico de la partida. El tablero se compone de casillas, algunas unidas por pasadizos secretos. Sobre las casillas se colocan las fichas de personaje (los propios jugadores) y las fichas de arma.
+El espacio físico de la partida. El tablero se compone de casillas, algunas unidas por pasadizos secretos. Sobre las casillas están los jugadores, las fichas de personaje y las fichas de arma.
 
 ```mermaid
 classDiagram
@@ -815,6 +828,8 @@ classDiagram
     Player "0..*" -- "0..1" Box : ocupa
     Game "1" -- "0..6" WeaponToken : coloca
     WeaponToken "0..*" -- "0..1" Box : reposa
+    Game "1" -- "0..6" CharacterToken : situa
+    CharacterToken "0..*" -- "0..1" Box : seEncuentra
 
     class Board {
         width
@@ -830,6 +845,10 @@ classDiagram
 
     class WeaponToken {
         weapon
+    }
+
+    class CharacterToken {
+        character
     }
 ```
 

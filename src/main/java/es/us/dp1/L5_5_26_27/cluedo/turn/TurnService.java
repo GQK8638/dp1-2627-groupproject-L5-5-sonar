@@ -1,6 +1,5 @@
 package es.us.dp1.L5_5_26_27.cluedo.turn;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -39,8 +38,6 @@ import es.us.dp1.L5_5_26_27.cluedo.user.UserService;
 
 @Service
 public class TurnService {
-
-	private static final Duration TURN_DURATION = Duration.ofSeconds(60);
 
 	private final TurnRepository turnRepository;
 	private final PlayerRepository playerRepository;
@@ -291,7 +288,7 @@ public class TurnService {
 		turn.setStatus(TurnStatus.ACTIVE);
 		turn.setHasMoved(false);
 		turn.setStartedAt(start);
-		turn.setExpiresAt(start.plus(TURN_DURATION));
+		turn.setExpiresAt(start.plusSeconds(game.getTurnDurationSeconds()));
 		return turnRepository.save(turn);
 	}
 

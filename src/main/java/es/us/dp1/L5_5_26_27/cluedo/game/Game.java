@@ -54,6 +54,12 @@ public class Game extends BaseEntity {
 	@Column(name = "max_players", nullable = false)
 	private Integer maxPlayers;
 
+	@NotNull
+	@Min(30)
+	@Max(150)
+	@Column(name = "turn_duration_seconds", nullable = false, columnDefinition = "integer default 60")
+	private Integer turnDurationSeconds = 60;
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
 	private GameStatus status;
