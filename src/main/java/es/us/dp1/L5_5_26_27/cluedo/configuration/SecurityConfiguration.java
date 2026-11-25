@@ -4,6 +4,7 @@ import static org.springframework.security.config.Customizer.withDefaults;
 
 import javax.sql.DataSource;
 
+import org.springframework.http.HttpMethod;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
@@ -82,6 +83,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v1/profile", "/api/v1/profile/**").authenticated()
 
                         // Directorio de usuarios de la comunidad (jugadores y administradores)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/community/friendships/*").hasAuthority(PLAYER)
                         .requestMatchers("/api/v1/community/**", "/api/v1/users/directory").authenticated()
 
                         // API restringida para administradores
