@@ -306,7 +306,7 @@ without committing the real value to Git.
 ```
 
 The backend entry point is
-`src/main/java/es/us/dp1/lx_xy_24_25/your_game_name/GameApplication.java`. The
+`src/main/java/es/us/dp1/L5_5_26_27/cluedo/GameApplication.java`. The
 frontend entry point is `frontend/src/index.jsx`.
 
 ## IDE configuration

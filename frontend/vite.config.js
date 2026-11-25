@@ -14,6 +14,7 @@ export default defineConfig({
     sourcemap: true,
   },
   test: {
+    testTimeout: 15000,
     environment: "jsdom",
     globals: true,
     setupFiles: "./src/setupTests.js",

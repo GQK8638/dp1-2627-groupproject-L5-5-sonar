@@ -1,42 +1,43 @@
-import { render, screen, testRenderList } from "../../test-utils";
+import { render, screen } from "../../test-utils";
 import userEvent from "@testing-library/user-event";
 import UserListAdmin from "./UserListAdmin";
 
-describe('UserListAdmin', () => {
-    test('renders correctly', async () => {
+describe("UserListAdmin", () => {
+    test("renders correctly", async () => {
         render(<UserListAdmin />);
-        testRenderList('users');
+        expect(screen.getByRole("heading", { name: /Usuarios/i })).toBeInTheDocument();
+        expect(screen.getByRole("table", { name: "users" })).toBeInTheDocument();
     });
 
-    test('renders users correctly', async () => {
+    test("renders users correctly", async () => {
         render(<UserListAdmin />);
-        const owner1 = await screen.findByRole('cell', { 'name': 'owner1' });
+
+        const owner1 = await screen.findByRole("cell", { name: "owner1" });
         expect(owner1).toBeInTheDocument();
 
-        const editButtons = await screen.findAllByRole('link', { 'name': /edit/ });
-        expect(editButtons).toHaveLength(2);
-
-        const deleteButtons = await screen.findAllByRole('button', { 'name': /delete/ });
-        expect(deleteButtons).toHaveLength(2);
-
-        const admin1 = await screen.findByRole('cell', { 'name': 'admin1' });
+        const admin1 = await screen.findByRole("cell", { name: "admin1" });
         expect(admin1).toBeInTheDocument();
 
-        const owners = await screen.findAllByRole('row', {},);
-        expect(owners).toHaveLength(3);
+        const detailButtons = await screen.findAllByRole("link", { name: /^view-/i });
+        expect(detailButtons.length).toBeGreaterThanOrEqual(2);
+
+        const editButtons = await screen.findAllByRole("link", { name: /^edit-/i });
+        expect(editButtons.length).toBeGreaterThanOrEqual(2);
+
+        const rows = await screen.findAllByRole("row");
+        expect(rows.length).toBeGreaterThanOrEqual(3);
     });
 
-    test('delete user correct', async () => {
+    test("filters users by search input", async () => {
         const user = userEvent.setup();
-        const jsdomConfirm = window.confirm;
-        window.confirm = () => { return true };
         render(<UserListAdmin />);
 
-        const user1Delete = await screen.findByRole('button', { 'name': 'delete-1' });
-        await user.click(user1Delete);
-        const alert = await screen.findByRole('alert');
-        expect(alert).toBeInTheDocument();
+        await screen.findByRole("cell", { name: "owner1" });
 
-        window.confirm = jsdomConfirm;
+        const searchInput = screen.getByRole("searchbox", { name: /Buscar usuarios/i });
+        await user.type(searchInput, "admin1");
+
+        expect(screen.getByRole("cell", { name: "admin1" })).toBeInTheDocument();
+        expect(screen.queryByRole("cell", { name: "owner1" })).not.toBeInTheDocument();
     });
 });

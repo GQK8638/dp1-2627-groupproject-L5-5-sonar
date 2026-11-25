@@ -1,27 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import logoCluedo from '../static/images/Cluedo_logo.png';
 import './estilos.css';
 import useAuth from '../hooks/useAuth';
 import api from '../services/api';
-
-const characterNames = {
-    AMAPOLA: 'Amapola',
-    RUBIO: 'Rubio',
-    BLANCO: 'Blanco',
-    PRADO: 'Prado',
-    CELESTE: 'Celeste',
-    MORA: 'Mora',
-};
-
-const characterClasses = {
-    AMAPOLA: 'color-amapola',
-    RUBIO: 'color-rubio',
-    BLANCO: 'color-blanco',
-    PRADO: 'color-prado',
-    CELESTE: 'color-celeste',
-    MORA: 'color-mora',
-};
+import { CHARACTER_NAMES, CHARACTER_CLASSES } from './gameConstants';
 
 const getErrorMessage = (error, fallback) =>
     typeof error.response?.data?.message === 'string'
@@ -35,14 +18,15 @@ const toLobbyView = (game) => ({
         return {
             ...player,
             name: player.user?.username ?? 'Jugador',
-            character: characterNames[character] ?? character,
-            colorClass: characterClasses[character] ?? '',
+            character: CHARACTER_NAMES[character] ?? character,
+            colorClass: CHARACTER_CLASSES[character] ?? '',
             isHost: player.user?.id === game.host?.id,
         };
     }),
 });
 
 const REFRESH_INTERVAL = 2000;
+const isGameStarted = (status) => String(status ?? '').toUpperCase() === 'STARTED';
 
 export default function Lobby() {
     const { gameCode } = useParams();
@@ -50,17 +34,22 @@ export default function Lobby() {
     const { username } = useAuth();
     const [lobby, setLobby] = useState(null);
     const [error, setError] = useState('');
+    const [starting, setStarting] = useState(false);
 
     const refreshLobby = useCallback(async () => {
         try {
             const response = await api.get(`/games/${encodeURIComponent(gameCode)}`);
             const game = response.data;
+            if (isGameStarted(game.status)) {
+                navigate(`/game/play/${encodeURIComponent(gameCode)}`);
+                return;
+            }
             setLobby(toLobbyView(game));
             setError('');
         } catch (loadError) {
             setError(getErrorMessage(loadError, 'No se ha podido cargar la sala de espera.'));
         }
-    }, [gameCode]);
+    }, [gameCode, navigate]);
 
     useEffect(() => {
         refreshLobby();
@@ -69,7 +58,19 @@ export default function Lobby() {
         return () => {
             window.clearInterval(intervalId);
         };
-    }, [gameCode, refreshLobby]);
+    }, [refreshLobby]);
+
+    const handleStartGame = async () => {
+        try {
+            setStarting(true);
+            setError('');
+            await api.post(`/games/${encodeURIComponent(gameCode)}/start`);
+            navigate(`/game/play/${encodeURIComponent(gameCode)}`);
+        } catch (startError) {
+            setError(getErrorMessage(startError, 'No se ha podido iniciar la partida.'));
+            setStarting(false);
+        }
+    };
 
     const kickPlayer = async (player) => {
         const confirmed = window.confirm(`¿Expulsar a ${player.name} de la sala?`);
@@ -158,14 +159,17 @@ export default function Lobby() {
                 <footer className="lobby-actions">
                     {isHost ? (
                         <>
-                            <p className="lobby-status">
-                                El inicio de la partida estará disponible próximamente.
-                            </p>
+                            {lobby.players.length < 2 && (
+                                <p className="lobby-status">
+                                    Se necesitan al menos 2 jugadores para poder iniciar la partida.
+                                </p>
+                            )}
                             <button
                                 className="btn-create lobby-start-button"
-                                onClick={() => {}}
+                                onClick={handleStartGame}
+                                disabled={lobby.players.length < 2 || starting}
                             >
-                                Iniciar partida
+                                {starting ? 'Iniciando partida...' : 'Iniciar partida'}
                             </button>
                         </>
                     ) : (

@@ -1,17 +1,9 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './estilos.css';
 import logoCluedo from '../static/images/Cluedo_logo.png';
 import api from '../services/api';
-
-const characters = [
-    { id: 'amapola', name: 'Amapola', apiValue: 'AMAPOLA', colorClass: 'color-amapola' },
-    { id: 'rubio', name: 'Rubio', apiValue: 'RUBIO', colorClass: 'color-rubio' },
-    { id: 'blanco', name: 'Blanco', apiValue: 'BLANCO', colorClass: 'color-blanco' },
-    { id: 'prado', name: 'Prado', apiValue: 'PRADO', colorClass: 'color-prado' },
-    { id: 'celeste', name: 'Celeste', apiValue: 'CELESTE', colorClass: 'color-celeste' },
-    { id: 'mora', name: 'Mora', apiValue: 'MORA', colorClass: 'color-mora' },
-];
+import { CHARACTERS as characters, CHARACTER_SELECT_CARDS } from './gameConstants';
 
 const getErrorMessage = (error, fallback) =>
     typeof error.response?.data?.message === 'string'
@@ -21,6 +13,7 @@ const getErrorMessage = (error, fallback) =>
 export default function CreateGame() {
     const [gameName, setGameName] = useState('');
     const [maxPlayers, setMaxPlayers] = useState(4);
+    const [turnDurationSeconds, setTurnDurationSeconds] = useState(60);
     const [selectedCharacter, setSelectedCharacter] = useState(null);
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,6 +32,7 @@ export default function CreateGame() {
             const response = await api.post('/games', {
                 name: gameName,
                 maxPlayers: Number(maxPlayers),
+                turnDurationSeconds: Number(turnDurationSeconds),
             }, {
                 params: { character: character.apiValue },
             });
@@ -90,6 +84,20 @@ export default function CreateGame() {
                                 ))}
                             </select>
                         </div>
+                        <div className="form-group">
+                            <label htmlFor="turnDurationSeconds">Tiempo por turno</label>
+                            <select
+                                id="turnDurationSeconds"
+                                value={turnDurationSeconds}
+                                onChange={(e) => setTurnDurationSeconds(e.target.value)}
+                            >
+                                <option value={30}>30 s</option>
+                                <option value={60}>1 min</option>
+                                <option value={90}>1 min y 30 s</option>
+                                <option value={120}>2 min</option>
+                                <option value={150}>2 min y 30 s</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div className="identity-section">
@@ -98,16 +106,41 @@ export default function CreateGame() {
                             <span>Se bloquea para otros jugadores al confirmar</span>
                         </div>
                         <div className="characters-grid">
-                            {characters.map((char) => (
-                                <div
-                                    key={char.id}
-                                    className={`character-card ${selectedCharacter === char.id ? 'selected' : ''}`}
-                                    onClick={() => setSelectedCharacter(char.id)}
-                                >
-                                    <div className={`character-color ${char.colorClass}`}></div>
-                                    <p>{char.name}</p>
-                                </div>
-                            ))}
+                            {characters.map((char) => {
+                                const selectCard = CHARACTER_SELECT_CARDS?.[char.apiValue];
+                                const isSelected = selectedCharacter === char.id;
+                                return (
+                                    <div
+                                        key={char.id}
+                                        className={`character-card char-${char.id} ${selectCard ? 'has-card-image' : ''} ${isSelected ? 'selected' : ''}`}
+                                        onClick={() => setSelectedCharacter(char.id)}
+                                        title={char.name}
+                                        aria-label={`Seleccionar ${char.name}`}
+                                        role="button"
+                                        tabIndex={0}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault();
+                                                setSelectedCharacter(char.id);
+                                            }
+                                        }}
+                                    >
+                                        {selectCard ? (
+                                            <img
+                                                src={selectCard}
+                                                alt={char.name}
+                                                className="character-card-img"
+                                                draggable={false}
+                                            />
+                                        ) : (
+                                            <>
+                                                <div className={`character-color ${char.colorClass}`}></div>
+                                                <p>{char.name}</p>
+                                            </>
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
 

@@ -14,3 +14,12 @@ export const validateToken = async (token) => {
     const res = await api.get("/auth/validate", { params: { token } });
     return res.data;
 };
+
+export const signout = async () => {
+    try {
+        const res = await api.post("/auth/signout");
+        return res.data;
+    } catch {
+        return { message: "Signed out" };
+    }
+};

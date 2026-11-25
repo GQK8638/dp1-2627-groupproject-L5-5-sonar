@@ -1,68 +1,1833 @@
 # Documento de diseño del sistema
 **Asignatura:** Diseño y Pruebas (Grado en Ingeniería del Software, Universidad de Sevilla)  
-**Curso académico:** <!-- p.ej., 2025/2026 -->  
-**Grupo/Equipo:** <!-- p.ej., L4-03 Equipo 33 -->  
-**Nombre del proyecto:** <!-- p. ej. Petris -->  
-**Repositorio:** <!-- URL del repo -->  
-**Integrantes (máx. 6):** <!-- Nombre Apellidos (US-Id / correo @us.es) -->
+**Curso académico:** 2026/2027<br>
+**Grupo/Equipo:** L5-5<br>
+**Nombre del proyecto:** Cluedo<br>
+**Repositorio:** [<!-- URL del repo --> ](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5<br>) 
+**Integrantes (máx. 6):** <br>
+Javier Bonilla Fernández - javbonfer@alum.us.es <br>
+Amalio Romero López - amaromlop@alum.us.es <br>
+David Calzado Villalba - davcalvill@alum.us.es <br>
+Pedro Larios Soler - pedlarsol@alum.us.es <br>
+Alfonso Perea Morillo - alfpermor@alum.us.es <br>
+Nicolas Martinez Adega - nicmarade@alum.us.es
 
 _Esta es una plantilla que sirve como guía para realizar este entregable. Por favor, mantén las mismas secciones y los contenidos que se indican para poder hacer su revisión más ágil._ 
 
 ## Introducción
 
-_En esta sección debes describir de manera general cual es la funcionalidad del proyecto a rasgos generales. ¿Qué valor puede aportar? ¿Qué objetivos pretendemos alcanzar con su implementación? ¿Cuántos jugadores pueden intervenir en una partida como máximo y como mínimo? ¿Cómo se desarrolla normalmente una partida?¿Cuánto suelen durar?¿Cuando termina la partida?¿Cuantos puntos gana cada jugador o cual es el criterio para elegir al vencedor?_
+El proyecto tiene como objetivo el diseño e implementación del juego de mesa Cluedo la versión de 2012 con todas sus normas adicionales en forma digital. La aplicación permite a los usuarios crear partidas, unirse a ellas y disfrutar de una partida completa al Cluedo, garantizando el cumplimiento de las normas establecidas por el sistema.
 
-[Enlace al vídeo de explicación de las reglas del juego / partida jugada por el grupo](http://youtube.com)
+El valor principal que nos aporta es la posibilidad de aprender y poner en práctica diferentes patrones de diseño y arquitecturas actuales. Además, gracias a la automatización del juego nos podemos olvidar de aspectos repetitivos como el reparto de cartas en cada partida, o el simple hecho de garantizar que nadie incumpla las normas.
+
+Buscamos con su desarrollo conseguir que se pueda jugar una partida completa de principio a fin de manera fluida. Si surge un error en el backend o en la red, evitaremos que la aplicación se congele y redirigiremos a los jugadores a una página de error que les permita regresar a la partida en curso sin perder su progreso.
+
+Además ,utilizaremos una arquitectura independiente (Spring Boot en el backend y React en el frontend), aplicando patrones de diseño en las mecánicas del juego y asegurar con pruebas unitarias y de integración que todo lo que no sea trivial funcione sin fallos. 
+
+Las partidas están diseñadas para albergar un mínimo de 2 y un máximo de 6 jugadores. Para el modo especial de 2 jugadores, el sistema gestionará automáticamente el reparto inicial dejando 4 cartas boca abajo en el tablero que nadie posee inicialmente. Con 2 jugadores las cartas especiales no estarán habilitadas.
+
+Comenzará a jugar el jugador que mayor número saque tirando ambos dados. La partida discurre de forma secuencial por turnos. Un jugador lanza los dados y desplaza su ficha por el tablero intentando alcanzar una habitación o una casilla de carta especial. Al entrar en una habitación, formula una sugerencia combinando un personaje, un arma y la sala actual. El sistema cede el control al resto de jugadores, en sentido horario, para que intenten refutar la teoría mostrando en secreto una carta al jugador que presentó la sugerencia. Los usuarios interactúan constantemente con una libreta de investigación integrada para registrar sus deducciones.
+
+El juego concluye en el momento en que un participante reúne las pistas suficientes y formula una acusación final. Para ello, el jugador selecciona el trío definitivo de culpable, arma y lugar. Si las tres cartas seleccionadas coinciden exactamente con las que se escondieron en el sobre confidencial al inicio, el sistema detiene el juego, nombre a ese jugador como ganador y lo anuncia por pantalla. Si la acusación es incorrecta, el jugador queda eliminado de la investigación, por lo que no podrá volver a mover su ficha ni formular sugerencias, aunque sus cartas seguirán activas y visibles para poder refutar las preguntas del resto de jugadores.
+
+
+
+[Enlace al vídeo de explicación de las reglas del juego / partida jugada por el grupo](https://youtu.be/_M9rlGXBljc)
 
 ## Diagrama(s) UML:
 
 ### Diagrama de Dominio/Diseño
 
-_En esta sección debe proporcionar un diagrama UML de clases que describa el modelo de dominio, recuerda que debe estar basado en el diagrama conceptual del documento de análisis de requisitos del sistema pero que debe:_
-•	_Especificar la direccionalidad de las relaciones (a no ser que sean bidireccionales)_
-•	_Especificar la cardinalidad de las relaciones_
-•	_Especificar el tipo de los atributos_
-•	_Especificar las restricciones simples aplicadas a cada atributo de cada clase de domino_
-•	_Incluir las clases específicas de la tecnología usada, como por ejemplo BaseEntity, NamedEntity, etc._
-•	_Incluir los validadores específicos creados para las distintas clases de dominio (indicando en su caso una relación de uso con el estereotipo <<validates>>._
+El diagrama traduce el modelo conceptual a las clases Java que persisten la partida, y añade los DTO con los que la API recibe peticiones y devuelve respuestas. Cada atributo lleva el tipo del backend. Las restricciones simples del conceptual quedan en la nota de su clase. Controladores, servicios y repositorios no aparecen aquí: pertenecen al diagrama de capas.
 
-_Un ejemplo de diagrama para los ejercicios planteados en los boletines de laboratorio sería (hemos omitido las generalizaciones hacia BaseEntity para simplificar el diagrama):_
+Los DTO llevan el estereotipo `<<DTO>>`. Las clases `...Request` son el cuerpo de una petición y sus restricciones de Bean Validation están en su nota. Las clases `...Response`, junto con `ReachableBoxDto`, `InitialRollResult` y `PlayerRoll`, son lo que devuelve el servidor. No se persisten. Cuando un DTO contiene una entidad u otro DTO, se dibuja como asociación con el nombre del campo. La dependencia discontinua `from` indica que el DTO se construye a partir de esa entidad con su método estático `from(...)`. Los demás DTO copian los datos que necesitan y no guardan referencias.
 
+`BaseEntity` es la clase base del marco y aporta `id: Integer`. Todas las entidades del diagrama la extienden (los DTO no), pero para no llenar el diagrama de flechas de herencia se muestra suelta, sin relaciones: se entiende que cada entidad hereda de ella. `NamedEntity` también pertenece al marco y añade `name`, pero ninguna entidad de Cluedo la especializa: el nombre de la sala está en `Game`, con su propio tamaño. El atributo conceptual `authority` deja de ser un texto suelto y pasa a ser la entidad `Authorities`.
 
-_Ej:_
+La flecha simple indica que solo el origen guarda la referencia. La flecha doble indica que las dos clases se referencian: el agregado guarda la colección y el elemento guarda el agregado. El rombo sin punta de flecha es una composición bidireccional. `Box` no existe sin `Board`, y las cartas no existen sin su mazo. La cardinalidad está en los dos extremos. El número junto a una clase es cuántas instancias de esa clase se enlazan con una instancia de la otra.
+
+No hay clases validadoras propias. La obligatoriedad, el tamaño y los rangos se declaran con Jakarta Bean Validation sobre los atributos, y la unicidad con restricciones de JPA. Por eso el diagrama no incluye dependencias `<<validates>>`.
+
+Dos ajustes respecto al conceptual, ya visibles en las clases. Las tres cartas del sobre no se persisten como `GameCard`: `Solution` guarda los tres enumerados y el mazo de pista queda con 18 cartas. El mazo bonus no se crea en partidas de dos jugadores. `BonusDeck` sigue siendo `0..1` porque durante la espera no existe y, con dos jugadores, tampoco se crea.
 
 ```mermaid
 classDiagram
-    note "From Duck till Zebra"
-    Animal <|-- Duck
-    note for Duck "can fly\ncan swim\ncan dive\ncan help in debugging"
-    Animal <|-- Fish
-    Animal <|-- Zebra
-    Animal : age
-    Animal : gender
-    class Duck{
-        beakColor        
+    GameCard <|-- RoomCard
+    GameCard <|-- WeaponCard
+    GameCard <|-- CharacterCard
+    User "0..*" --> "1" Authorities : authority
+    Player "0..*" --> "1" User : participa
+    Game "0..*" --> "1" User : anfitrion
+    Game "1" <--> "1..6" Player : reune
+    Game "0..1" --> "0..1" Player : ganador
+    Game "1" <--> "0..1" Board : seJuegaEn
+    Board "1" *-- "1..*" Box : contiene
+    Box "0..1" --> "0..1" Box : pasadizo
+    Player "0..*" --> "0..1" Box : ocupa
+    Game "1" <--> "0..6" WeaponToken : coloca
+    WeaponToken "0..*" --> "0..1" Box : reposa
+    Game "1" <--> "0..6" CharacterToken : situa
+    CharacterToken "0..*" --> "0..1" Box : seEncuentra
+    Game "1" <--> "0..*" Turn : seDivideEn
+    Turn "0..*" --> "1" Player : corresponde
+    Turn "1" <--> "0..1" Suggestion : formula
+    Suggestion "0..*" --> "0..1" Player : responde
+    Suggestion "0..*" --> "0..1" Player : consulta
+    Suggestion "0..*" --> "0..1" GameCard : muestra
+    NeutralCardConsultation "0..1" --> "1" Turn : permite
+    NeutralCardConsultation "0..*" --> "1" Player : consultaNeutral
+    NeutralCardConsultation "0..*" --> "1" GameCard : examina
+    Game "1" <--> "0..1" GameDeck : reparte
+    GameDeck "1" *-- "0..18" GameCard : agrupa
+    GameCard "0..*" <--> "0..1" Player : pertenece
+    Game "1" <--> "0..1" BonusDeck : incluye
+    BonusDeck "1" *-- "0..*" BonusCard : agrupa
+    BonusCard "0..*" <--> "0..1" Player : guarda
+    Game "1" <--> "0..1" Solution : oculta
+    Player "1" <--> "0..*" NotebookMark : anota
+    BonusCardReveal "0..*" --> "1" Game : registra
+    BonusCardReveal "0..*" --> "1" Player : solicita
+    BonusCardReveal "0..*" --> "1" Player : esConsultado
+    BonusCardReveal "0..*" --> "0..1" GameCard : revela
+
+    %% DTO de peticion y respuesta
+    GameStateResponse "0..*" --> "1" User : host
+    GameStateResponse "0..*" --> "1..6" Player : players
+    GameStateResponse "0..*" --> "0..1" Player : winner
+    GameStateResponse "0..*" --> "0..1" Board : board
+    GameStateResponse "0..*" --> "0..1" Turn : activeTurn
+    GameStateResponse "0..*" --> "0..6" WeaponToken : weaponTokens
+    GameStateResponse "0..*" --> "0..6" CharacterToken : characterTokens
+    GameStateResponse "0..*" --> "0..*" GameCard : myHand
+    GameStateResponse "0..*" --> "0..*" GameCard : faceUpCards
+    GameStateResponse "1" --> "0..*" BonusCardResponse : myBonusCards
+    GameStateResponse "1" --> "0..1" SuggestionResponse : activeSuggestion
+    GameStateResponse "1" --> "0..*" BonusCardRevealResponse : pendingBonusReveals
+    GameStateResponse "1" --> "0..*" BonusCardRevealResponse : publicBonusReveals
+    GameStateResponse "1" --> "0..1" GameSolutionResponse : solution
+    AccusationResponse "0..*" --> "0..1" Player : winner
+    AccusationResponse "0..*" --> "0..*" GameCard : revealedHiddenCards
+    AccusationResponse "1" --> "0..1" GameSolutionResponse : solution
+    SuggestionResponse "0..*" --> "0..1" GameCard : shownCard
+    NeutralCardResponse "0..*" --> "1" GameCard : revealedCard
+    BonusCardRevealResponse "0..*" --> "0..1" GameCard : revealedCard
+    TurnActionResponse "0..*" --> "1" Turn : turn
+    TurnActionResponse "1" --> "0..1" BonusCardResponse : drawnBonusCard
+    InitialRollResult "1" --> "1..6" PlayerRoll : players
+    ActiveGameResponse ..> Game : from
+    GameHistoryResponse ..> Game : from
+    GameStateResponse ..> Game : from
+    SuggestionResponse ..> Suggestion : from
+    GameSolutionResponse ..> Solution : from
+    BonusCardResponse ..> BonusCard : from
+    BonusCardRevealResponse ..> BonusCardReveal : from
+    NotebookMarkResponse ..> NotebookMark : from
+
+    class BaseEntity {
+        Integer id
     }
-    class Fish{
-       sizeInFeet
+
+    class NamedEntity {
+        String name
     }
-    class Zebra{
-        is_wild
-        
+
+    class User {
+        String username
+        String password
+        String email
+        String avatar
+        AccountStatus accountStatus
+    }
+
+    class Authorities {
+        String authority
+    }
+
+    class Game {
+        String name
+        String code
+        Integer maxPlayers
+        Integer turnDurationSeconds
+        GameStatus status
+        Instant endedAt
+    }
+
+    class Player {
+        CharacterType character
+        Integer turnOrder
+        Integer initialDiceResult
+        Integer initialDiceOne
+        Integer initialDiceTwo
+        boolean eliminated
+        RoomType lastSuggestionRoom
+    }
+
+    class Board {
+        Integer width
+        Integer height
+    }
+
+    class Box {
+        Integer x
+        Integer y
+        BoxType type
+        RoomType room
+    }
+
+    class WeaponToken {
+        WeaponType weapon
+    }
+
+    class CharacterToken {
+        CharacterType character
+    }
+
+    class Turn {
+        Integer turnNumber
+        TurnStatus status
+        Integer diceResult
+        Integer diceOne
+        Integer diceTwo
+        boolean hasMoved
+        int movementBonus
+        boolean extraTurn
+        Instant startedAt
+        Instant expiresAt
+    }
+
+    class Suggestion {
+        RoomType room
+        CharacterType character
+        WeaponType weapon
+        SuggestionStatus status
+        boolean finalAccusation
+    }
+
+    class GameDeck
+
+    class GameCard {
+        <<abstract>>
+        boolean hidden
+    }
+
+    class RoomCard {
+        RoomType room
+    }
+
+    class WeaponCard {
+        WeaponType weapon
+    }
+
+    class CharacterCard {
+        CharacterType character
+    }
+
+    class BonusDeck
+
+    class BonusCard {
+        BonusCardEffect effect
+        boolean immediate
+        boolean used
+        Integer deckOrder
+    }
+
+    class Solution {
+        CharacterType characterSolution
+        WeaponType weaponSolution
+        RoomType roomSolution
+    }
+
+    class NotebookMark {
+        NotebookCategory category
+        NotebookMarkValue value
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class BonusCardReveal
+
+    class NeutralCardConsultation
+
+    class AccountStatus {
+        <<enumeration>>
+        ACTIVE
+        SUSPENDED
+        BLOCKED
+    }
+
+    class GameStatus {
+        <<enumeration>>
+        WAITING
+        STARTED
+        ENDED
+    }
+
+    class TurnStatus {
+        <<enumeration>>
+        PENDING
+        ACTIVE
+        FINISHED
+        TIMEOUT
+    }
+
+    class SuggestionStatus {
+        <<enumeration>>
+        PENDING
+        REFUTED
+        NOT_REFUTED
+    }
+
+    class BoxType {
+        <<enumeration>>
+        PATH
+        DOOR
+        ROOM
+        BONUS
+        SECRET_PASSAGE
+    }
+
+    class BonusCardEffect {
+        <<enumeration>>
+        EXTRA_DICE_6
+        EXTRA_TURN
+        TELEPORT_ANY_ROOM
+        PEEK_CARD
+        EXTRA_QUESTION
+        REVEAL_CARD
+        SKIP_REFUTATION
+    }
+
+    class NotebookCategory {
+        <<enumeration>>
+        SUSPECT
+        WEAPON
+        ROOM
+    }
+
+    class NotebookMarkValue {
+        <<enumeration>>
+        BLANK
+        X
+        QUESTION
+        CONFIRMED
+    }
+
+    class CharacterType {
+        <<enumeration>>
+        AMAPOLA
+        RUBIO
+        BLANCO
+        PRADO
+        CELESTE
+        MORA
+    }
+
+    class WeaponType {
+        <<enumeration>>
+        CANDELABRO
+        CUCHILLO
+        TUBERIA_PLOMO
+        PISTOLA
+        CUERDA
+        LLAVE_INGLESA
+    }
+
+    class RoomType {
+        <<enumeration>>
+        KITCHEN
+        DINING_ROOM
+        LOUNGE
+        PATIO
+        GAME_ROOM
+        STUDY
+        BEDROOM
+        BATHROOM
+        GARAGE
+        CENTER
+    }
+
+    class LoginRequest {
+        <<DTO>>
+        String username
+        String password
+    }
+
+    class SignupRequest {
+        <<DTO>>
+        String username
+        String email
+        String password
+        String avatar
+        String authority
+    }
+
+    class JwtResponse {
+        <<DTO>>
+        String token
+        String type
+        Integer id
+        String username
+        List~String~ roles
+    }
+
+    class MessageResponse {
+        <<DTO>>
+        String message
+    }
+
+    class ProfileUpdateRequest {
+        <<DTO>>
+        String username
+        String email
+        String avatar
+    }
+
+    class ProfileResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String email
+        String avatar
+        String token
+    }
+
+    class PublicUserResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String avatar
+    }
+
+    class AdminUserDetailResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String email
+        String avatar
+        AccountStatus accountStatus
+        String authority
+        long finishedGames
+        long wins
+    }
+
+    class ActiveGameResponse {
+        <<DTO>>
+        Integer id
+        String name
+        Integer participantCount
+        Integer maxPlayers
+        List~String~ players
+        GameStatus status
+    }
+
+    class GameHistoryResponse {
+        <<DTO>>
+        Integer id
+        String name
+        Instant playedAt
+        List~String~ participants
+        boolean won
+    }
+
+    class GameStateResponse {
+        <<DTO>>
+        Integer id
+        String name
+        String code
+        Integer maxPlayers
+        GameStatus status
+        boolean solutionSaved
+    }
+
+    class MoveRequest {
+        <<DTO>>
+        Integer targetBoxId
+        int diceRoll
+    }
+
+    class MoveResponse {
+        <<DTO>>
+        Integer boxId
+        int x
+        int y
+        BoxType type
+        RoomType room
+        String message
+    }
+
+    class ReachableBoxDto {
+        <<DTO>>
+        Integer id
+        int x
+        int y
+        BoxType type
+        RoomType room
+    }
+
+    class InitialRollResult {
+        <<DTO>>
+        Integer playerId
+        Integer diceResult
+        boolean orderDetermined
+    }
+
+    class PlayerRoll {
+        <<DTO>>
+        Integer playerId
+        Integer diceResult
+        Integer turnOrder
+    }
+
+    class TurnActionResponse {
+        <<DTO>>
+        boolean landedOnBonus
+    }
+
+    class SuggestionRequest {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class RefuteRequest {
+        <<DTO>>
+        Integer cardId
+    }
+
+    class SuggestionResponse {
+        <<DTO>>
+        Integer id
+        Integer turnId
+        RoomType room
+        CharacterType character
+        WeaponType weapon
+        SuggestionStatus status
+        Integer currentResponderId
+        String currentResponderName
+        Integer suggestedByPlayerId
+        String suggestedByPlayerName
+        Integer refutedByPlayerId
+        String refutedByPlayerName
+        boolean peekAvailable
+    }
+
+    class NeutralCardResponse {
+        <<DTO>>
+        Integer id
+        boolean availableToConsult
+    }
+
+    class AccusationRequest {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class AccusationResponse {
+        <<DTO>>
+        boolean correct
+        GameStatus gameStatus
+    }
+
+    class GameSolutionResponse {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class BonusCardResponse {
+        <<DTO>>
+        Integer id
+        BonusCardEffect effect
+        boolean immediate
+    }
+
+    class BonusCardRevealResponse {
+        <<DTO>>
+        Integer id
+        Integer targetPlayerId
+        String targetPlayerName
+        Integer requesterPlayerId
+        String requesterPlayerName
+    }
+
+    class RevealCardRequest {
+        <<DTO>>
+        Integer cardId
+    }
+
+    class ExtraQuestionRequest {
+        <<DTO>>
+        Integer bonusCardId
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class NotebookMarkUpdateRequest {
+        <<DTO>>
+        NotebookMarkValue value
+    }
+
+    class NotebookMarkResponse {
+        <<DTO>>
+        Integer id
+        NotebookCategory category
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+        NotebookMarkValue value
+    }
+
+    note for BaseEntity "id obligatorio tras persistir. Lo genera la secuencia entity_sequence. Todas las entidades del diagrama la extienden; los DTO no"
+    note for NamedEntity "name longitud 3 a 50. Ninguna entidad de Cluedo extiende esta clase"
+    note for User "username obligatorio, unico, longitud maxima 255. password obligatoria. email obligatorio, unico, formato de correo, longitud maxima 100. avatar opcional, longitud maxima 255. accountStatus obligatorio, ACTIVE por defecto. authority obligatorio: PLAYER o ADMIN"
+    note for Authorities "authority obligatorio, unico y longitud maxima 20"
+    note for Game "name obligatorio, longitud 3 a 40, no repetido entre partidas en WAITING. code obligatorio, unico, 6 caracteres A-Z o 0-9. maxPlayers obligatorio, minimo 2 y maximo 6. turnDurationSeconds obligatorio: 30, 60, 90, 120 o 150; 60 por defecto. status obligatorio. endedAt solo si status es ENDED"
+    note for Player "character obligatorio y unico en la partida. El mismo usuario no se repite en la partida. eliminated obligatorio. turnOrder, si existe, minimo 1. Los dados iniciales son opcionales"
+    note for Board "width y height obligatorios, minimo 1. La mansion es 21 por 19. Se crea al iniciar"
+    note for Box "x e y obligatorios, minimo 0 y unicos en el tablero. type obligatorio. room solo si la casilla pertenece a una habitacion. En pasillo o puerta solo cabe una ficha; en habitacion caben varias"
+    note for WeaponToken "weapon obligatorio y unico en la partida. Al iniciar hay una ficha por arma, en su habitacion inicial"
+    note for CharacterToken "character obligatorio y unico en la partida. Al iniciar se crea una ficha por cada personaje, aunque nadie lo juegue, en su casilla de salida. Sigue al jugador que lo lleva y se traslada a la habitacion al ser sugerido"
+    note for Turn "turnNumber obligatorio, minimo 1. status obligatorio. startedAt obligatorio. diceResult, si existe, minimo 0. hasMoved, movementBonus y extraTurn obligatorios. Como mucho una sugerencia por turno"
+    note for Suggestion "room, character, weapon, status y finalAccusation obligatorios. room es la habitacion de la ficha. Quien responde y quien consulta son opcionales"
+    note for GameDeck "Como mucho 18 cartas. Las 3 de la solucion no se guardan en el mazo"
+    note for GameCard "hidden obligatorio. Sin propietario si es carta neutral o sobrante. En partidas de 2 se apartan 4 cartas ocultas sin propietario"
+    note for RoomCard "room obligatorio. CENTER no es carta de habitacion"
+    note for WeaponCard "weapon obligatorio"
+    note for CharacterCard "character obligatorio"
+    note for BonusDeck "Se crea al iniciar si hay mas de 2 jugadores. No existe durante la espera ni en el modo de dos"
+    note for BonusCard "effect, immediate y used obligatorios. deckOrder registra el orden en el mazo. Sin jugador si sigue en el mazo o esta descartada"
+    note for Solution "characterSolution, weaponSolution y roomSolution obligatorios. Una sola solucion por partida, creada al iniciar y oculta hasta la acusacion"
+    note for NotebookMark "category y value obligatorios. Exactamente uno de character, weapon o room, segun category. Una sola marca por jugador y elemento"
+    note for BonusCardReveal "La partida, quien solicita y quien es consultado son obligatorios. Quien solicita y quien es consultado son jugadores distintos. La carta revelada es opcional hasta resolverla"
+    note for NeutralCardConsultation "Jugador, carta y turno obligatorios. Unica por jugador y turno. Solo en partidas de 2, tras una sugerencia NOT_REFUTED del jugador del turno. La carta es neutral: hidden y sin propietario. Un jugador no consulta dos veces la misma carta"
+    note for RoomType "CENTER no es carta de habitacion. Es la sala desde la que se acusa"
+    note for LoginRequest "username y password obligatorios"
+    note for SignupRequest "username obligatorio, maximo 255. email obligatorio, formato de correo, maximo 100. password obligatoria, maximo 100. avatar opcional, maximo 255. authority opcional"
+    note for ProfileUpdateRequest "username obligatorio, maximo 255. email obligatorio, formato de correo, maximo 100. avatar opcional, maximo 255"
+    note for GameStateResponse "myHand y myBonusCards solo contienen las cartas del usuario que consulta. solution solo cuando la partida ha terminado"
+    note for MoveRequest "targetBoxId obligatorio. diceRoll minimo 1"
+    note for SuggestionRequest "character y weapon obligatorios. room opcional"
+    note for RefuteRequest "cardId obligatorio"
+    note for SuggestionResponse "shownCard solo se envia a quien sugiere, a quien refuta y a quien la ha espiado"
+    note for AccusationRequest "character, weapon y room obligatorios"
+    note for RevealCardRequest "cardId obligatorio"
+    note for ExtraQuestionRequest "bonusCardId, character, weapon y room obligatorios"
+    note for NotebookMarkUpdateRequest "value obligatorio"
+```
+
+El mismo diagrama, sin las notas de restricciones:
+
+```mermaid
+classDiagram
+    GameCard <|-- RoomCard
+    GameCard <|-- WeaponCard
+    GameCard <|-- CharacterCard
+    User "0..*" --> "1" Authorities : authority
+    Player "0..*" --> "1" User : participa
+    Game "0..*" --> "1" User : anfitrion
+    Game "1" <--> "1..6" Player : reune
+    Game "0..1" --> "0..1" Player : ganador
+    Game "1" <--> "0..1" Board : seJuegaEn
+    Board "1" *-- "1..*" Box : contiene
+    Box "0..1" --> "0..1" Box : pasadizo
+    Player "0..*" --> "0..1" Box : ocupa
+    Game "1" <--> "0..6" WeaponToken : coloca
+    WeaponToken "0..*" --> "0..1" Box : reposa
+    Game "1" <--> "0..6" CharacterToken : situa
+    CharacterToken "0..*" --> "0..1" Box : seEncuentra
+    Game "1" <--> "0..*" Turn : seDivideEn
+    Turn "0..*" --> "1" Player : corresponde
+    Turn "1" <--> "0..1" Suggestion : formula
+    Suggestion "0..*" --> "0..1" Player : responde
+    Suggestion "0..*" --> "0..1" Player : consulta
+    Suggestion "0..*" --> "0..1" GameCard : muestra
+    NeutralCardConsultation "0..1" --> "1" Turn : permite
+    NeutralCardConsultation "0..*" --> "1" Player : consultaNeutral
+    NeutralCardConsultation "0..*" --> "1" GameCard : examina
+    Game "1" <--> "0..1" GameDeck : reparte
+    GameDeck "1" *-- "0..18" GameCard : agrupa
+    GameCard "0..*" <--> "0..1" Player : pertenece
+    Game "1" <--> "0..1" BonusDeck : incluye
+    BonusDeck "1" *-- "0..*" BonusCard : agrupa
+    BonusCard "0..*" <--> "0..1" Player : guarda
+    Game "1" <--> "0..1" Solution : oculta
+    Player "1" <--> "0..*" NotebookMark : anota
+    BonusCardReveal "0..*" --> "1" Game : registra
+    BonusCardReveal "0..*" --> "1" Player : solicita
+    BonusCardReveal "0..*" --> "1" Player : esConsultado
+    BonusCardReveal "0..*" --> "0..1" GameCard : revela
+
+    %% DTO de peticion y respuesta
+    GameStateResponse "0..*" --> "1" User : host
+    GameStateResponse "0..*" --> "1..6" Player : players
+    GameStateResponse "0..*" --> "0..1" Player : winner
+    GameStateResponse "0..*" --> "0..1" Board : board
+    GameStateResponse "0..*" --> "0..1" Turn : activeTurn
+    GameStateResponse "0..*" --> "0..6" WeaponToken : weaponTokens
+    GameStateResponse "0..*" --> "0..6" CharacterToken : characterTokens
+    GameStateResponse "0..*" --> "0..*" GameCard : myHand
+    GameStateResponse "0..*" --> "0..*" GameCard : faceUpCards
+    GameStateResponse "1" --> "0..*" BonusCardResponse : myBonusCards
+    GameStateResponse "1" --> "0..1" SuggestionResponse : activeSuggestion
+    GameStateResponse "1" --> "0..*" BonusCardRevealResponse : pendingBonusReveals
+    GameStateResponse "1" --> "0..*" BonusCardRevealResponse : publicBonusReveals
+    GameStateResponse "1" --> "0..1" GameSolutionResponse : solution
+    AccusationResponse "0..*" --> "0..1" Player : winner
+    AccusationResponse "0..*" --> "0..*" GameCard : revealedHiddenCards
+    AccusationResponse "1" --> "0..1" GameSolutionResponse : solution
+    SuggestionResponse "0..*" --> "0..1" GameCard : shownCard
+    NeutralCardResponse "0..*" --> "1" GameCard : revealedCard
+    BonusCardRevealResponse "0..*" --> "0..1" GameCard : revealedCard
+    TurnActionResponse "0..*" --> "1" Turn : turn
+    TurnActionResponse "1" --> "0..1" BonusCardResponse : drawnBonusCard
+    InitialRollResult "1" --> "1..6" PlayerRoll : players
+    ActiveGameResponse ..> Game : from
+    GameHistoryResponse ..> Game : from
+    GameStateResponse ..> Game : from
+    SuggestionResponse ..> Suggestion : from
+    GameSolutionResponse ..> Solution : from
+    BonusCardResponse ..> BonusCard : from
+    BonusCardRevealResponse ..> BonusCardReveal : from
+    NotebookMarkResponse ..> NotebookMark : from
+
+    class BaseEntity {
+        Integer id
+    }
+
+    class NamedEntity {
+        String name
+    }
+
+    class User {
+        String username
+        String password
+        String email
+        String avatar
+        AccountStatus accountStatus
+    }
+
+    class Authorities {
+        String authority
+    }
+
+    class Game {
+        String name
+        String code
+        Integer maxPlayers
+        Integer turnDurationSeconds
+        GameStatus status
+        Instant endedAt
+    }
+
+    class Player {
+        CharacterType character
+        Integer turnOrder
+        Integer initialDiceResult
+        Integer initialDiceOne
+        Integer initialDiceTwo
+        boolean eliminated
+        RoomType lastSuggestionRoom
+    }
+
+    class Board {
+        Integer width
+        Integer height
+    }
+
+    class Box {
+        Integer x
+        Integer y
+        BoxType type
+        RoomType room
+    }
+
+    class WeaponToken {
+        WeaponType weapon
+    }
+
+    class CharacterToken {
+        CharacterType character
+    }
+
+    class Turn {
+        Integer turnNumber
+        TurnStatus status
+        Integer diceResult
+        Integer diceOne
+        Integer diceTwo
+        boolean hasMoved
+        int movementBonus
+        boolean extraTurn
+        Instant startedAt
+        Instant expiresAt
+    }
+
+    class Suggestion {
+        RoomType room
+        CharacterType character
+        WeaponType weapon
+        SuggestionStatus status
+        boolean finalAccusation
+    }
+
+    class GameDeck
+
+    class GameCard {
+        <<abstract>>
+        boolean hidden
+    }
+
+    class RoomCard {
+        RoomType room
+    }
+
+    class WeaponCard {
+        WeaponType weapon
+    }
+
+    class CharacterCard {
+        CharacterType character
+    }
+
+    class BonusDeck
+
+    class BonusCard {
+        BonusCardEffect effect
+        boolean immediate
+        boolean used
+        Integer deckOrder
+    }
+
+    class Solution {
+        CharacterType characterSolution
+        WeaponType weaponSolution
+        RoomType roomSolution
+    }
+
+    class NotebookMark {
+        NotebookCategory category
+        NotebookMarkValue value
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class BonusCardReveal
+
+    class NeutralCardConsultation
+
+    class AccountStatus {
+        <<enumeration>>
+        ACTIVE
+        SUSPENDED
+        BLOCKED
+    }
+
+    class GameStatus {
+        <<enumeration>>
+        WAITING
+        STARTED
+        ENDED
+    }
+
+    class TurnStatus {
+        <<enumeration>>
+        PENDING
+        ACTIVE
+        FINISHED
+        TIMEOUT
+    }
+
+    class SuggestionStatus {
+        <<enumeration>>
+        PENDING
+        REFUTED
+        NOT_REFUTED
+    }
+
+    class BoxType {
+        <<enumeration>>
+        PATH
+        DOOR
+        ROOM
+        BONUS
+        SECRET_PASSAGE
+    }
+
+    class BonusCardEffect {
+        <<enumeration>>
+        EXTRA_DICE_6
+        EXTRA_TURN
+        TELEPORT_ANY_ROOM
+        PEEK_CARD
+        EXTRA_QUESTION
+        REVEAL_CARD
+        SKIP_REFUTATION
+    }
+
+    class NotebookCategory {
+        <<enumeration>>
+        SUSPECT
+        WEAPON
+        ROOM
+    }
+
+    class NotebookMarkValue {
+        <<enumeration>>
+        BLANK
+        X
+        QUESTION
+        CONFIRMED
+    }
+
+    class CharacterType {
+        <<enumeration>>
+        AMAPOLA
+        RUBIO
+        BLANCO
+        PRADO
+        CELESTE
+        MORA
+    }
+
+    class WeaponType {
+        <<enumeration>>
+        CANDELABRO
+        CUCHILLO
+        TUBERIA_PLOMO
+        PISTOLA
+        CUERDA
+        LLAVE_INGLESA
+    }
+
+    class RoomType {
+        <<enumeration>>
+        KITCHEN
+        DINING_ROOM
+        LOUNGE
+        PATIO
+        GAME_ROOM
+        STUDY
+        BEDROOM
+        BATHROOM
+        GARAGE
+        CENTER
+    }
+
+    class LoginRequest {
+        <<DTO>>
+        String username
+        String password
+    }
+
+    class SignupRequest {
+        <<DTO>>
+        String username
+        String email
+        String password
+        String avatar
+        String authority
+    }
+
+    class JwtResponse {
+        <<DTO>>
+        String token
+        String type
+        Integer id
+        String username
+        List~String~ roles
+    }
+
+    class MessageResponse {
+        <<DTO>>
+        String message
+    }
+
+    class ProfileUpdateRequest {
+        <<DTO>>
+        String username
+        String email
+        String avatar
+    }
+
+    class ProfileResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String email
+        String avatar
+        String token
+    }
+
+    class PublicUserResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String avatar
+    }
+
+    class AdminUserDetailResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String email
+        String avatar
+        AccountStatus accountStatus
+        String authority
+        long finishedGames
+        long wins
+    }
+
+    class ActiveGameResponse {
+        <<DTO>>
+        Integer id
+        String name
+        Integer participantCount
+        Integer maxPlayers
+        List~String~ players
+        GameStatus status
+    }
+
+    class GameHistoryResponse {
+        <<DTO>>
+        Integer id
+        String name
+        Instant playedAt
+        List~String~ participants
+        boolean won
+    }
+
+    class GameStateResponse {
+        <<DTO>>
+        Integer id
+        String name
+        String code
+        Integer maxPlayers
+        GameStatus status
+        boolean solutionSaved
+    }
+
+    class MoveRequest {
+        <<DTO>>
+        Integer targetBoxId
+        int diceRoll
+    }
+
+    class MoveResponse {
+        <<DTO>>
+        Integer boxId
+        int x
+        int y
+        BoxType type
+        RoomType room
+        String message
+    }
+
+    class ReachableBoxDto {
+        <<DTO>>
+        Integer id
+        int x
+        int y
+        BoxType type
+        RoomType room
+    }
+
+    class InitialRollResult {
+        <<DTO>>
+        Integer playerId
+        Integer diceResult
+        boolean orderDetermined
+    }
+
+    class PlayerRoll {
+        <<DTO>>
+        Integer playerId
+        Integer diceResult
+        Integer turnOrder
+    }
+
+    class TurnActionResponse {
+        <<DTO>>
+        boolean landedOnBonus
+    }
+
+    class SuggestionRequest {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class RefuteRequest {
+        <<DTO>>
+        Integer cardId
+    }
+
+    class SuggestionResponse {
+        <<DTO>>
+        Integer id
+        Integer turnId
+        RoomType room
+        CharacterType character
+        WeaponType weapon
+        SuggestionStatus status
+        Integer currentResponderId
+        String currentResponderName
+        Integer suggestedByPlayerId
+        String suggestedByPlayerName
+        Integer refutedByPlayerId
+        String refutedByPlayerName
+        boolean peekAvailable
+    }
+
+    class NeutralCardResponse {
+        <<DTO>>
+        Integer id
+        boolean availableToConsult
+    }
+
+    class AccusationRequest {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class AccusationResponse {
+        <<DTO>>
+        boolean correct
+        GameStatus gameStatus
+    }
+
+    class GameSolutionResponse {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class BonusCardResponse {
+        <<DTO>>
+        Integer id
+        BonusCardEffect effect
+        boolean immediate
+    }
+
+    class BonusCardRevealResponse {
+        <<DTO>>
+        Integer id
+        Integer targetPlayerId
+        String targetPlayerName
+        Integer requesterPlayerId
+        String requesterPlayerName
+    }
+
+    class RevealCardRequest {
+        <<DTO>>
+        Integer cardId
+    }
+
+    class ExtraQuestionRequest {
+        <<DTO>>
+        Integer bonusCardId
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class NotebookMarkUpdateRequest {
+        <<DTO>>
+        NotebookMarkValue value
+    }
+
+    class NotebookMarkResponse {
+        <<DTO>>
+        Integer id
+        NotebookCategory category
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+        NotebookMarkValue value
     }
 ```
-_En este caso hemos vuelto a usar mermaid para crear el diagrama de dominio/diseño, pero recuerda que puedes usar cualquier otra herramienta que consideres oportuno para crear tus diagramas e inclurlos en este document como imagen tal y como se explica en [este tutorial](https://www.baeldung.com/ops/github-readme-insert-image)_
+
+#### Vistas parciales del diagrama de dominio
+
+El diagrama completo, con los DTO, es demasiado grande para leerlo de un vistazo. A continuación se descompone en ocho vistas que siguen las mismas áreas que las vistas del diagrama conceptual. La primera vista del conceptual se divide aquí en dos (usuarios y partidas), porque los DTO de autenticación y perfil son muchos. `GameStateResponse` tiene una vista propia porque reúne el estado de toda la partida.
+
+Cada vista muestra con sus atributos las clases que le son propias, entidades, enumeraciones y DTO. Las clases de otras áreas aparecen sin atributos y solo sirven para situar las asociaciones; su detalle está en su propia vista. Las vistas no llevan notas: las restricciones están en el diagrama completo.
+
+| Vista | Clases propias | Clases de contexto |
+|---|---|---|
+| 1. Usuarios y autenticación | User, Authorities, AccountStatus, LoginRequest, SignupRequest, JwtResponse, MessageResponse, ProfileUpdateRequest, ProfileResponse, PublicUserResponse, AdminUserDetailResponse | — |
+| 2. Partidas y participación | Game, Player, GameStatus, ActiveGameResponse, GameHistoryResponse | User |
+| 3. Tablero y fichas | Board, Box, BoxType, WeaponToken, CharacterToken, MoveRequest, MoveResponse, ReachableBoxDto | Game, Player |
+| 4. Turnos, sugerencias y consulta neutral | Turn, TurnStatus, Suggestion, SuggestionStatus, NeutralCardConsultation, InitialRollResult, PlayerRoll, TurnActionResponse, SuggestionRequest, RefuteRequest, SuggestionResponse, NeutralCardResponse | Game, Player, GameCard, BonusCardResponse |
+| 5. Cartas de juego, solución y acusación | GameDeck, GameCard, RoomCard, WeaponCard, CharacterCard, Solution, AccusationRequest, AccusationResponse, GameSolutionResponse | Game, Player |
+| 6. Cartas bonus | BonusDeck, BonusCard, BonusCardEffect, BonusCardReveal, BonusCardResponse, BonusCardRevealResponse, RevealCardRequest, ExtraQuestionRequest | Game, Player, GameCard |
+| 7. Libreta, enumeraciones comunes y clases base | NotebookMark, NotebookCategory, NotebookMarkValue, NotebookMarkUpdateRequest, NotebookMarkResponse, CharacterType, WeaponType, RoomType, BaseEntity, NamedEntity | Player |
+| 8. Estado de la partida enviado al cliente | GameStateResponse | Game, User, Player, Board, Turn, WeaponToken, CharacterToken, GameCard, BonusCardResponse, SuggestionResponse, BonusCardRevealResponse, GameSolutionResponse |
+
+##### Vista 1: Usuarios y autenticación
+
+Las cuentas de la plataforma y su rol. Los DTO de esta vista son los del registro, el inicio de sesión, el perfil propio y la gestión de usuarios por el administrador. Ninguno guarda referencias a entidades: copian los datos que necesitan.
+
+```mermaid
+classDiagram
+    User "0..*" --> "1" Authorities : authority
+
+    class User {
+        String username
+        String password
+        String email
+        String avatar
+        AccountStatus accountStatus
+    }
+
+    class Authorities {
+        String authority
+    }
+
+    class AccountStatus {
+        <<enumeration>>
+        ACTIVE
+        SUSPENDED
+        BLOCKED
+    }
+
+    class LoginRequest {
+        <<DTO>>
+        String username
+        String password
+    }
+
+    class SignupRequest {
+        <<DTO>>
+        String username
+        String email
+        String password
+        String avatar
+        String authority
+    }
+
+    class JwtResponse {
+        <<DTO>>
+        String token
+        String type
+        Integer id
+        String username
+        List~String~ roles
+    }
+
+    class MessageResponse {
+        <<DTO>>
+        String message
+    }
+
+    class ProfileUpdateRequest {
+        <<DTO>>
+        String username
+        String email
+        String avatar
+    }
+
+    class ProfileResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String email
+        String avatar
+        String token
+    }
+
+    class PublicUserResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String avatar
+    }
+
+    class AdminUserDetailResponse {
+        <<DTO>>
+        Integer id
+        String username
+        String email
+        String avatar
+        AccountStatus accountStatus
+        String authority
+        long finishedGames
+        long wins
+    }
+```
+
+##### Vista 2: Partidas y participación
+
+La partida, sus jugadores, el anfitrión y el ganador. Los DTO resumen una partida para el listado de partidas en curso y para el historial del usuario.
+
+```mermaid
+classDiagram
+    Player "0..*" --> "1" User : participa
+    Game "0..*" --> "1" User : anfitrion
+    Game "1" <--> "1..6" Player : reune
+    Game "0..1" --> "0..1" Player : ganador
+    ActiveGameResponse ..> Game : from
+    GameHistoryResponse ..> Game : from
+
+    class Game {
+        String name
+        String code
+        Integer maxPlayers
+        Integer turnDurationSeconds
+        GameStatus status
+        Instant endedAt
+    }
+
+    class Player {
+        CharacterType character
+        Integer turnOrder
+        Integer initialDiceResult
+        Integer initialDiceOne
+        Integer initialDiceTwo
+        boolean eliminated
+        RoomType lastSuggestionRoom
+    }
+
+    class GameStatus {
+        <<enumeration>>
+        WAITING
+        STARTED
+        ENDED
+    }
+
+    class ActiveGameResponse {
+        <<DTO>>
+        Integer id
+        String name
+        Integer participantCount
+        Integer maxPlayers
+        List~String~ players
+        GameStatus status
+    }
+
+    class GameHistoryResponse {
+        <<DTO>>
+        Integer id
+        String name
+        Instant playedAt
+        List~String~ participants
+        boolean won
+    }
+
+    class User
+```
+
+##### Vista 3: Tablero y fichas
+
+El tablero, sus casillas y las fichas que hay sobre ellas. Los DTO son la petición de movimiento, su resultado y las casillas alcanzables con la tirada.
+
+```mermaid
+classDiagram
+    Game "1" <--> "0..1" Board : seJuegaEn
+    Board "1" *-- "1..*" Box : contiene
+    Box "0..1" --> "0..1" Box : pasadizo
+    Player "0..*" --> "0..1" Box : ocupa
+    Game "1" <--> "0..6" WeaponToken : coloca
+    WeaponToken "0..*" --> "0..1" Box : reposa
+    Game "1" <--> "0..6" CharacterToken : situa
+    CharacterToken "0..*" --> "0..1" Box : seEncuentra
+
+    class Board {
+        Integer width
+        Integer height
+    }
+
+    class Box {
+        Integer x
+        Integer y
+        BoxType type
+        RoomType room
+    }
+
+    class BoxType {
+        <<enumeration>>
+        PATH
+        DOOR
+        ROOM
+        BONUS
+        SECRET_PASSAGE
+    }
+
+    class WeaponToken {
+        WeaponType weapon
+    }
+
+    class CharacterToken {
+        CharacterType character
+    }
+
+    class MoveRequest {
+        <<DTO>>
+        Integer targetBoxId
+        int diceRoll
+    }
+
+    class MoveResponse {
+        <<DTO>>
+        Integer boxId
+        int x
+        int y
+        BoxType type
+        RoomType room
+        String message
+    }
+
+    class ReachableBoxDto {
+        <<DTO>>
+        Integer id
+        int x
+        int y
+        BoxType type
+        RoomType room
+    }
+
+    class Game
+
+    class Player
+```
+
+##### Vista 4: Turnos, sugerencias y consulta neutral
+
+El desarrollo de la partida por turnos. Los DTO cubren la tirada inicial que fija el orden, el resultado de una acción de turno, la sugerencia con su refutación y la consulta de una carta neutral.
+
+```mermaid
+classDiagram
+    Game "1" <--> "0..*" Turn : seDivideEn
+    Turn "0..*" --> "1" Player : corresponde
+    Turn "1" <--> "0..1" Suggestion : formula
+    Suggestion "0..*" --> "0..1" Player : responde
+    Suggestion "0..*" --> "0..1" Player : consulta
+    Suggestion "0..*" --> "0..1" GameCard : muestra
+    NeutralCardConsultation "0..1" --> "1" Turn : permite
+    NeutralCardConsultation "0..*" --> "1" Player : consultaNeutral
+    NeutralCardConsultation "0..*" --> "1" GameCard : examina
+    SuggestionResponse "0..*" --> "0..1" GameCard : shownCard
+    NeutralCardResponse "0..*" --> "1" GameCard : revealedCard
+    TurnActionResponse "0..*" --> "1" Turn : turn
+    TurnActionResponse "1" --> "0..1" BonusCardResponse : drawnBonusCard
+    InitialRollResult "1" --> "1..6" PlayerRoll : players
+    SuggestionResponse ..> Suggestion : from
+
+    class Turn {
+        Integer turnNumber
+        TurnStatus status
+        Integer diceResult
+        Integer diceOne
+        Integer diceTwo
+        boolean hasMoved
+        int movementBonus
+        boolean extraTurn
+        Instant startedAt
+        Instant expiresAt
+    }
+
+    class TurnStatus {
+        <<enumeration>>
+        PENDING
+        ACTIVE
+        FINISHED
+        TIMEOUT
+    }
+
+    class Suggestion {
+        RoomType room
+        CharacterType character
+        WeaponType weapon
+        SuggestionStatus status
+        boolean finalAccusation
+    }
+
+    class SuggestionStatus {
+        <<enumeration>>
+        PENDING
+        REFUTED
+        NOT_REFUTED
+    }
+
+    class NeutralCardConsultation
+
+    class InitialRollResult {
+        <<DTO>>
+        Integer playerId
+        Integer diceResult
+        boolean orderDetermined
+    }
+
+    class PlayerRoll {
+        <<DTO>>
+        Integer playerId
+        Integer diceResult
+        Integer turnOrder
+    }
+
+    class TurnActionResponse {
+        <<DTO>>
+        boolean landedOnBonus
+    }
+
+    class SuggestionRequest {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class RefuteRequest {
+        <<DTO>>
+        Integer cardId
+    }
+
+    class SuggestionResponse {
+        <<DTO>>
+        Integer id
+        Integer turnId
+        RoomType room
+        CharacterType character
+        WeaponType weapon
+        SuggestionStatus status
+        Integer currentResponderId
+        String currentResponderName
+        Integer suggestedByPlayerId
+        String suggestedByPlayerName
+        Integer refutedByPlayerId
+        String refutedByPlayerName
+        boolean peekAvailable
+    }
+
+    class NeutralCardResponse {
+        <<DTO>>
+        Integer id
+        boolean availableToConsult
+    }
+
+    class Game
+
+    class Player
+
+    class GameCard
+
+    class BonusCardResponse
+```
+
+##### Vista 5: Cartas de juego, solución y acusación
+
+El mazo de pistas, la solución oculta y la acusación final, que se compara con ella. La respuesta de la acusación revela la solución y las cartas ocultas.
+
+```mermaid
+classDiagram
+    GameCard <|-- RoomCard
+    GameCard <|-- WeaponCard
+    GameCard <|-- CharacterCard
+    Game "1" <--> "0..1" GameDeck : reparte
+    GameDeck "1" *-- "0..18" GameCard : agrupa
+    GameCard "0..*" <--> "0..1" Player : pertenece
+    Game "1" <--> "0..1" Solution : oculta
+    AccusationResponse "0..*" --> "0..1" Player : winner
+    AccusationResponse "0..*" --> "0..*" GameCard : revealedHiddenCards
+    AccusationResponse "1" --> "0..1" GameSolutionResponse : solution
+    GameSolutionResponse ..> Solution : from
+
+    class GameDeck
+
+    class GameCard {
+        <<abstract>>
+        boolean hidden
+    }
+
+    class RoomCard {
+        RoomType room
+    }
+
+    class WeaponCard {
+        WeaponType weapon
+    }
+
+    class CharacterCard {
+        CharacterType character
+    }
+
+    class Solution {
+        CharacterType characterSolution
+        WeaponType weaponSolution
+        RoomType roomSolution
+    }
+
+    class AccusationRequest {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class AccusationResponse {
+        <<DTO>>
+        boolean correct
+        GameStatus gameStatus
+    }
+
+    class GameSolutionResponse {
+        <<DTO>>
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class Game
+
+    class Player
+```
+
+##### Vista 6: Cartas bonus
+
+El mazo bonus, las cartas de cada jugador y las revelaciones que piden. Los DTO son la carta bonus vista por su dueño, la revelación, la elección de carta al revelar y la pregunta extra.
+
+```mermaid
+classDiagram
+    Game "1" <--> "0..1" BonusDeck : incluye
+    BonusDeck "1" *-- "0..*" BonusCard : agrupa
+    BonusCard "0..*" <--> "0..1" Player : guarda
+    BonusCardReveal "0..*" --> "1" Game : registra
+    BonusCardReveal "0..*" --> "1" Player : solicita
+    BonusCardReveal "0..*" --> "1" Player : esConsultado
+    BonusCardReveal "0..*" --> "0..1" GameCard : revela
+    BonusCardRevealResponse "0..*" --> "0..1" GameCard : revealedCard
+    BonusCardResponse ..> BonusCard : from
+    BonusCardRevealResponse ..> BonusCardReveal : from
+
+    class BonusDeck
+
+    class BonusCard {
+        BonusCardEffect effect
+        boolean immediate
+        boolean used
+        Integer deckOrder
+    }
+
+    class BonusCardEffect {
+        <<enumeration>>
+        EXTRA_DICE_6
+        EXTRA_TURN
+        TELEPORT_ANY_ROOM
+        PEEK_CARD
+        EXTRA_QUESTION
+        REVEAL_CARD
+        SKIP_REFUTATION
+    }
+
+    class BonusCardReveal
+
+    class BonusCardResponse {
+        <<DTO>>
+        Integer id
+        BonusCardEffect effect
+        boolean immediate
+    }
+
+    class BonusCardRevealResponse {
+        <<DTO>>
+        Integer id
+        Integer targetPlayerId
+        String targetPlayerName
+        Integer requesterPlayerId
+        String requesterPlayerName
+    }
+
+    class RevealCardRequest {
+        <<DTO>>
+        Integer cardId
+    }
+
+    class ExtraQuestionRequest {
+        <<DTO>>
+        Integer bonusCardId
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class Game
+
+    class Player
+
+    class GameCard
+```
+
+##### Vista 7: Libreta, enumeraciones comunes y clases base
+
+La libreta de investigación con sus DTO, las tres enumeraciones que usan casi todas las vistas y las clases base del marco, que se muestran sueltas.
+
+```mermaid
+classDiagram
+    Player "1" <--> "0..*" NotebookMark : anota
+    NotebookMarkResponse ..> NotebookMark : from
+
+    class NotebookMark {
+        NotebookCategory category
+        NotebookMarkValue value
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+    }
+
+    class NotebookCategory {
+        <<enumeration>>
+        SUSPECT
+        WEAPON
+        ROOM
+    }
+
+    class NotebookMarkValue {
+        <<enumeration>>
+        BLANK
+        X
+        QUESTION
+        CONFIRMED
+    }
+
+    class NotebookMarkUpdateRequest {
+        <<DTO>>
+        NotebookMarkValue value
+    }
+
+    class NotebookMarkResponse {
+        <<DTO>>
+        Integer id
+        NotebookCategory category
+        CharacterType character
+        WeaponType weapon
+        RoomType room
+        NotebookMarkValue value
+    }
+
+    class CharacterType {
+        <<enumeration>>
+        AMAPOLA
+        RUBIO
+        BLANCO
+        PRADO
+        CELESTE
+        MORA
+    }
+
+    class WeaponType {
+        <<enumeration>>
+        CANDELABRO
+        CUCHILLO
+        TUBERIA_PLOMO
+        PISTOLA
+        CUERDA
+        LLAVE_INGLESA
+    }
+
+    class RoomType {
+        <<enumeration>>
+        KITCHEN
+        DINING_ROOM
+        LOUNGE
+        PATIO
+        GAME_ROOM
+        STUDY
+        BEDROOM
+        BATHROOM
+        GARAGE
+        CENTER
+    }
+
+    class BaseEntity {
+        Integer id
+    }
+
+    class NamedEntity {
+        String name
+    }
+
+    class Player
+```
+
+##### Vista 8: Estado de la partida enviado al cliente
+
+`GameStateResponse` es la foto completa de la partida que recibe el frontend en cada consulta. Referencia casi todas las entidades y varios DTO de otras vistas, así que tiene una vista propia.
+
+```mermaid
+classDiagram
+    GameStateResponse "0..*" --> "1" User : host
+    GameStateResponse "0..*" --> "1..6" Player : players
+    GameStateResponse "0..*" --> "0..1" Player : winner
+    GameStateResponse "0..*" --> "0..1" Board : board
+    GameStateResponse "0..*" --> "0..1" Turn : activeTurn
+    GameStateResponse "0..*" --> "0..6" WeaponToken : weaponTokens
+    GameStateResponse "0..*" --> "0..6" CharacterToken : characterTokens
+    GameStateResponse "0..*" --> "0..*" GameCard : myHand
+    GameStateResponse "0..*" --> "0..*" GameCard : faceUpCards
+    GameStateResponse "1" --> "0..*" BonusCardResponse : myBonusCards
+    GameStateResponse "1" --> "0..1" SuggestionResponse : activeSuggestion
+    GameStateResponse "1" --> "0..*" BonusCardRevealResponse : pendingBonusReveals
+    GameStateResponse "1" --> "0..*" BonusCardRevealResponse : publicBonusReveals
+    GameStateResponse "1" --> "0..1" GameSolutionResponse : solution
+    GameStateResponse ..> Game : from
+
+    class GameStateResponse {
+        <<DTO>>
+        Integer id
+        String name
+        String code
+        Integer maxPlayers
+        GameStatus status
+        boolean solutionSaved
+    }
+
+    class Game
+
+    class User
+
+    class Player
+
+    class Board
+
+    class Turn
+
+    class WeaponToken
+
+    class CharacterToken
+
+    class GameCard
+
+    class BonusCardResponse
+
+    class SuggestionResponse
+
+    class BonusCardRevealResponse
+
+    class GameSolutionResponse
+```
 
 ### Diagrama de Capas (incluyendo Controladores, Servicios y Repositorios)
-_En esta sección debe proporcionar un diagrama UML de clases que describa el conjunto de controladores, servicios, y repositorios implementados, incluya la división en capas del sistema como paquetes horizontales tal y como se muestra en el siguiente ejemplo:_
 
-![your-UML-diagram-name](http://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/gii-is-DP1/group-project-seed/main/docs/diagrams/LayersUMLPackageDiagram.iuml)
+<br>
 
-*Nota importante para el alumno*: A la hora de entregar el proyecto, debes modificar la url para que esté asociada al respositorio concreto de tu proyecto. Date cuenta de que ahora mismo apunta al repositorio _gii-is-DP1/group-project-seed_.
+![Diagrama de capas](https://www.plantuml.com/plantuml/png/Z9N1Rjim38RlUGgXzm9xW29ObWnR3nk6fCCkkR0own1MI46YksN3tdtkah21qLYwMUBtamBu1NcV5PBs-p0B-AHEnILgT-eQIkYLX6Uv8uwGOEyY-0vQtEWXe7if0xS1Bu10Z7g8w2JfJYuAUGUD_2HktHE4V1dn0N9Ug2Pwx1NllV26VgDxDvkTfhcR9KHm3RgOC2ChU1BUyb9OamHePBY-SP3TwIPWokxFp1rRkqMlkzUAkxlpTfZFZVgUCQqnQvdy17ki8n_wn7Namli-Wv9Kyfk-RJ7Nyrz5yL6agwC_2FTv2QbPupD2g0qDWJAs6be6YPXocVtuosDK4luCt0obAma7pJDv789_tv0cI4l-_nTZAvvaonjCGu3aQCtnX6DbJjV3f7py6ibofMvvIQI4kTHcXGeKpjZzFeOnQj9TQMMgJTLDi0dAj9gWRDDJmB9GDx_Aa4auWPhTKymFX2Zy81to2Bjgpekab1NP4snvZL4ogQIpDwyNPtTigLOw34EI7TusP1AsvPUfRm4EXT6coZHbIwvxshAQNA7logHjlXOrIIe3TS_OIEYLX8ka-VS5Kg7loCGoRB_82NPmT_GVTtix_zTe7UD44WKn6CvzgfNsAf016VT7BH5OtrWgOlypNUtgPx_Ei2LNXCNk-pCoWYvLZqLsWALxiP3Ai528FDKmIzia_ffgiQiUgbCjzcLnX4r6MVABdMH9RKY_qQRHkpqUcWnArzKjxsnAJt32UTPT616cJ7O1w8rQDOcQsrAt5Wva3_Zw-I0IkKctzT2HSGS0Tv4r3usvMzJPUEhMeu7c2u1fmm4Pou9xU0bzMOIH579a6W2q3H3R1Wo8E3jGbYko3e2WTafiEoMsdJtSethb4D152PUXxeYAkf__wAzt7H4kEIAqmS4S_yCv0Db-_PRLFP6WOnsWdIX-6skjYXSgkGquM3yDiHs9rIuqZfT1qFaY8ho1q1wzp_DPOi8hDlwzVxrzVtxy0000)
+
+![Diagrama de capas](https://www.plantuml.com/plantuml/png/ZPFTQjj048Nlzoc6NBKNWHRgGY6OkEbFBqeeSVi0uzLONhoQ4RkZj6dfK-KHycALS4c6zGRhpjRvpY1qphdCYac7BZgL7bHW8whIGHCIUGt2pkLzu1uJTj2ZtsDBQxsB19EEt4OoG0nCUjSJIDAT627li96VWLlOOipMqj0MXwYVXFKQEu9L2XZh-Zhy9dZzzlY5diHtTV7mnXk9ZT5zn9oVh0iZiJIKgOSthyp3XBoV7YuMpls_3MVVqWYoeWyFztm6VnmSxi9gqDsLi2Q9aH9SNFZ7Fylb8_KZKxgXhAV9pzZHFFBxa7WUkV9-oAX1PlBheMqfp-UlHMaZifz7lnSUyXMcvePk2UDSqsWuZNqOJqRfAUNJxCTVddeDmb-Gcr5wnW7Ot0PFe_6lwSFNX_isU8I6WAaL7mHU9DfI8lO1NvODMLEQZeo7y-5NqOsQRlsIWWRADSmMfwRRkjJriYHrobQZIfLfrO2oCLMctfCAEYLIxE_yV6a_U4MstzkLkvoDL59nPhg6jC4uirc3s6oS7Mi97eVax5PB_3WjPwPQm6KchhvJwwWdvCgjJgXjXBiaReOk_WC0)
+
+![Diagrama de capas](https://www.plantuml.com/plantuml/png/V9BFRjH03CRlUGgh9xY1n29nety4GeAgQeeuUoVUh9N9E1exHGlYgNW4NWo5LbqpE-drzuk_M9_dlHfccyVOc4nW0binan4wpXIC9JMD3fmcp3Z2X670dbexH8B5O-eZkGyY9xB3H23PzkA4xh6Jxvnws65KFzBH3kTe7oJPDOu4vvanrdtBFmXUlprTw2ZVrUN3nbk9dVCXekfnTEDKaewK9dZpoi6CQLZWPjCqZzbmzldFxvu3GaUGg9V00YyoxIXJ2emlp-1d0mz_WgzA-OeCEMfB-Pu3VHgd-9z-v4_iVBQzP3OcBTL77AbaTtDE9n4Xp8h6ScBQkUz9Q-P2C7SblAom2qcpFYjkwPumblfQZBOYGyc_4KwIxcIWfvr-kR9lA2kh_QksRFQM9b4soOTQUzww0Ylu9kAXchQKwx7lQYN-SbrTKHYyAdkhEz_fsXShoQt4URcrK-Krlc0k9ikZU5k-8YUNezLVE_njh0vI48Y188hk-ovp1H6yYkxKdVSNiWgFpp3h_dGgdQxASTnyhctnhvJxLNNAAJoRUHR6BbXs9mJS3SizmTdiMbqigqB0MupMJweXpsfCnGt5vetPaz8QKbfZIciebtUMfJTCZmEWgGckPbsvyw0USL88vWUfU6ac-jIJDj8ZcTNuWg86GrQ37PEDzs275kBH4h87mA-tgCxUH3bQfC_qHprDfFlh-_nztdy0)
 
 
-_El diagrama debe especificar además las relaciones de uso entre controladores y servicios, entre servicios y servicios, y entre servicios y repositorios._
-_Tal y como se muestra en el diagrama de ejemplo, para el caso de los repositorios se deben especificar las consultas personalizadas creadas (usando la signatura de su método asociado)._
+
 
 _En este caso, como mermaid no soporta la definición de paquetes, hemos usado una [herramienta muy similar llamada plantUML}(https://www.plantuml.com/). Esta otra herramienta tiene un formulario para visualizar los diagramas previamente disponible en [https://www.plantuml.com/plantuml/uml/}(https://www.plantuml.com/plantuml/uml/). Lo que hemos hecho es preparar el diagrama en ese formulario, y una vez teníamos el diagrama lista, grabarlo en un fichero aparte dentro del propio repositorio, y enlazarlo con el formulario para que éste nos genera la imagen del diagrama usando una funcionalizad que nos permite especificar el código del diagrama a partir de una url. Por ejemplo, si accedes a esta url verás el editor con el código cargado a partir del fichero del repositorio original: [http://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/gii-is-DP1/group-project-seed/main/docs/diagrams/LayersUMLPackageDiagram.iuml](http://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/gii-is-DP1/group-project-seed/main/docs/diagrams/LayersUMLPackageDiagram.iuml)._
 
@@ -84,97 +1849,492 @@ Por ejemplo, para la pantalla de visualización de métricas del usuario en un h
     - $\color{red}{\textsf{FrequentCoPlayersTable – Muestra los jugadores  con los que más se  ha jugado (de M en M donde M es un parámetro definido por la configuración del componente). Concretamente, se mostrarán la el nombre, la fecha de la última partida, la localización del jugador el porcentaje de partidas jugadas por ambos en las que el usuario ha ganado y si el jugador es amigo o no del usuario.}}$
 
 ## Patrones de diseño y arquitectónicos aplicados
-En esta sección de especificar el conjunto de patrones de diseño y arquitectónicos aplicados durante el proyecto. Para especificar la aplicación de cada patrón puede usar la siguiente plantilla:
 
-### Patrón: < Nombre del patrón >
-*Tipo*: Arquitectónico | de Diseño
+### Patrón: Arquitectura en 3 Capas 
+*Tipo*: Arquitectónico
 
 *Contexto de Aplicación*
 
-Describir las partes de la aplicación donde se ha aplicado el patrón. Si se considera oportuno especificar el paquete donde se han incluido los elementos asociados a la aplicación del patrón.
+El backend separa la exposición HTTP, la lógica de aplicación y el acceso a datos. Los controladores REST de paquetes como `game`, `turn`, `board`, `suggestion` y `accusation` reciben peticiones; servicios como `GameService`, `TurnService` y `BoardService` aplican las reglas del juego; y repositorios JPA como `GameRepository`, `TurnRepository` y `BoardRepository` consultan y persisten entidades. React constituye la capa de presentación del cliente y accede al backend mediante sus módulos de servicios HTTP.
 
 *Clases o paquetes creados*
 
-Indicar las clases o paquetes creados como resultado de la aplicación del patrón.
+- `es.us.dp1.L5_5_26_27.cluedo.game`: `GameRestController`, `GameService`, `GameRepository`.
+- `es.us.dp1.L5_5_26_27.cluedo.turn`: `TurnRestController`, `TurnService`, `TurnRepository`.
+- `es.us.dp1.L5_5_26_27.cluedo.board`: `BoardController`, `BoardService`, `BoardRepository`.
+- Paquetes de dominio como `suggestion`, `accusation`, `card`, `player`, `character`, `weapon` y `notebook`, con controladores, servicios y repositorios propios donde corresponde.
+- Frontend: `frontend/src/App.jsx`, `frontend/src/services/api.js` y módulos como `frontend/src/services/games.js`.
 
 *Ventajas alcanzadas al aplicar el patrón*
 
-Describir porqué era interesante aplicar el patrón.
+La separación asigna responsabilidades concretas a cada capa: los controladores gestionan el protocolo HTTP, los servicios concentran reglas y transacciones, y los repositorios encapsulan la persistencia. Esto reduce el acoplamiento entre reglas de Cluedo, base de datos e interfaz, mejora la cohesión y permite evolucionar o verificar cada parte con menor impacto en las demás.
+
+### Patrón: API REST y Single Page Application (SPA)
+*Tipo*: Arquitectónico
+
+*Contexto de Aplicación*
+
+La aplicación presenta una interfaz React de una sola página que consume endpoints HTTP del backend Spring. Los controladores bajo `cluedo` exponen recursos de autenticación, partidas, turnos, tablero, perfil y libreta; en el cliente, `services/api.js` centraliza el acceso y `services/games.js`, `services/auth.js` y otros módulos implementan llamadas por funcionalidad. La interfaz actualiza vistas y estado sin requerir una navegación tradicional entre páginas.
+
+*Clases o paquetes creados*
+
+- Backend: `GameRestController`, `TurnRestController`, `BoardController`, `SuggestionRestController`, `AccusationRestController`, `NotebookRestController`, `AuthController`, `ProfileRestController`.
+- Frontend: `frontend/src/App.jsx`, `frontend/src/index.jsx`, `frontend/src/services/api.js`, `frontend/src/services/games.js`, `frontend/src/services/auth.js`, `frontend/src/game/GamePlay.jsx`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+La API proporciona un contrato HTTP independiente de la presentación, mientras que la SPA compone pantallas y conserva el estado de interacción en el navegador. Esta separación permite desarrollar y mantener cliente y servidor por separado, reutilizar endpoints desde distintas vistas y centralizar en el backend la validación de las operaciones y permisos.
+
+### Patrón: Capa de Servicio y Modelo de Dominio (Service Layer + Domain Model)
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+Los servicios coordinan casos de uso y reglas del juego utilizando un modelo persistente que representa conceptos del dominio. Por ejemplo, `TurnService` controla el ciclo de vida de turnos y `SuggestionService` gestiona sugerencias y refutaciones; `Game`, `Turn`, `Player`, `Board`, `Box`, `Suggestion` y las entidades de cartas representan el estado y las relaciones de la partida mediante JPA. Las entidades no sustituyen a los servicios como punto de coordinación de los casos de uso.
+
+*Clases o paquetes creados*
+
+- Servicios: `GameService`, `TurnService`, `BoardService`, `SuggestionService`, `AccusationService`, `CardService`, `NotebookService`.
+- Modelo de dominio: `Game`, `Turn`, `Player`, `Board`, `Box`, `Suggestion`, `Solution`, `GameCard`, `NotebookMark`.
+- Estados del turno: `TurnStatus`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+La capa de servicio ofrece operaciones de aplicación con reglas centralizadas y transacciones, evitando que estas queden dispersas entre controladores. El modelo de dominio expresa los conceptos y asociaciones propios de Cluedo, lo que favorece alta cohesión, reglas consistentes entre distintos clientes y cambios localizados cuando evoluciona el juego.
+
+### Patrón: Repositorio (Repository)
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+Los repositorios de Spring Data JPA abstraen las consultas y operaciones de persistencia sobre entidades del dominio. Los servicios los utilizan para recuperar partidas, turnos, jugadores, cartas y otros datos sin incorporar consultas SQL ni detalles de Hibernate a la lógica de cada caso de uso.
+
+*Clases o paquetes creados*
+
+- `game.GameRepository`, `turn.TurnRepository`, `board.BoardRepository`, `player.PlayerRepository`.
+- `suggestion.SuggestionRepository`, `notebook.NotebookMarkRepository`.
+- `card.GameCardRepository`, `card.GameDeckRepository`, `card.SolutionRepository`.
+- `character.CharacterTokenRepository`, `weapon.WeaponTokenRepository`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+El patrón oculta los mecanismos de consulta tras interfaces enfocadas a cada entidad, manteniendo los servicios centrados en reglas de aplicación. Spring Data reduce código repetitivo, facilita reutilizar consultas y limita el acoplamiento entre el dominio y la tecnología de persistencia.
+
+### Patrón: Data Transfer Object (DTO)
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+Los controladores reciben solicitudes y devuelven respuestas mediante tipos de transporte específicos en lugar de exponer directamente todas las entidades JPA. En los paquetes funcionales hay objetos `Request`, `Response` y `Dto` que definen los datos aceptados y publicados por la API. En particular, `GameStateResponse` permite construir el estado visible de la partida para el usuario y separar esa representación de las relaciones internas y los datos secretos.
+
+*Clases o paquetes creados*
+
+- `game.GameStateResponse`, `game.GameHistoryResponse`, `game.ActiveGameResponse`, `game.GameSolutionResponse`.
+- `turn.TurnActionResponse`.
+- `suggestion.SuggestionRequest`, `suggestion.SuggestionResponse`, `suggestion.RefuteRequest`.
+- `accusation.AccusationRequest`, `accusation.AccusationResponse`.
+- `boxMovement.MoveRequest`, `boxMovement.MoveResponse`, `boxMovement.ReachableBoxDto`.
+- `notebook.NotebookMarkUpdateRequest`, `notebook.NotebookMarkResponse`.
+- `user.ProfileUpdateRequest`, `user.ProfileResponse`, `user.PublicUserResponse`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+Los DTO definen contratos explícitos para cada operación, evitan acoplar la API al esquema completo de persistencia y permiten validar entradas en el límite HTTP. También ayudan a controlar qué información se comparte, aspecto esencial para no revelar la solución ni las cartas privadas de otros participantes.
+
+### Patrón: Inyección de Dependencias (Dependency Injection)
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+Spring administra los componentes y conecta sus dependencias. Los servicios reciben repositorios y otros servicios para ejecutar operaciones, y la configuración de seguridad declara componentes como `SecurityFilterChain`, `PasswordEncoder` y `AuthenticationManager` mediante beans. En `SecurityConfiguration` se observan dependencias inyectadas con `@Autowired`; los componentes de aplicación se registran mediante anotaciones de Spring.
+
+*Clases o paquetes creados*
+
+- Servicios y controladores anotados como componentes Spring, entre ellos `GameService`, `TurnService`, `GameRestController` y `TurnRestController`.
+- Interfaces de repositorio Spring Data como `GameRepository` y `TurnRepository`.
+- `configuration.SecurityConfiguration`, `configuration.jwt.AuthTokenFilter`, `configuration.services.UserDetailsServiceImpl`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+La creación y conexión de dependencias queda a cargo del contenedor, lo que reduce el acoplamiento a implementaciones concretas y evita que cada clase construya manualmente sus colaboradores. Esto facilita sustituir dependencias, mantener responsabilidades claras y aislar componentes en pruebas.
+
+### Patrón: Cadena de filtros de seguridad y manejo centralizado de excepciones
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+Spring Security procesa las peticiones HTTP mediante una cadena de filtros configurada en `SecurityConfiguration`. `AuthTokenFilter` valida el token JWT antes de que la petición alcance los controladores; las reglas de autorización determinan el acceso según ruta y autoridad. El manejo global de excepciones complementa este flujo: `ExceptionHandlerController`, anotado con `@RestControllerAdvice`, transforma excepciones de aplicación y validación en respuestas HTTP uniformes. El manejador global es un mecanismo transversal complementario, no un eslabón de la cadena JWT.
+
+*Clases o paquetes creados*
+
+- `configuration.SecurityConfiguration` y su `SecurityFilterChain`.
+- `configuration.jwt.AuthTokenFilter`, `configuration.jwt.JwtUtils`, `configuration.jwt.AuthEntryPointJwt`.
+- `configuration.services.UserDetailsServiceImpl`, `configuration.services.UserDetailsImpl`.
+- `exceptions.ExceptionHandlerController`, `exceptions.ErrorMessage` y excepciones de dominio como `NotYourTurnException`, `TurnExpiredException` y `ResourceNotFoundException`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+El procesamiento de autenticación y autorización se aplica de forma consistente antes de ejecutar las operaciones de negocio, y centralizar la conversión de errores evita repetir esa tarea en cada controlador. Las responsabilidades de seguridad y tratamiento HTTP quedan separadas de las reglas de Cluedo, lo que mejora la mantenibilidad y reduce el riesgo de accesos indebidos o respuestas inconsistentes.
+
+### Patrón: Estado (State) para el ciclo de vida del turno
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+El ciclo de vida del turno se representa con el atributo de estado de `Turn` y el enum `TurnStatus`, con valores como `ACTIVE` y `TIMEOUT`. `TurnService` consulta y modifica ese estado al iniciar, terminar o expirar un turno, y valida las acciones según el estado actual. La implementación utiliza un estado explícito y transiciones coordinadas por el servicio; no una jerarquía de clases de estado polimórficas.
+
+*Clases o paquetes creados*
+
+- `turn.Turn`, `turn.TurnStatus`, `turn.TurnService`, `turn.TurnRepository`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+El estado explícito permite persistir y consultar el ciclo de vida, y hace visibles las condiciones que habilitan cada acción. Centralizar sus transiciones en `TurnService` reduce cambios incoherentes y facilita añadir o ajustar reglas del turno sin repartirlas por los controladores.
+
+### Patrón: Hooks reutilizables en React (Custom Hooks)
+*Tipo*: de Diseño
+
+*Contexto de Aplicación*
+
+El cliente encapsula estado y comportamiento reutilizable de React en hooks propios. `useAuth` gestiona el acceso al contexto de autenticación, `useFetchState` agrupa estado de carga y datos, y `useBoardMovement` concentra cálculos y comportamiento de movimiento del tablero para no mezclar esa lógica con el marcado de los componentes.
+
+*Clases o paquetes creados*
+
+- `frontend/src/hooks/useAuth.js`.
+- `frontend/src/hooks/useFetchState.js`.
+- `frontend/src/hooks/useBoardMovement.js`.
+- `frontend/src/hooks/useLocalStorage.js`, `frontend/src/hooks/useForceReload.js`, `frontend/src/hooks/useErrorModal.jsx`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+Los hooks permiten reutilizar comportamiento con estado sin duplicar efectos y manejadores en cada pantalla. La separación de la lógica de interfaz y los componentes visuales mejora la cohesión, hace más legibles componentes como `GamePlay` y facilita comprobar las funciones de forma aislada.
 
 ## Decisiones de diseño
-_En esta sección describiremos las decisiones de diseño que se han tomado a lo largo del desarrollo de la aplicación que vayan más allá de la mera aplicación de patrones de diseño o arquitectónicos._
+_Decisiones de diseño observables en la implementación actual._
 
-### Decisión X
-#### Descripción del problema:*
+### Decisión 1: Persistencia del estado de partida
+#### Descripción del problema:
 
-Describir el problema de diseño que se detectó, o el porqué era necesario plantearse las posibilidades de diseño disponibles para implementar la funcionalidad asociada a esta decisión de diseño.
+El estado de una partida debe mantenerse entre peticiones y compartirse entre jugadores, incluyendo turnos, tiradas, movimientos y tiempos.
 
 #### Alternativas de solución evaluadas:
-Especificar las distintas alternativas que se evaluaron antes de seleccionar el diseño concreto implementado finalmente en el sistema. Si se considera oportuno se pude incluir las ventajas e inconvenientes de cada alternativa
+
+*Alternativa 1.a*: Mantener el estado solo en memoria, con riesgo de perderlo al reiniciar y sin una fuente compartida persistente.
+
+*Alternativa 1.b*: Persistir Game, Player y Turn como entidades relacionadas en la base de datos.
 
 #### Justificación de la solución adoptada
 
-Describir porqué se escogió la solución adoptada. Si se considera oportuno puede hacerse en función de qué  ventajas/inconvenientes de cada una de las soluciones consideramos más importantes.
-Os recordamos que la decisión sobre cómo implementar las distintas reglas de negocio, cómo informar de los errores en el frontend, y qué datos devolver u obtener a través de las APIs y cómo personalizar su representación en caso de que sea necesario son decisiones de diseño relevantes.
+Se adopta la segunda alternativa. Game, Player, Board, las cartas y Turn se persisten mediante JPA, de forma que el estado relevante de una partida se comparte entre peticiones y jugadores. Turn almacena el jugador, estado, número, dados, movimiento y fechas de inicio y expiración. TurnService modifica estos datos en transacciones y un proceso programado finaliza los turnos vencidos. Así el servidor conserva la autoridad sobre el estado de juego y puede recuperar una partida después de una recarga del cliente.
 
-_Ejemplos de uso de la plantilla con otras decisiones de diseño:_
-
-### Decisión 1: Importación de datos reales para demostración
+### Decisión 2: Protección de cartas y solución secreta
 #### Descripción del problema:
 
-Como grupo nos gustaría poder hacer pruebas con un conjunto de datos reales suficientes, porque resulta más motivador. El problema es al incluir todos esos datos como parte del script de inicialización de la base de datos, el arranque del sistema para desarrollo y pruebas resulta muy tedioso.
+El estado compartido debe permitir representar la partida sin exponer la solución del sobre ni las cartas de los demás jugadores.
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 1.a*: Incluir los datos en el propio script de inicialización de la BD (data.sql).
+*Alternativa 2.a*: Enviar todas las relaciones del juego y ocultar información en React, lo que dejaría los secretos accesibles en la respuesta.
 
-*Ventajas:*
-•	Simple, no requiere nada más que escribir el SQL que genere los datos.
-*Inconvenientes:*
-•	Ralentiza todo el trabajo con el sistema para el desarrollo. 
-•	Tenemos que buscar nosotros los datos reales
+*Alternativa 2.b*: Filtrar los datos en el servidor según el jugador autenticado.
 
-*Alternativa 1.b*: Crear un script con los datos adicionales a incluir (extra-data.sql) y un controlador que se encargue de leerlo y lanzar las consultas a petición cuando queramos tener más datos para mostrar.
-*Ventajas:*
-•	Podemos reutilizar parte de los datos que ya tenemos especificados en (data.sql).
-•	No afecta al trabajo diario de desarrollo y pruebas de la aplicación
-*Inconvenientes:*
-•	Puede suponer saltarnos hasta cierto punto la división en capas si no creamos un servicio de carga de datos. 
-•	Tenemos que buscar nosotros los datos reales adicionales
+#### Justificación de la solución adoptada
 
-*Alternativa 1.c*: Crear un controlador que llame a un servicio de importación de datos, que a su vez invoca a un cliente REST de la API de datos oficiales de XXXX para traerse los datos, procesarlos y poder grabarlos desde el servicio de importación.
+Se adopta la segunda alternativa. Solution mantiene los valores de la combinación secreta separados de las cartas repartibles y las relaciones sensibles usan `@JsonIgnore`. Además, `GameService` obtiene al usuario autenticado, consulta únicamente su mano y construye `GameStateResponse` con `myHand` del jugador actual y las cartas públicas. La privacidad se garantiza en el servidor y en la respuesta de la API, no solo ocultando elementos en React.
 
-*Ventajas:*
-•	No necesitamos inventarnos ni buscar nosotros lo datos.
-•	Cumple 100% con la división en capas de la aplicación.
-•	No afecta al trabajo diario de desarrollo y pruebas de la aplicación
-*Inconvenientes:*
-•	Supone mucho más trabajo. 
-•	Añade cierta complejidad al proyecto
+### Decisión 3: Reglas de reparto para dos jugadores
+#### Descripción del problema:
 
-*Justificación de la solución adoptada*
-Como consideramos que la división en capas es fundamental y no queremos renunciar a un trabajo ágil durante el desarrollo de la aplicación, seleccionamos la alternativa de diseño 1.c.
+La variante de dos jugadores reserva cuatro cartas neutrales y no usa las cartas especiales. Hay que distinguir ese reparto del de las partidas con más jugadores, en las que sí existe el mazo bonus.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 3.a*: Aplicar el mismo reparto y mazos a todas las partidas.
+
+*Alternativa 3.b*: Adaptar el reparto y los mazos al número de participantes al iniciar.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa en `CardService`. Para dos jugadores se apartan cuatro cartas sin propietario, marcadas como ocultas, y se reparten las catorce restantes. En ese modo no se crea el mazo bonus ni se roba carta al caer en una casilla bonus. Con más jugadores el reparto es equitativo, las cartas sobrantes quedan sin propietario y se muestran como cartas públicas, y el mazo bonus se crea al iniciar y se roba al finalizar el movimiento en una casilla bonus. Las cartas neutrales no se incluyen en `faceUpCards`; si una acusación incorrecta contiene alguna de ellas, el backend devuelve esas cartas únicamente en la respuesta privada de la acusación para que el jugador pueda consultarlas.
+
+Cuando la partida tiene más de dos jugadores, el mazo bonus contiene una carta de cada uno de los seis efectos y se baraja al iniciar la partida. «Muévete a cualquier habitación», «Pregunta extra» y «Haz que alguien revele una carta» se resuelven inmediatamente; la pregunta extra no mueve fichas y la carta revelada se muestra a todos. «Echa un vistazo», «Suma 6» y «Turno extra» se guardan en la mano hasta que se puedan usar. «Suma 6» aumenta en seis la tirada actual si el jugador todavía no se ha movido; si ya terminó su movimiento, habilita un movimiento adicional de hasta seis casillas en ese mismo turno. Al jugar «Turno extra», el sistema avanza automáticamente al nuevo turno del mismo jugador. El servidor valida y consume cada carta al aplicar su efecto.
+
+### Decisión 4: Tablero representado por casillas persistentes
+#### Descripción del problema:
+
+Las reglas necesitan validar posiciones, ocupación, movimiento y pasadizos, y la interfaz debe dibujar esas mismas posiciones.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 4.a*: Modelar el tablero solo como imagen o estructura fija del cliente, insuficiente para validar y persistir movimientos.
+
+*Alternativa 4.b*: Persistir un Board por partida, compuesto por Box con coordenadas, tipo y enlaces a pasadizos.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. Board y Box son entidades; las coordenadas y el tipo de cada Box forman la representación persistente del tablero. BoardService calcula destinos alcanzables, valida los movimientos y gestiona los pasadizos secretos. React representa la cuadrícula, los jugadores y las armas a partir del estado recibido, pero la regla de movimiento no depende de la interfaz.
+
+### Decisión 5: Duración configurable del turno
+#### Descripción del problema:
+
+Los jugadores necesitan disponer de un tiempo limitado para realizar sus acciones, pero la duración debe poder adaptarse a las preferencias de cada partida.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 5.a*: Fijar una duración única para todos los turnos, lo que simplifica la configuración pero impide que los jugadores la adapten.
+
+*Alternativa 5.b*: Permitir que quien crea la partida elija la duración de cada turno.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. Al crear una partida, el usuario configura `turnDurationSeconds`; el servidor guarda ese valor en `Game` y lo utiliza para calcular la expiración de cada turno. `Turn` persiste las fechas de inicio y expiración, y `TurnService` finaliza automáticamente los turnos vencidos. Así, todos los turnos de una partida respetan el tiempo elegido por su creador.
+
+### Decisión 6: Habitaciones formadas por varias casillas
+#### Descripción del problema:
+
+En la cuadrícula, una habitación ocupa varias casillas, pero las reglas del juego tratan la habitación completa como una única ubicación lógica. La asignación de casillas debe ser coherente al dibujar el tablero y al validar las acciones.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 6.a*: Tratar cada casilla como una ubicación independiente, lo que dividiría una misma habitación en varias posiciones para las reglas.
+
+*Alternativa 6.b*: Asignar a cada casilla de la habitación el mismo identificador de habitación y tratar el conjunto como una sola ubicación lógica.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. Cada `Box` conserva sus coordenadas individuales en el tablero, pero todas las casillas que pertenecen a una misma habitación comparten el valor `room`. El diseño agrupa las casillas mediante `BoardLayout` en el servidor y el mapa de habitaciones del cliente; así se representa la cuadrícula con casillas separadas, mientras que sugerencias, entradas y movimientos reconocen la habitación como una unidad.
+
+### Decisión 9: Validación de acciones en el servidor
+#### Descripción del problema:
+
+Las acciones dependen del jugador activo y del estado y tiempo del turno; la interfaz por sí sola no puede impedir peticiones inválidas.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 5.a*: Validar solo en React, con una experiencia visual directa, pero vulnerable a llamadas manuales a la API.
+
+*Alternativa 5.b*: Validar en los servicios del backend y reflejar en React los errores resultantes.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. `TurnService` comprueba que el turno esté activo, corresponda al usuario autenticado y no haya expirado; las operaciones aplican sus propias precondiciones y `advanceTurn` excluye jugadores eliminados. La acusación reutiliza estas validaciones, exige que el jugador esté en la casilla central y finaliza la partida si coincide con la solución. React deshabilita acciones no disponibles, pero el servidor vuelve a validar cada petición y comunica los errores mediante respuestas HTTP manejadas por la interfaz.
+
+### Decisión 6: Sincronización mediante consulta periódica
+#### Descripción del problema:
+
+Los clientes necesitan conocer los cambios de estado realizados por otros participantes.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 6.a*: Actualizar solo tras las acciones locales, dejando desactualizados a los demás clientes.
+
+*Alternativa 6.b*: Consultar periódicamente el endpoint REST, con peticiones aunque no haya cambios.
+
+*Alternativa 6.c*: Usar WebSocket, con menor sondeo pero más infraestructura.
+
+#### Justificación de la solución adoptada
+
+GamePlay adopta la alternativa 6.b: consulta /games/{code} cada dos segundos y actualiza el estado React. Esta es la sincronización implementada actualmente; las notificaciones WebSocket descritas en los requisitos no están implementadas.
+
+### Decisión 9: Separación por capas y transacciones de aplicación
+#### Descripción del problema:
+
+El sistema debe separar la exposición HTTP, las reglas de negocio y el acceso a datos para evitar que los controladores gestionen directamente la persistencia o las reglas del juego.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 9.a*: Implementar la lógica directamente en los controladores y acceder desde ellos a los repositorios.
+
+*Alternativa 9.b*: Separar la aplicación en controladores REST, servicios de negocio y repositorios JPA, usando servicios transaccionales para las operaciones que modifican el estado.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. Los controladores reciben las peticiones y delegan en servicios como `GameService`, `TurnService`, `BoardService` y `CardService`; los servicios aplican las reglas y utilizan repositorios para persistir entidades. Las operaciones que cambian el estado se marcan como transaccionales, de modo que una acción del juego se confirma completa o se revierte ante un error. Esta separación facilita las pruebas unitarias y de integración y mantiene una única autoridad para las reglas.
+
+### Decisión 10: Gestión de fallos de conexión y errores de dominio
+#### Descripción del problema:
+
+Las peticiones pueden fallar por pérdida de conexión, partida inexistente, permisos insuficientes o acciones no válidas. La interfaz debe informar del problema sin mostrar un estado de partida incorrecto.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 10.a*: Ignorar los errores y conservar indefinidamente el último estado mostrado.
+
+*Alternativa 10.b*: Propagar errores explícitos desde el backend y mostrar un estado de error o un mensaje contextual en React.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. El backend usa excepciones de dominio para rechazar partidas inexistentes, accesos no autorizados y acciones incompatibles con el turno. El frontend interpreta el mensaje de la respuesta, muestra el error al usuario y, si todavía no dispone del estado de la partida, ofrece volver a una pantalla segura en lugar de presentar una partida ficticia. Durante la actualización periódica conserva el estado cargado, pero informa del fallo para que el usuario conozca que la información puede no estar actualizada.
+
+### Decisión 11: Persistencia de las marcas de la libreta
+#### Descripción del problema:
+
+Cada jugador necesita conservar sus deducciones al cerrar y volver a abrir la partida, también desde otro navegador. Las marcas son privadas y no forman parte de las reglas compartidas ni del estado que consultan los demás participantes.
+
+#### Alternativas de solución evaluadas:
+
+*Alternativa 11.a*: Guardar las marcas únicamente en el estado React, perdiéndolas al recargar la página.
+
+*Alternativa 11.b*: Persistirlas en el backend, asociadas al jugador de la partida, y consultarlas con el usuario autenticado.
+
+*Alternativa 11.c*: Guardarlas en el almacenamiento local del navegador, aisladas por código de partida y usuario. Sobreviven a una recarga en ese navegador, pero no se recuperan en otro dispositivo ni si se borra el almacenamiento.
+
+#### Justificación de la solución adoptada
+
+Se adopta la segunda alternativa. Al iniciar la partida, `NotebookService.initializeForGame` crea una `NotebookMark` en blanco por jugador y por sospechoso, arma y habitación de carta. `InvestigationNotebook` pide las marcas del jugador autenticado con `GET /games/{code}/notebook/marks` y guarda cada cambio con `PUT /games/{code}/notebook/marks/{id}`. El servicio resuelve la partida y el jugador a partir del usuario autenticado, y solo actualiza una marca si pertenece a ese jugador. Las marcas quedan fuera del estado común de la partida. Las cartas que el jugador tiene en la mano se muestran tachadas en la libreta y no se pueden cambiar desde ella.
 
 ## Refactorizaciones aplicadas
 
-Si ha hecho refactorizaciones en su código, puede documentarlas usando el siguiente formato:
-
-### Refactorización X: 
-En esta refactorización añadimos un mapa de parámtros a la partida para ayudar a personalizar la información precalculada de la que partimos en cada fase del juego.
+### Refactorización 1: Agrupar las salas del tablero en un módulo propio
 #### Estado inicial del código
-```Java 
-class Animal
-{
-}
-``` 
-_Puedes añadir información sobre el lenguaje concreto en el que está escrito el código para habilitar el coloreado de sintaxis tal y como se especifica en [este tutorial](https://docs.github.com/es/get-started/writing-on-github/working-with-advanced-formatting/creating-and-highlighting-code-blocks)_
+`Board.jsx` construía cada casilla con su identificador, sus coordenadas y su textura. La casilla no sabía a qué habitación pertenecía, así que el tablero no podía tratar como una sola sala las casillas de un mismo cuarto:
+
+```javascript
+const sequentialId = y * cols + x + 1;
+const texture = textureMap.get(String(sequentialId)) || textureMap.get(`${x},${y}`);
+```
 
 #### Estado del código refactorizado
+Los rangos de cada habitación y las casillas que no se pueden pisar están en `boardRooms.js`. `getGroupNameByCellId` recorre esos rangos y devuelve la sala de un identificador. `Board` asigna esa sala al construir la casilla, y `GamePlay` usa el mismo conjunto de casillas bloqueadas al calcular el recorrido de la animación:
 
+```javascript
+export function getGroupNameByCellId(cellId) {
+    const numId = Number(cellId);
+    for (const [groupName, definitions] of Object.entries(CELL_GROUPS_MAP)) {
+        for (const item of definitions) {
+            if (Array.isArray(item)) {
+                const [start, end] = item;
+                if (numId >= start && numId <= end) {
+                    return groupName;
+                }
+            }
+        }
+    }
+    return null;
+}
 ```
-código fuente en java, jsx o javascript
+
+```javascript
+const group = getGroupNameByCellId(sequentialId);
+```
+
+#### Problema que nos hizo realizar la refactorización
+Los rangos de las habitaciones son un dato del tablero, y tanto el dibujo como la animación del movimiento los necesitan. Dejarlos dentro de `Board.jsx` mezclaba ese mapa con el código que pinta las casillas, y obligaba a copiarlo en `GamePlay` para no atravesar muros.
+
+#### Ventajas que presenta la nueva versión del código respecto de la versión original
+El mapa de salas tiene un solo sitio. `Board` pinta y resalta la habitación completa porque cada casilla lleva su sala, y `GamePlay` consulta `UNCLICKABLE_CELL_IDS` desde el mismo módulo. Cambiar las casillas de una habitación no exige buscarlas dentro del componente que dibuja el tablero. El movimiento válido lo sigue decidiendo el servidor con `BoardLayout`.
+
+### Refactorización 2: Centralizar la comprobación de cartas que refutan una sugerencia
+#### Estado inicial del código
+La misma comprobación del tipo y valor de una carta se repetía en `CardService` y `SuggestionService`:
+```java
+boolean matches = (card instanceof CharacterCard characterCard
+        && characterCard.getCharacter() == suggestion.getCharacter())
+        || (card instanceof WeaponCard weaponCard && weaponCard.getWeapon() == suggestion.getWeapon())
+        || (card instanceof RoomCard roomCard && roomCard.getRoom() == suggestion.getRoom());
+```
+
+#### Estado del código refactorizado
+La regla se implementa una vez en `CardService.matchesSuggestion` y se reutiliza al filtrar las cartas del jugador, las cartas neutrales y al validar la carta elegida:
+```java
+public boolean matchesSuggestion(GameCard card, CharacterType character, WeaponType weapon, RoomType room) {
+    return (card instanceof CharacterCard characterCard && characterCard.getCharacter() == character)
+            || (card instanceof WeaponCard weaponCard && weaponCard.getWeapon() == weapon)
+            || (card instanceof RoomCard roomCard && roomCard.getRoom() == room);
+}
 ```
 #### Problema que nos hizo realizar la refactorización
-_Ej: Era difícil añadir información para implementar la lógica de negocio en cada una de las fases del juego (en nuestro caso varía bastante)_
+La regla estaba duplicada, por lo que un cambio podía hacer que la selección de cartas y la validación del servidor aplicaran criterios distintos.
 #### Ventajas que presenta la nueva versión del código respecto de la versión original
-_Ej: Ahora podemos añadir arbitrariamente los datos que nos hagan falta al contexto de la partida para que sea más sencillo llevar a cabo los turnos y jugadas_
+La regla tiene una única implementación y se reutiliza en los tres puntos. Se mantiene el comportamiento: una carta refuta si coincide con el sospechoso, el arma o la habitación. Las pruebas de servicio comprueban los tres tipos de coincidencia y el rechazo de una carta que no coincide.
+
+### Refactorización 3: Separar el modal de cartas bonus de la pantalla de partida
+#### Estado inicial del código
+Cuando un jugador caía en una casilla bonus, `GamePlay.jsx` mostraba una ventana con la carta y dos opciones: jugarla o esperar. Al principio, el código que dibujaba toda esa ventana estaba mezclado con el resto de la pantalla de partida, que también gestiona los turnos, el tablero y otras acciones.
+
+#### Estado del código refactorizado
+La ventana se trasladó a un componente propio, `BonusCardEventModal.jsx`. Cuando hay una carta bonus que mostrar, `GamePlay.jsx` le pasa los datos de esa carta y las acciones que se ejecutan al pulsar «Jugar carta» o «Esperar». El componente se ocupa de mostrar la ventana; la pantalla de partida sigue decidiendo qué debe ocurrir en respuesta a cada botón.
+
+#### Problema que nos hizo realizar la refactorización
+La ventana bonus tenía bastante contenido visual dentro de un componente que ya reunía muchas responsabilidades. Si queríamos retocar su apariencia, era necesario buscar ese bloque entre el código del resto de la partida.
+
+#### Ventajas que presenta la nueva versión del código respecto de la versión original
+Ahora la ventana tiene un lugar claro y separado, por lo que es más sencillo localizarla y modificar su presentación sin mezclar esos cambios con el tablero o la gestión de turnos. El comportamiento se mantiene: la carta se muestra igual y los botones siguen ejecutando las mismas acciones. No se modificaron las reglas para robar o usar cartas ni el movimiento de los jugadores.
+
+### Refactorización 4: Separar la pantalla de partida en componentes
+#### Estado inicial del código
+`GamePlay.jsx` reunía en un solo componente la carga de la partida, las peticiones y todo el dibujo: la barra superior, los dados, el pasadizo, la hipótesis, la refutación, los avisos de cartas, la lista de jugadores y la mano. El cálculo del recorrido de la animación también estaba escrito dentro de ese mismo fichero.
+
+#### Estado del código refactorizado
+`GamePlay.jsx` se queda como coordinador. Carga la partida, guarda el estado y hace las peticiones. Cada zona visible pasó a su propio componente, que solo dibuja lo que recibe y avisa cuando el jugador pulsa un botón:
+
+- `findPath.js` calcula el recorrido de la animación, sin dibujar ni llamar a la API.
+- `GamePlayTopBar.jsx` muestra el nombre de la sala, el código, de quién es el turno y el tiempo restante.
+- `TurnActions.jsx` muestra la tirada inicial, los dados del turno, el pasadizo secreto y el botón de terminar turno.
+- `SuggestionPanel.jsx` muestra el formulario de hipótesis, la refutación y el resultado.
+- `BonusRevealNotice.jsx` pide revelar una carta y lista las que ya se han mostrado a todos.
+- `SolutionNotice.jsx` muestra el aviso del sobre confidencial.
+- `PlayersPanel.jsx` lista a los jugadores y marca quién tiene el turno.
+- `PlayerHand.jsx` muestra la mano, las cartas bonus y las que están boca arriba.
+
+La comparación de una carta con la hipótesis, que estaba escrita dentro de la pantalla, pasó a `cardMatchesSuggestion` en `gameConstants.js`. `Board`, `InvestigationNotebook` y `BonusCardEventModal` siguen como estaban.
+
+#### Problema que nos hizo realizar la refactorización
+La pantalla de partida mezclaba la lógica de la partida con varias zonas de la interfaz. Cualquier cambio visual obligaba a buscarlo entre las peticiones, el temporizador y el movimiento.
+
+#### Ventajas que presenta la nueva versión del código respecto de la versión original
+Cada zona tiene un fichero propio y se puede modificar sin tocar el resto. Las llamadas a la API siguen en un solo sitio, así que las reglas de cuándo se puede actuar no se han repartido entre los componentes. La partida se ve y se juega igual que antes.
+
+### Refactorización 5: Sacar del controlador la búsqueda de la partida y del jugador
+#### Estado inicial del código
+`BoardController` recibía `GameRepository` y consultaba la base de datos antes de llamar al servicio. También resolvía qué jugador autenticado participaba en la partida:
+
+```java
+public BoardController(BoardService boardService, GameRepository gameRepository, UserService userService) {
+    this.boardService = boardService;
+    this.gameRepository = gameRepository;
+    this.userService = userService;
+}
+
+private Game findGameByIdOrCode(String gameId) {
+    Integer id = Integer.parseInt(gameId);
+    return gameRepository.findById(id)
+            .orElseGet(() -> gameRepository.findByCode(gameId)
+                    .orElseThrow(() -> new IllegalArgumentException("Partida no encontrada con id/código: " + gameId)));
+}
+```
+
+Los endpoints de casillas alcanzables y de movimiento usaban esos métodos y solo entonces delegaban en `boardService.getReachableBoxes(player, diceRoll)` y `boardService.movePlayer(player, targetBoxId, diceRoll)`.
+
+#### Estado del código refactorizado
+El controlador solo depende de `BoardService`. Recibe el identificador de la partida y la tirada, y traduce el resultado a la respuesta HTTP:
+
+```java
+public ResponseEntity<List<ReachableBoxDto>> getReachable(
+        @PathVariable String gameId,
+        @RequestParam int diceRoll) {
+    List<Box> boxes = boardService.getReachableBoxes(gameId, diceRoll);
+    List<ReachableBoxDto> dtoList = boxes.stream()
+            .map(b -> new ReachableBoxDto(b.getId(), b.getX(), b.getY(), b.getType(), b.getRoom()))
+            .toList();
+    return ResponseEntity.ok(dtoList);
+}
+```
+
+La búsqueda de la partida, por id o por código, y la del jugador autenticado están en `BoardService`. El servicio ya puede usar el repositorio, porque la capa de negocio depende de la de persistencia:
+
+```java
+public List<Box> getReachableBoxes(String gameId, int diceRoll) {
+    Game game = findGameByIdOrCode(gameId);
+    Player player = findCurrentPlayerInGame(game);
+    return getReachableBoxes(player, diceRoll);
+}
+```
+
+`movePlayer(String gameId, Integer targetBoxId, int diceRoll)` hace el mismo paso previo y después aplica el movimiento que ya existía. `TurnService` sigue llamando a las versiones que reciben un `Player`.
+
+#### Problema que nos hizo realizar la refactorización
+La capa de presentación dependía directamente de la de persistencia y se saltaba la de negocio. El controlador decidía qué partida y qué jugador intervenían en el movimiento, además de construir la respuesta HTTP. Esa mezcla es una transgresión de capas: un controlador solo debe delegar en servicios.
+
+#### Ventajas que presenta la nueva versión del código respecto de la versión original
+`BoardController` queda limitado a la petición y a la respuesta. La regla de quién puede moverse está junto al resto de reglas del tablero, así que se puede probar sin levantar la capa HTTP. Los endpoints, los códigos de estado y los datos devueltos se mantienen. `BoardControllerTests` sigue comprobando el 200 y el 400, y `BoardServiceTests` comprueba la resolución por id o por código, la partida inexistente y el usuario que no participa.

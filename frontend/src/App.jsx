@@ -1,4 +1,3 @@
-import React from "react";
 import { Route, Routes } from "react-router-dom";
 import { ErrorBoundary } from "react-error-boundary";
 import AppNavbar from "./AppNavbar";
@@ -11,11 +10,21 @@ import PlanList from "./public/plan";
 import useAuth from "./hooks/useAuth";
 import UserListAdmin from "./admin/users/UserListAdmin";
 import UserEditAdmin from "./admin/users/UserEditAdmin";
+import UserCreateAdmin from "./admin/users/UserCreateAdmin";
+import UserDetailAdmin from "./admin/users/UserDetailAdmin";
 import SwaggerDocs from "./public/swagger";
 import CreateGame from "./game/CreateGame";
 import JoinGame from "./game/JoinGame";
 import SelectCharacter from "./game/SelectCharacter";
 import Lobby from "./game/Lobby";
+import GamePlay from "./game/GamePlay";
+import Board from "./board/Board";
+import ActiveGamesAdmin from "./admin/games/ActiveGamesAdmin";
+import GameHistory from "./game/GameHistory";
+import Profile from "./profile/Profile";
+import PlayerDirectory from "./community/PlayerDirectory";
+import UserHub from "./hub/UserHub";
+import SocialHub from "./hub/SocialHub";
 
 function ErrorFallback({ error, resetErrorBoundary }) {
   return (
@@ -40,7 +49,9 @@ function App() {
       adminRoutes = (
         <>
           <Route path="/users" exact={true} element={<PrivateRoute><UserListAdmin /></PrivateRoute>} />
-          <Route path="/users/:id" exact={true} element={<PrivateRoute><UserEditAdmin /></PrivateRoute>} />
+          <Route path="/users/new" exact={true} element={<PrivateRoute><UserCreateAdmin /></PrivateRoute>} />
+          <Route path="/users/:id/edit" exact={true} element={<PrivateRoute><UserEditAdmin /></PrivateRoute>} />
+          <Route path="/users/:id" exact={true} element={<PrivateRoute><UserDetailAdmin /></PrivateRoute>} />
         </>)
     }
     if (role === "PLAYER") {
@@ -60,7 +71,10 @@ function App() {
   } else {
     userRoutes = (
       <>
-        {/* <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} /> */}
+        <Route path="/games/active" element={<PrivateRoute><ActiveGamesAdmin /></PrivateRoute>} />
+        <Route path="/games/history" element={<PrivateRoute><GameHistory /></PrivateRoute>} />
+        <Route path="/community" element={<PrivateRoute><PlayerDirectory /></PrivateRoute>} />
+        <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
         <Route path="/logout" element={<Logout />} />
         <Route path="/login" element={<Login />} />
       </>
@@ -77,8 +91,12 @@ function App() {
           <Route path="/join-game" element={<JoinGame />} />
           <Route path="/select-character/:gameCode" element={<SelectCharacter />} />
           <Route path="/game/lobby/:gameCode" element={<Lobby />} />
+          <Route path="/game/play/:gameCode" element={<GamePlay />} />
+          <Route path="/board" element={<Board />} />
           <Route path="/plans" element={<PlanList />} />
           <Route path="/docs" element={<SwaggerDocs />} />
+          <Route path="/user-hub" element={<PrivateRoute><UserHub /></PrivateRoute>} />
+          <Route path="/social-hub" element={<PrivateRoute><SocialHub /></PrivateRoute>} />
           {publicRoutes}
           {userRoutes}
           {adminRoutes}
