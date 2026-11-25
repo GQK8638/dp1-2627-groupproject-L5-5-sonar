@@ -190,7 +190,33 @@
     justify-content: center;
 }
 
+.community-user-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.community-add-friend {
+    background: #092c53;
+    color: #fff8e8;
+    border: 1px solid #e8bd67;
+    border-radius: 6px;
+    padding: 0.25rem 0.7rem;
+    cursor: pointer;
+}
+
+.community-invitations {
+    margin-bottom: 1rem;
+}
+
+.community-invitations summary {
+    cursor: pointer;
+}
+
 .community-username {
+    max-width: 100%;
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 1.18rem;
     font-weight: 600;

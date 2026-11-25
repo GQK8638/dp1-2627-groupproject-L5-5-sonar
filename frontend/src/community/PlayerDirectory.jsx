@@ -10,7 +10,8 @@ import {
     FaUsers,
 } from "react-icons/fa";
 import { CHARACTER_IMAGES } from "../game/gameConstants";
-import { getCommunityUsers } from "../services/community";
+import useAuth from "../hooks/useAuth";
+import { getCommunityUsers, getFriendships, sendFriendRequest } from "../services/community";
 import "./playerDirectory.css";
 
 const PAGE_SIZE = 6;
@@ -22,6 +23,11 @@ function resolveAvatar(avatar) {
 }
 
 export default function PlayerDirectory() {
+    const { username, roles } = useAuth();
+    const [friendships, setFriendships] = useState(null);
+    const [sendingTo, setSendingTo] = useState(null);
+    const [friendError, setFriendError] = useState("");
+    const [notice, setNotice] = useState("");
     const [users, setUsers] = useState([]);
     const [page, setPage] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
@@ -57,6 +63,62 @@ export default function PlayerDirectory() {
             mounted = false;
         };
     }, [page, activeSearch]);
+
+    useEffect(() => {
+        if (!username) return;
+        let mounted = true;
+        setFriendships(null);
+        setFriendError("");
+        getFriendships()
+            .then((items) => {
+                if (mounted) setFriendships(items);
+            })
+            .catch(() => {
+                if (mounted) setFriendError("No se han podido cargar las solicitudes de amistad.");
+            });
+        return () => { mounted = false; };
+    }, [username]);
+
+    async function handleFriendRequest(user) {
+        setSendingTo(user.id);
+        setFriendError("");
+        setNotice("");
+        try {
+            const request = await sendFriendRequest(user.id);
+            setFriendships((items) => [request, ...items]);
+            setNotice(`Solicitud enviada a ${user.username}.`);
+        } catch (error) {
+            setFriendError(error.response?.data?.message || "No se ha podido enviar la solicitud.");
+            try {
+                setFriendships(await getFriendships());
+            } catch {
+                // Conservamos las solicitudes que ya se habían cargado.
+            }
+        } finally {
+            setSendingTo(null);
+        }
+    }
+
+    function friendshipAction(user) {
+        if (!friendships || user.username === username) return null;
+        const relation = friendships.find((item) =>
+            item.sender === user.username || item.recipient === user.username);
+        if (relation) {
+            if (relation.status === "ACCEPTED") return <small>Amigos</small>;
+            return <small>{relation.sender === username ? "Solicitud pendiente" : "Solicitud recibida"}</small>;
+        }
+        if (!roles.includes("PLAYER")) return null;
+        return (
+            <button type="button" className="community-add-friend"
+                aria-label={`Añadir a ${user.username} como amigo`}
+                disabled={sendingTo !== null} onClick={() => handleFriendRequest(user)}>
+                {sendingTo === user.id ? "Enviando…" : "Añadir amigo"}
+            </button>
+        );
+    }
+
+    const received = (friendships ?? []).filter((item) =>
+        item.recipient === username && item.status === "PENDING");
 
     function handleSearchSubmit(event) {
         event.preventDefault();
@@ -110,6 +172,17 @@ export default function PlayerDirectory() {
                     </button>
                 </form>
 
+                {friendships && (
+                    <details className="community-invitations">
+                        <summary>Solicitudes recibidas ({received.length})</summary>
+                        {received.length > 0 ? (
+                            <ul>{received.map((item) => <li key={item.sender}>{item.sender}</li>)}</ul>
+                        ) : <p>No tienes solicitudes pendientes.</p>}
+                    </details>
+                )}
+                {notice && <p role="status">{notice}</p>}
+                {friendError && <p className="community-error" role="alert">{friendError}</p>}
+
                 {loading ? (
                     <p className="community-message" role="status">Cargando usuarios…</p>
                 ) : null}
@@ -147,9 +220,10 @@ export default function PlayerDirectory() {
                                             </div>
                                         )}
                                     </div>
-                                    <span className="community-username" title={user.username}>
-                                        {user.username}
-                                    </span>
+                                    <div className="community-user-info">
+                                        <span className="community-username" title={user.username}>{user.username}</span>
+                                        {friendshipAction(user)}
+                                    </div>
                                 </article>
                             );
                         })}
