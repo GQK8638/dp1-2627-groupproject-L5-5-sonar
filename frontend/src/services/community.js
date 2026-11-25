@@ -8,3 +8,13 @@ export const getCommunityUsers = async ({ page = 0, size = 6, search = "" } = {}
     const res = await api.get("/community/users", { params });
     return res.data;
 };
+
+export async function getFriendships() {
+    const response = await api.get("/community/friendships");
+    return response.data;
+}
+
+export async function sendFriendRequest(recipientId) {
+    const response = await api.post(`/community/friendships/${recipientId}`);
+    return response.data;
+}
