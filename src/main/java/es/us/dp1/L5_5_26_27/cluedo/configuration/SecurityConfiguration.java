@@ -1,5 +1,7 @@
 package es.us.dp1.L5_5_26_27.cluedo.configuration;
 
+import static es.us.dp1.L5_5_26_27.cluedo.user.AuthorityConstants.ADMIN;
+import static es.us.dp1.L5_5_26_27.cluedo.user.AuthorityConstants.PLAYER;
 import static org.springframework.security.config.Customizer.withDefaults;
 
 import javax.sql.DataSource;
@@ -36,9 +38,6 @@ public class SecurityConfiguration {
 
     @Autowired
     DataSource dataSource;
-
-    private static final String ADMIN = "ADMIN";
-    private static final String PLAYER = "PLAYER";
 
     @Bean
     protected SecurityFilterChain configure(HttpSecurity http) throws Exception {

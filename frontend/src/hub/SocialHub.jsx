@@ -5,11 +5,12 @@ import PlayerDirectory from "../community/PlayerDirectory";
 import ActiveGamesAdmin from "../admin/games/ActiveGamesAdmin";
 import UserListAdmin from "../admin/users/UserListAdmin";
 import useAuth from "../hooks/useAuth";
+import { ADMIN } from "../constants/authorityConstants";
 import "./hub.css";
 
 export default function SocialHub() {
     const { roles } = useAuth();
-    const isAdmin = Array.isArray(roles) && roles.includes("ADMIN");
+    const isAdmin = Array.isArray(roles) && roles.includes(ADMIN);
 
     const [searchParams, setSearchParams] = useSearchParams();
     const rawTab = searchParams.get("tab");

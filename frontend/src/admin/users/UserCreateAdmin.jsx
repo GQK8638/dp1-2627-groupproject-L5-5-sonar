@@ -5,6 +5,7 @@ import { FaArrowLeft, FaEnvelope, FaImage, FaInfoCircle, FaLock, FaSave, FaShiel
 import * as usersApi from "../../services/users";
 import useErrorModal from "../../hooks/useErrorModal";
 import useFetchState from "../../hooks/useFetchState";
+import { ADMIN, PLAYER } from "../../constants/authorityConstants";
 import "../../static/css/admin/adminCreateUser.css";
 
 export default function UserCreateAdmin() {
@@ -57,7 +58,7 @@ export default function UserCreateAdmin() {
               <div className="create-field"><Label for="username"><FaUser aria-hidden="true" />Nombre de usuario</Label><Input id="username" name="username" autoComplete="off" value={user.username} onChange={handleChange} required maxLength={255} /></div>
               <div className="create-field"><Label for="email"><FaEnvelope aria-hidden="true" />Correo electrónico</Label><Input id="email" name="email" type="email" autoComplete="off" value={user.email} onChange={handleChange} required maxLength={100} /></div>
               <div className="create-field"><Label for="password"><FaLock aria-hidden="true" />Contraseña inicial</Label><Input id="password" name="password" type="password" autoComplete="new-password" value={user.password} onChange={handleChange} required /></div>
-              <div className="create-field"><Label for="authority"><FaShieldAlt aria-hidden="true" />Rol / Autoridad</Label><Input id="authority" name="authority" type="select" value={user.authority} onChange={handleChange} required><option value="">Selecciona un rol</option>{authorities.map((authority) => <option key={authority.id} value={authority.authority}>{authority.authority === "PLAYER" ? "Jugador" : authority.authority === "ADMIN" ? "Administrador" : authority.authority}</option>)}</Input></div>
+              <div className="create-field"><Label for="authority"><FaShieldAlt aria-hidden="true" />Rol / Autoridad</Label><Input id="authority" name="authority" type="select" value={user.authority} onChange={handleChange} required><option value="">Selecciona un rol</option>{authorities.map((authority) => <option key={authority.id} value={authority.authority}>{authority.authority === PLAYER ? "Jugador" : authority.authority === ADMIN ? "Administrador" : authority.authority}</option>)}</Input></div>
               <div className="user-create-note"><FaInfoCircle aria-hidden="true" /><span>La contraseña se almacenará de forma segura y el usuario podrá acceder con estas credenciales.</span></div>
             </div>
           </div>
