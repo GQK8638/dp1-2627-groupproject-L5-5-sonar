@@ -211,6 +211,20 @@
     margin-bottom: 1rem;
 }
 
+.community-invitations ul {
+    padding: 0;
+    list-style: none;
+}
+
+.community-invitations li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0;
+    overflow-wrap: anywhere;
+}
+
 .community-invitations summary {
     cursor: pointer;
 }

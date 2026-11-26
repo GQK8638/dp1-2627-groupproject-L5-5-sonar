@@ -6,6 +6,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.user.User;
 import es.us.dp1.L5_5_26_27.cluedo.user.UserService;
 
@@ -34,6 +35,27 @@ public class FriendshipService {
             throw new IllegalArgumentException("No se ha podido enviar la solicitud. Comprueba si ya sois amigos o hay una solicitud pendiente.", ex);
         }
         return FriendshipResponse.of(request);
+    }
+
+    @Transactional
+    public void acceptRequest(Integer id) {
+        if (repository.acceptPending(id, userService.findCurrentUser()) == 0) {
+            throw new ResourceNotFoundException("No se ha encontrado esa solicitud entre tus invitaciones pendientes.");
+        }
+    }
+
+    @Transactional
+    public void rejectRequest(Integer id) {
+        if (repository.rejectPending(id, userService.findCurrentUser()) == 0) {
+            throw new ResourceNotFoundException("No se ha encontrado esa solicitud entre tus invitaciones pendientes.");
+        }
+    }
+
+    @Transactional
+    public void removeFriend(Integer id) {
+        if (repository.removeAccepted(id, userService.findCurrentUser()) == 0) {
+            throw new ResourceNotFoundException("No se ha encontrado esa amistad en tu lista.");
+        }
     }
 
     @Transactional(readOnly = true)

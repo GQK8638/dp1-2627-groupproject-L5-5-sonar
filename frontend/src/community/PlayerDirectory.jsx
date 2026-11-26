@@ -12,7 +12,10 @@ import {
 import { CHARACTER_IMAGES } from "../game/gameConstants";
 import useAuth from "../hooks/useAuth";
 import { PLAYER } from "../constants/authorityConstants";
-import { getCommunityUsers, getFriendships, sendFriendRequest } from "../services/community";
+import {
+    acceptFriendRequest, getCommunityUsers, getFriendships, rejectFriendRequest, removeFriend, sendFriendRequest,
+} from "../services/community";
+import FriendshipPanel from "./FriendshipPanel";
 import "./playerDirectory.css";
 
 const PAGE_SIZE = 6;
@@ -26,7 +29,7 @@ function resolveAvatar(avatar) {
 export default function PlayerDirectory() {
     const { username, roles } = useAuth();
     const [friendships, setFriendships] = useState(null);
-    const [sendingTo, setSendingTo] = useState(null);
+    const [busyUser, setBusyUser] = useState(null);
     const [friendError, setFriendError] = useState("");
     const [notice, setNotice] = useState("");
     const [users, setUsers] = useState([]);
@@ -80,24 +83,52 @@ export default function PlayerDirectory() {
         return () => { mounted = false; };
     }, [username]);
 
-    async function handleFriendRequest(user) {
-        setSendingTo(user.id);
+    async function changeFriendship(name, change, successMessage, errorMessage) {
+        setBusyUser(name);
         setFriendError("");
         setNotice("");
         try {
-            const request = await sendFriendRequest(user.id);
-            setFriendships((items) => [request, ...items]);
-            setNotice(`Solicitud enviada a ${user.username}.`);
+            await change();
+            setNotice(successMessage);
         } catch (error) {
-            setFriendError(error.response?.data?.message || "No se ha podido enviar la solicitud.");
+            setFriendError(error.response?.data?.message || errorMessage);
             try {
                 setFriendships(await getFriendships());
             } catch {
-                // Conservamos las solicitudes que ya se habían cargado.
+                // Conservamos las relaciones que ya se habían cargado.
             }
         } finally {
-            setSendingTo(null);
+            setBusyUser(null);
         }
+    }
+
+    function handleFriendRequest(user) {
+        return changeFriendship(user.username, async () => {
+            const request = await sendFriendRequest(user.id);
+            setFriendships((items) => [request, ...items]);
+        }, `Solicitud enviada a ${user.username}.`, "No se ha podido enviar la solicitud.");
+    }
+
+    function handleAccept(item) {
+        return changeFriendship(item.sender, async () => {
+            await acceptFriendRequest(item.id);
+            setFriendships((items) => items.map((relation) =>
+                relation.id === item.id ? { ...relation, status: "ACCEPTED" } : relation));
+        }, `Solicitud de ${item.sender} aceptada.`, "No se ha podido aceptar la solicitud.");
+    }
+
+    function handleReject(item) {
+        return changeFriendship(item.sender, async () => {
+            await rejectFriendRequest(item.id);
+            setFriendships((items) => items.filter((relation) => relation.id !== item.id));
+        }, `Solicitud de ${item.sender} rechazada.`, "No se ha podido rechazar la solicitud.");
+    }
+
+    function handleRemove(item, name) {
+        return changeFriendship(name, async () => {
+            await removeFriend(item.id);
+            setFriendships((items) => items.filter((relation) => relation.id !== item.id));
+        }, `Amistad con ${name} eliminada.`, "No se ha podido eliminar la amistad.");
     }
 
     function friendshipAction(user) {
@@ -112,14 +143,11 @@ export default function PlayerDirectory() {
         return (
             <button type="button" className="community-add-friend"
                 aria-label={`Añadir a ${user.username} como amigo`}
-                disabled={sendingTo !== null} onClick={() => handleFriendRequest(user)}>
-                {sendingTo === user.id ? "Enviando…" : "Añadir amigo"}
+                disabled={busyUser !== null} onClick={() => handleFriendRequest(user)}>
+                {busyUser === user.username ? "Enviando…" : "Añadir amigo"}
             </button>
         );
     }
-
-    const received = (friendships ?? []).filter((item) =>
-        item.recipient === username && item.status === "PENDING");
 
     function handleSearchSubmit(event) {
         event.preventDefault();
@@ -174,12 +202,14 @@ export default function PlayerDirectory() {
                 </form>
 
                 {friendships && (
-                    <details className="community-invitations">
-                        <summary>Solicitudes recibidas ({received.length})</summary>
-                        {received.length > 0 ? (
-                            <ul>{received.map((item) => <li key={item.sender}>{item.sender}</li>)}</ul>
-                        ) : <p>No tienes solicitudes pendientes.</p>}
-                    </details>
+                    <FriendshipPanel
+                        friendships={friendships}
+                        username={username}
+                        busy={busyUser !== null}
+                        onAccept={handleAccept}
+                        onReject={handleReject}
+                        onRemove={handleRemove}
+                    />
                 )}
                 {notice && <p role="status">{notice}</p>}
                 {friendError && <p className="community-error" role="alert">{friendError}</p>}

@@ -383,6 +383,13 @@ En el apartado social, el jugador autenticado consultará por separado las solic
 
 Interacción con los controles: el jugador autenticado cambia entre las pestañas «Solicitudes pendientes» y «Mis amigos» para consultar cada lista. Solo el destinatario de una solicitud puede pulsar «Aceptar» para crear la amistad o «Rechazar» para descartarla. En «Mis amigos», el jugador pulsa «Eliminar amigo» junto al contacto que quiere retirar y confirma la acción en el diálogo; cancelar o cerrar el diálogo conserva la amistad. Los indicadores de conexión solo informan del estado y no son botones.
 
+| Acción en el panel social | Quién puede realizarla | Resultado esperado |
+|---|---|---|
+| Consultar mis amistades | El jugador autenticado | El listado muestra sus amistades aceptadas. Si está vacío, se indica que todavía no tiene amigos. |
+| Aceptar una solicitud pendiente | Quien recibió la solicitud | La solicitud sale del buzón y cada jugador aparece en la lista de amigos del otro. |
+| Rechazar una solicitud pendiente | Quien recibió la solicitud | La solicitud desaparece del buzón y deja de figurar como pendiente para quien la envió. Ambos pueden volver a invitarse. |
+| Eliminar una amistad | Cualquiera de los dos amigos | La amistad desaparece de ambas listas. Para volver a ser amigos, uno debe enviar una nueva solicitud y el otro aceptarla. |
+
 ### HU-035: Notificación de amigos en línea en el inicio ([ISSUE#242](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/242))
 Como Jugador registrado, quiero ver un indicador de presencia en el menú para saber qué amigos están conectados en ese momento.
 

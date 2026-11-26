@@ -18,3 +18,15 @@ export async function sendFriendRequest(recipientId) {
     const response = await api.post(`/community/friendships/${recipientId}`);
     return response.data;
 }
+
+export function acceptFriendRequest(id) {
+    return api.patch(`/community/friendships/requests/${id}/accept`);
+}
+
+export function rejectFriendRequest(id) {
+    return api.delete(`/community/friendships/requests/${id}`);
+}
+
+export function removeFriend(id) {
+    return api.delete(`/community/friendships/${id}`);
+}
