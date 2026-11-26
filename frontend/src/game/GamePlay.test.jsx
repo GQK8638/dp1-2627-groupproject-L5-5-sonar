@@ -590,8 +590,13 @@ describe('GamePlay accusation', () => {
 
         renderGame();
 
+        const deployBtn = await screen.findByRole('button', { name: /Acusación final/i });
+        expect(deployBtn).toBeInTheDocument();
+        fireEvent.click(deployBtn);
+
         const accuseButton = await screen.findByRole('button', { name: 'Formular acusación final' });
         expect(accuseButton).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Esconder ventana de acusación' })).toBeInTheDocument();
 
         fireEvent.change(screen.getByLabelText('Seleccionar sospechoso de la acusación'), {
             target: { value: 'AMAPOLA' },

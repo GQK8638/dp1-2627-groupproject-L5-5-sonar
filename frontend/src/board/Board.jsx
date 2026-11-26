@@ -477,6 +477,7 @@ export default function Board({
                     )}
                 </div>
 
+
                 <div className="top-bar-center">
                     {canUsePassage && onSecretPassage && (
                         <button

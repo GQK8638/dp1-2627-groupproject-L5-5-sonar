@@ -13,10 +13,32 @@ export default function AccusationPanel({
     onWeaponChange,
     onRoomChange,
     onAccuse,
+    defaultExpanded = false,
 }) {
+    const [isExpanded, setIsExpanded] = useState(defaultExpanded);
     const [confirming, setConfirming] = useState(false);
 
     if (!canAccuse) return null;
+
+    if (!isExpanded) {
+        return (
+            <div className="gameplay-panel-bottom-dock">
+                <button
+                    type="button"
+                    className="gameplay-action-dock-btn gameplay-accusation-dock-btn"
+                    onClick={() => setIsExpanded(true)}
+                    aria-expanded={false}
+                    aria-label="Desplegar ventana de acusación final"
+                    title="Pulsar para desplegar ventana de acusación final"
+                >
+                    <span className="dock-btn-icon">⚖️</span>
+                    <span className="dock-btn-label">Acusación final</span>
+                    <span className="dock-btn-badge">Centro</span>
+                    <span className="dock-btn-action">Desplegar ▲</span>
+                </button>
+            </div>
+        );
+    }
 
     const selectionComplete = Boolean(character && weapon && room);
 
@@ -37,12 +59,24 @@ export default function AccusationPanel({
     };
 
     return (
-        <div className="gameplay-suggestion-panel">
+        <div className="gameplay-suggestion-panel gameplay-accusation-panel is-deployed">
             <div className="gameplay-suggestion-header">
-                <strong>Acusación final</strong>
-                <span className="gameplay-suggestion-room">
-                    Estás en el <b>Centro</b>
-                </span>
+                <div className="gameplay-header-title-wrap">
+                    <span className="dock-btn-icon">⚖️</span>
+                    <strong>Acusación final</strong>
+                    <span className="gameplay-suggestion-room">
+                        Estás en el <b>Centro</b>
+                    </span>
+                </div>
+                <button
+                    type="button"
+                    className="gameplay-panel-toggle-btn"
+                    onClick={() => setIsExpanded(false)}
+                    aria-label="Esconder ventana de acusación"
+                    title="Esconder ventana para ver el tablero"
+                >
+                    ▼ Esconder
+                </button>
             </div>
             {confirming ? (
                 <div className="gameplay-suggestion-summary" role="dialog" aria-label="Confirmar acusación">
