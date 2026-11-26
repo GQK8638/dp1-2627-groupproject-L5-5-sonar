@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import useAuth from "../hooks/useAuth";
 import PlayerDirectory from "./PlayerDirectory";
 import * as communityApi from "../services/community";
@@ -48,6 +48,8 @@ describe("PlayerDirectory", () => {
         useAuth.mockReturnValue({ username: "BYP5449", roles: ["PLAYER"] });
         communityApi.getFriendships.mockResolvedValue([]);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 
     test("renders header, search bar, and displays list of users with avatars", async () => {
         communityApi.getCommunityUsers.mockResolvedValueOnce(mockUsersPage0);
@@ -120,7 +122,16 @@ describe("PlayerDirectory", () => {
         expect(screen.getByText("Mis amigos (1)")).toBeVisible();
         expect(screen.getByText("No tienes solicitudes pendientes.")).toBeVisible();
 
-        await user.click(screen.getByRole("button", { name: "Eliminar amistad con player2" }));
+        const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+        const removeButton = screen.getByRole("button", { name: "Eliminar amistad con player2" });
+        await user.click(removeButton);
+        expect(confirm).toHaveBeenCalledWith("¿Eliminar la amistad con player2?");
+        expect(communityApi.removeFriend).not.toHaveBeenCalled();
+        expect(screen.getByText("Mis amigos (1)")).toBeVisible();
+        expect(removeButton).toBeEnabled();
+
+        await user.click(removeButton);
+        expect(communityApi.removeFriend).toHaveBeenCalledTimes(1);
         expect(communityApi.removeFriend).toHaveBeenCalledWith(41);
         expect(await screen.findByText("Amistad con player2 eliminada.")).toBeVisible();
         expect(screen.getByText("Todavía no tienes amigos.")).toBeVisible();
@@ -146,6 +157,7 @@ describe("PlayerDirectory", () => {
     });
 
     test("refreshes the list if a friendship has already been removed in another session", async () => {
+        vi.spyOn(window, "confirm").mockReturnValueOnce(true);
         communityApi.getCommunityUsers.mockResolvedValue(players);
         communityApi.getFriendships.mockResolvedValueOnce([
             { id: 42, sender: "BYP5449", recipient: "player2", status: "ACCEPTED" },

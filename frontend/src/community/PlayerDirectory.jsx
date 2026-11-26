@@ -125,6 +125,8 @@ export default function PlayerDirectory() {
     }
 
     function handleRemove(item, name) {
+        if (!window.confirm(`¿Eliminar la amistad con ${name}?`)) return;
+
         return changeFriendship(name, async () => {
             await removeFriend(item.id);
             setFriendships((items) => items.filter((relation) => relation.id !== item.id));
