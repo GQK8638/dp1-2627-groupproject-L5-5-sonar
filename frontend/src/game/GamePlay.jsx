@@ -895,6 +895,7 @@ export default function GamePlay() {
                 myHand={myHand}
                 isOpen={notebookOpen}
                 onClose={() => setNotebookOpen(false)}
+                aboveModal={canSuggest || canAccuse}
             />
 
             <main className="gameplay-main">
@@ -961,9 +962,11 @@ export default function GamePlay() {
                         weapon={accusationWeapon}
                         room={accusationRoom}
                         isAccusing={isAccusing}
+                        isNotebookOpen={notebookOpen}
                         onCharacterChange={setAccusationCharacter}
                         onWeaponChange={setAccusationWeapon}
                         onRoomChange={setAccusationRoom}
+                        onToggleNotebook={() => setNotebookOpen((isOpen) => !isOpen)}
                         onAccuse={handleAccuse}
                     />
                     <SuggestionPanel
@@ -972,8 +975,10 @@ export default function GamePlay() {
                         suggestSuspect={suggestSuspect}
                         suggestWeapon={suggestWeapon}
                         isSuggesting={isSuggesting}
+                        isNotebookOpen={notebookOpen}
                         onSuspectChange={setSuggestSuspect}
                         onWeaponChange={setSuggestWeapon}
+                        onToggleNotebook={() => setNotebookOpen((isOpen) => !isOpen)}
                         onSuggest={handleSuggest}
                         hasSuggested={hasSuggested}
                         activeSuggestion={activeSuggestion}

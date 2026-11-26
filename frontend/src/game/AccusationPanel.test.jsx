@@ -9,9 +9,11 @@ describe('AccusationPanel Component', () => {
         weapon: '',
         room: '',
         isAccusing: false,
+        isNotebookOpen: false,
         onCharacterChange: vi.fn(),
         onWeaponChange: vi.fn(),
         onRoomChange: vi.fn(),
+        onToggleNotebook: vi.fn(),
         onAccuse: vi.fn(),
     };
 
@@ -20,56 +22,94 @@ describe('AccusationPanel Component', () => {
         expect(container).toBeEmptyDOMElement();
     });
 
-    it('renders as a compact interactive button when collapsed by default', () => {
+    it('renders the final accusation action button when collapsed by default', () => {
         render(<AccusationPanel {...baseProps} />);
 
-        const deployBtn = screen.getByRole('button', { name: /Desplegar ventana de acusación final/i });
+        const deployBtn = screen.getByRole('button', { name: 'Hacer acusación final' });
         expect(deployBtn).toBeInTheDocument();
-        expect(screen.getByText('Acusación final')).toBeInTheDocument();
         expect(screen.getByText('Centro')).toBeInTheDocument();
 
-        // The form selects should NOT be visible while collapsed
-        expect(screen.queryByLabelText('Seleccionar sospechoso de la acusación')).not.toBeInTheDocument();
+        expect(screen.queryByRole('dialog', { name: 'Acusación final' })).not.toBeInTheDocument();
     });
 
-    it('deploys the full panel when clicking the interactive button, and can be hidden again', () => {
+    it('opens the accusation modal from the center action button and can close it', () => {
         render(<AccusationPanel {...baseProps} />);
 
-        const deployBtn = screen.getByRole('button', { name: /Desplegar ventana de acusación final/i });
+        const deployBtn = screen.getByRole('button', { name: 'Hacer acusación final' });
         fireEvent.click(deployBtn);
 
-        // Now the selectors and header are deployed
-        expect(screen.getByLabelText('Seleccionar sospechoso de la acusación')).toBeInTheDocument();
-        expect(screen.getByLabelText('Seleccionar arma de la acusación')).toBeInTheDocument();
-        expect(screen.getByLabelText('Seleccionar habitación de la acusación')).toBeInTheDocument();
+        expect(screen.getByRole('dialog', { name: 'Acusación final' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sospechoso: Prado' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Arma: Pistola' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Habitación: Cocina' })).toBeInTheDocument();
 
-        // Click hide button to tuck it away
-        const hideBtn = screen.getByRole('button', { name: 'Esconder ventana de acusación' });
-        fireEvent.click(hideBtn);
+        fireEvent.click(screen.getByRole('button', { name: 'Cerrar acusación' }));
 
-        // It is back to the compact interactive button
-        expect(screen.queryByLabelText('Seleccionar sospechoso de la acusación')).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /Desplegar ventana de acusación final/i })).toBeInTheDocument();
+        expect(screen.queryByRole('dialog', { name: 'Acusación final' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Hacer acusación final' })).toBeInTheDocument();
     });
 
-    it('allows selecting values and submitting when deployed', () => {
-        render(
+    it('allows selecting a suspect, weapon, room and confirming the accusation', () => {
+        const { rerender } = render(
+            <AccusationPanel
+                {...baseProps}
+                defaultExpanded
+            />
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Sospechoso: Amapola' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Arma: Pistola' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Habitación: Cocina' }));
+        expect(baseProps.onCharacterChange).toHaveBeenCalledWith('AMAPOLA');
+        expect(baseProps.onWeaponChange).toHaveBeenCalledWith('PISTOLA');
+        expect(baseProps.onRoomChange).toHaveBeenCalledWith('KITCHEN');
+
+        rerender(
             <AccusationPanel
                 {...baseProps}
                 character="AMAPOLA"
                 weapon="PISTOLA"
                 room="KITCHEN"
-                defaultExpanded={true}
-            />
+                defaultExpanded
+            />,
         );
 
-        const submitBtn = screen.getByRole('button', { name: 'Formular acusación final' });
-        expect(submitBtn).toBeEnabled();
+        const reviewButton = screen.getByRole('button', { name: 'Revisar acusación' });
+        expect(reviewButton).toBeEnabled();
+        fireEvent.click(reviewButton);
 
-        fireEvent.click(submitBtn);
-
-        expect(screen.getByRole('dialog', { name: 'Confirmar acusación' })).toBeInTheDocument();
+        expect(screen.getByText(/Si fallas, quedarás eliminado/i)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Corregir' }));
+        expect(screen.getByRole('button', { name: 'Revisar acusación' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Revisar acusación' }));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar acusación' }));
+
         expect(baseProps.onAccuse).toHaveBeenCalledTimes(1);
     });
+
+    it('shows all rooms except the center as accusation choices', () => {
+        render(<AccusationPanel {...baseProps} defaultExpanded />);
+
+        expect(screen.getAllByRole('button', { name: /^Habitación:/ })).toHaveLength(9);
+        expect(screen.queryByRole('button', { name: 'Habitación: Centro' })).not.toBeInTheDocument();
+    });
+
+    it('allows consulting the notebook from the accusation modal', () => {
+        render(<AccusationPanel {...baseProps} defaultExpanded />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Consultar libreta' }));
+
+        expect(baseProps.onToggleNotebook).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('dialog', { name: 'Acusación final' })).toBeInTheDocument();
+    });
+
+    it('keeps the accusation modal visible when the notebook is open', () => {
+        render(<AccusationPanel {...baseProps} defaultExpanded isNotebookOpen />);
+
+        const modal = screen.getByRole('dialog', { name: 'Acusación final' });
+        expect(modal).toHaveClass('has-open-notebook');
+        expect(modal).toHaveAttribute('aria-modal', 'false');
+        expect(screen.getByRole('button', { name: 'Ocultar libreta' })).toBeInTheDocument();
+    });
+
 });
