@@ -100,7 +100,7 @@ https://gii-is-dp1.github.io/dp1-2627-groupproject-L5-5/deliverables/D3/coverage
 | [HU-031: Actualizar perfiles de usuario (Update)](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/99) | - | - | No Implementada | - |
 | [HU-032: Eliminar perfiles de usuario (Delete)](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/100) | - | - | No Implementada | - |
 | [HU-033: Enviar una invitación de amistad a otro usuario](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/198) | [FriendshipRestControllerTests](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/blob/main/src/test/java/es/us/dp1/L5_5_26_27/cluedo/friendship/FriendshipRestControllerTests.java), [PlayerDirectory.test.jsx](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/blob/main/frontend/src/community/PlayerDirectory.test.jsx) | Envío, consulta privada y validaciones de la solicitud de amistad. | Implementada | Integración de backend y componente React |
-| [HU-034: Gestión del listado de amistades](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/102) | - | - | No Implementada | - |
+| [HU-034: Gestión del listado de amistades](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/241) | - | - | No Implementada | - |
 | [HU-035: Notificación de amigos en línea en el inicio](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/103) | - | - | No Implementada | - |
 | [HU-036: Invitaciones directas a amigos para unirse a partidas](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/104) | - | - | No Implementada | - |
 | [HU-037: Consultar el catálogo de logros disponibles](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/105) | - | - | No Implementada | - |

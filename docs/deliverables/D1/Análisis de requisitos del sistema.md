@@ -316,8 +316,16 @@ Como Jugador quiero buscar a un usuario y pulsar "Añadir amigo" para poder cone
 
 Desde el apartado social de la aplicación, el jugador podrá buscar a otros usuarios registrados para enviarles una invitación de amistad. Para ello, dispondrá de un buscador en el que podrá introducir el nombre de usuario de la persona a la que desea encontrar. Una vez localice el perfil correspondiente, la aplicación mostrará su información pública y un botón de «Añadir amigo» para enviar la solicitud. Al pulsarlo, el frontend enviará una petición al backend, que comprobará que el destinatario existe, que no se trata del propio usuario y que no existe ya una relación de amistad o una invitación pendiente entre ambos. Si todas las comprobaciones son correctas, el sistema registrará la invitación y notificará que ha sido enviada correctamente. El usuario que la recibe podrá consultar la solicitud desde su apartado de invitaciones, mientras que el emisor podrá identificar que su petición se encuentra pendiente de respuesta.
 
-### HU-034: Gestión del listado de amistades 
+### HU-034: Gestión del listado de amistades ([ISSUE#241](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/241))
 Como Jugador, quiero un panel social para poder aceptar, rechazar o eliminar a personas de mi lista de amigos.
+
+| Acción en el panel social | Quién puede realizarla | Resultado esperado |
+|---|---|---|
+| Consultar mis amistades | El jugador autenticado | El listado muestra sus amistades aceptadas. Si está vacío, se indica que todavía no tiene amigos. |
+| Aceptar una solicitud pendiente | Quien recibió la solicitud | La solicitud sale del buzón y cada jugador aparece en la lista de amigos del otro. |
+| Rechazar una solicitud pendiente | Quien recibió la solicitud | La solicitud desaparece del buzón y deja de figurar como pendiente para quien la envió. Ambos pueden volver a invitarse. |
+| Eliminar una amistad | Cualquiera de los dos amigos | La amistad desaparece de ambas listas. Para volver a ser amigos, uno debe enviar una nueva solicitud y el otro aceptarla. |
+
 ### HU-035: Notificación de amigos en línea en el inicio 
 Como Jugador quiero ver un indicador de presencia en el menú para poder saber qué amigos están conectados ahora mismo.
 ### HU-036: Invitaciones directas a amigos para unirse a partidas 
