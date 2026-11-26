@@ -72,7 +72,7 @@ describe('RefutedCardModal', () => {
         const charSuggestion = {
             id: 2,
             character: 'PRADO',
-            weapon: 'CUCHILLO',
+            weapon: 'PUNAL',
             room: 'PATIO',
             refutedByPlayerName: 'Pedro',
             shownCard: {

@@ -171,7 +171,7 @@ class SuggestionServiceTests {
 		boardService.teleportPlayerToRoom(otherPlayer, RoomType.LOUNGE);
 
 		asUser(otherPlayer.getUser().getUsername());
-		SuggestionRequest request = new SuggestionRequest(CharacterType.AMAPOLA, WeaponType.CUCHILLO, RoomType.LOUNGE);
+		SuggestionRequest request = new SuggestionRequest(CharacterType.AMAPOLA, WeaponType.PUNAL, RoomType.LOUNGE);
 
 		NotYourTurnException ex = assertThrows(NotYourTurnException.class,
 				() -> suggestionService.suggest(code, request));
@@ -190,7 +190,8 @@ class SuggestionServiceTests {
 
 		boardService.teleportPlayerToRoom(activePlayer, RoomType.KITCHEN);
 		var centerCoord = BoardLayout.roomCenter(RoomType.CENTER);
-		activePlayer.setCurrentBox(boardService.findBox(activePlayer.getGame().getBoard(), centerCoord.x(), centerCoord.y()));
+		activePlayer.setCurrentBox(
+				boardService.findBox(activePlayer.getGame().getBoard(), centerCoord.x(), centerCoord.y()));
 		playerRepository.save(activePlayer);
 
 		asUser(activePlayer.getUser().getUsername());
@@ -401,7 +402,7 @@ class SuggestionServiceTests {
 
 		Player responder = playerRepository.findById(suggestResp.currentResponderId()).orElseThrow();
 
-		GameCard nonMatchingCard = new WeaponCard(WeaponType.CUCHILLO);
+		GameCard nonMatchingCard = new WeaponCard(WeaponType.PUNAL);
 		nonMatchingCard.setOwner(responder);
 		gameCardRepository.save(nonMatchingCard);
 

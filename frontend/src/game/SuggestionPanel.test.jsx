@@ -56,7 +56,7 @@ describe('SuggestionPanel Component (HU-016)', () => {
             expect(screen.getByRole('button', { name: `Sospechoso: ${name}` })).toBeInTheDocument();
         });
 
-        const weapons = ['Candelabro', 'Cuchillo', 'Tubería de plomo', 'Pistola', 'Cuerda', 'Herramienta'];
+        const weapons = ['Candelabro', 'Puñal', 'Tubería de plomo', 'Pistola', 'Cuerda', 'Herramienta'];
         weapons.forEach((name) => {
             expect(screen.getByRole('button', { name: `Arma: ${name}` })).toBeInTheDocument();
         });

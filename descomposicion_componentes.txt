@@ -1,0 +1,403 @@
+================================================================================
+DESCOMPOSICIÓN JERÁRQUICA DE COMPONENTES DEL FRONTEND - CLUEDO (DP1)
+================================================================================
+
+Este documento describe la arquitectura real y desglosada de las interfaces de usuario
+implementadas en el frontend React (directorio `frontend/src/`).
+Nota arquitectónica: La sincronización del estado de partida y salas de espera se realiza
+mediante sondeo periódico (polling) HTTP REST hacia los endpoints del backend (`GET /games/{code}`
+cada 2000 ms mediante `window.setInterval`), prescindiendo de WebSockets.
+
+
+================================================================================
+BLOQUE 1: ÁRBOL JERÁRQUICO DE COMPONENTES
+================================================================================
+
+1. VISTA DE PARTIDA EN VIVO (`/game/play/:gameCode`)
+--------------------------------------------------------------------------------
+GamePlay – Vista principal que orquesta la partida activa, sincroniza el estado general mediante polling REST continuo y gobierna las fases de turno, modales y avisos.
+  - BonusCardEventModal – Modal emergente de resolución de evento al caer en una casilla de carta bonus.
+  - BonusRevealNotice – Diálogo flotante para que el jugador objetivo revele una carta y banner público de revelación.
+  - SolutionNotice – Aviso informativo del sobre confidencial sellado con la solución de la partida al iniciar.
+  - AccusationResultModal – Modal con el resultado definitivo de la acusación final (victoria, eliminación individual o derrota colectiva).
+  - RefutedCardModal – Modal privado que revela al formulador la carta específica mostrada por otro jugador para refutar su hipótesis.
+  - InvestigationNotebook – Libreta de notas detectivescas para registrar sospechas y deducciones personales.
+    - [ NotebookCategorySection ] – Sección temática de la libreta (Sospechosos, Armas o Habitaciones).
+      - [ NotebookEntryRow ] – Fila interactiva correspondiente a una carta con su selector de marca (Cruz, Duda, Confirmada o En Blanco).
+  - Board – Componente contenedor central del tablero de juego, HUD de jugadores y mano inferior de cartas.
+    - TopBar – Barra superior con control de acceso al menú lateral, código de sala y alternador de identificadores numéricos de casillas.
+    - [ SidebarDrawer ] – Menú lateral desplegable con accesos a reanudación, consulta de libreta, pasadizo secreto y salida al menú principal.
+    - [ LeftPlayerSlots ] – Columna lateral izquierda que renderiza los slots de los jugadores asignados a las posiciones One, Six y Five.
+      - [ PlayerSlot ] – Ficha/tarjeta HUD individual de jugador con avatar, nombre, orden de turno, temporizador, dado individual, acciones de pasadizo/fin de turno y botón rápido de libreta.
+    - BoardGrid – Rejilla matricial (21x19) donde se representan los caminos, habitaciones, casillas bonus y casillas iniciales.
+      - [ BoardCell ] – Casilla interactiva del tablero con eventos de clic para desplazamiento, iluminación de alcance y texturas.
+        - [ CellPieceToken ] – Token 3D o ficha de personaje (jugador activo o sospechoso no asignado a jugador) situado en la casilla.
+        - [ CellWeaponToken ] – Ficha 3D o icono de arma ubicada sobre la casilla o dentro de una habitación.
+    - [ RightPlayerSlots ] – Columna lateral derecha que renderiza los slots de los jugadores asignados a las posiciones Two, Three y Four.
+      - [ PlayerSlot ] – Ficha/tarjeta HUD individual de jugador con avatar, nombre, orden de turno, temporizador y estado de tirada de dados.
+    - HandBar – Barra inferior del tablero para visualización de la casilla seleccionada y cartas del jugador.
+      - [ HandCard ] – Carta regular de misterio (Sospechoso, Arma o Habitación) en posesión del usuario dispuesta en abanico.
+      - [ HandBonusCard ] – Carta de efecto bonus conservada en la mano del jugador dispuesta en abanico.
+  - TurnActions – Envoltorio contextual de acciones y avisos de turno del jugador activo.
+    - AccusationPanel – Panel de formulación de la acusación final con selectores de sospechoso, arma y sala más diálogo de confirmación.
+    - SuggestionPanel – Panel controlador del flujo de hipótesis en habitación.
+      - SuggestionModal – Diálogo emergente con cuadrícula visual para formular sospechoso y arma en la habitación actual.
+        - [ SuggestionChoiceCard ] – Tarjeta seleccionable de sospechoso o arma con ilustración representativa.
+      - RefutationModal – Diálogo emergente para que un jugador rival elija en secreto qué carta coincidente mostrar al acusador.
+        - [ RefutationCardChoice ] – Carta coincidente seleccionable en la mano del refutador.
+      - SuggestionResolvedBanner – Notificación en barra informativa del resultado de la hipótesis (refutada o sin refutación).
+  - NeutralCardsModal – Modal de consulta de cartas neutrales en tablero cuando un rival no puede refutar en partidas a 2 jugadores.
+    - [ NeutralCardOption ] – Carta neutral oculta o previamente consultada sobre el tablero.
+  - PlayerHand – Panel accesible off-screen para gestión de cartas de mano y activación de cartas bonus en reserva.
+    - [ HandCardItem ] – Elemento de lista accesible para cada carta de sospechoso, arma o habitación.
+    - [ BonusCardItem ] – Elemento interactivo para consultar y activar cartas bonus según sus condiciones de uso.
+
+
+2. SALA DE ESPERA / LOBBY (`/game/lobby/:gameCode`)
+--------------------------------------------------------------------------------
+Lobby – Vista de punto de encuentro previa al inicio de la partida, sincronizada periódicamente mediante polling REST.
+  - LobbyBrand – Logotipo de cabecera de Cluedo.
+  - LobbyCard – Tarjeta contenedora de la información y participantes de la sala.
+    - LobbyHeader – Cabecera con nombre de la sala, código de acceso y contador de aforo de jugadores.
+    - LobbyPlayersList – Contenedor con la lista de jugadores conectados a la sala de espera.
+      - [ LobbyPlayerCard ] – Tarjeta de jugador con avatar de color, nombre de usuario, personaje asignado, distintivo de anfitrión y botón de expulsión (para el host).
+    - LobbyActions – Zona de acciones con aviso de mínimo de participantes (2) y botón de inicio de partida para el anfitrión.
+
+
+3. CREACIÓN DE PARTIDA (`/create-game`)
+--------------------------------------------------------------------------------
+CreateGame – Formulario de configuración de nueva sala y selección del personaje inicial del anfitrión.
+  - CluedoTitle – Logotipo oficial del juego.
+  - CreateGameCard – Tarjeta contenedora del formulario de creación.
+    - GameConfigForm – Campos de entrada para nombre de sala y selector numérico de participantes máximos (2 a 6).
+    - IdentitySection – Cuadrícula para seleccionar el personaje inicial del jugador.
+      - [ CharacterSelectCard ] – Tarjeta seleccionable para cada uno de los 6 personajes clásicos de Cluedo.
+    - FormActions – Botón de cancelación de retorno al inicio y botón de envío de creación.
+
+
+4. UNIÓN A PARTIDA POR CÓDIGO (`/join-game`)
+--------------------------------------------------------------------------------
+JoinGame – Pantalla de introducción y validación del código de partida para unirse a una sesión existente.
+  - CluedoTitle – Logotipo oficial del juego.
+  - JoinGameCard – Tarjeta contenedora del formulario de unión.
+    - JoinCodeForm – Campo de texto centrado con formato alfanumérico para introducir el código de sala.
+    - FormActions – Botón de cancelación y botón de validación de acceso hacia la selección de personaje.
+
+
+5. SELECCIÓN DE PERSONAJE TRAS UNIÓN (`/select-character/:gameCode`)
+--------------------------------------------------------------------------------
+SelectCharacter – Pantalla para elegir personaje disponible al unirse a una sala ya creada.
+  - CluedoTitle – Logotipo oficial del juego.
+  - SelectCharacterCard – Tarjeta con las opciones de personajes disponibles.
+    - CharacterSelectionGrid – Cuadrícula de personajes no ocupados por otros participantes.
+      - [ CharacterSelectCard ] – Tarjeta interactiva de selección de sospechoso con imagen o fallback de color.
+    - FormActions – Botón de cancelación y botón de confirmación de personaje para ingresar al lobby.
+
+
+6. MENÚ PRINCIPAL (`/`)
+--------------------------------------------------------------------------------
+Home – Pantalla de bienvenida y enrutamiento principal de la aplicación.
+  - HomeLogoContainer – Logotipo de Cluedo y separador decorativo.
+  - AuthenticatedSection – Bloque accesible únicamente para usuarios autenticados.
+    - HomeCard – Contenedor de dos columnas de acceso a partida.
+      - CreateGameCardColumn – Tarjeta con icono de dados y botón de acceso a la creación de partida.
+      - JoinGameCardColumn – Tarjeta con icono de comunidad y botón de acceso a la unión a partida.
+    - HomeCapsuleNav – Barra de navegación inferior tipo cápsula con accesos a perfil (`UserHub`) y comunidad/administración (`SocialHub`).
+  - UnauthenticatedSection – Bloque alternativo para usuarios anónimos con botón de inicio de sesión y enlace a registro.
+
+
+================================================================================
+BLOQUE 2: DETALLE POR COMPONENTE CONTENEDOR
+================================================================================
+
+--------------------------------------------------------------------------------
+Dentro de <GamePlay>
+--------------------------------------------------------------------------------
+Componente raíz de la partida activa. Monta la experiencia de juego integrando el tablero,
+paneles de turno, modales y avisos globales.
+- Componentes hijos renderizados:
+  - `BonusCardEventModal`: Modal para resolver cartas bonus obtenidas al caer en casillas de interrogación.
+  - `BonusRevealNotice`: Aviso para forzar revelación de carta a un oponente o mostrar la revelación pública.
+  - `SolutionNotice`: Notificación inicial sobre el sobre confidencial sellado con la solución del misterio.
+  - `AccusationResultModal`: Modal con el veredicto final tras realizar una acusación.
+  - `RefutedCardModal`: Modal que muestra en privado la carta con la que otro jugador ha refutado una hipótesis.
+  - `InvestigationNotebook`: Libreta detective interactiva para gestionar notas sobre cartas descartadas/dudosas.
+  - `Board`: Tablero central interactivo (rejilla 21x19, casillas, fichas 3D, slots de jugadores y mano).
+  - `TurnActions`: Envoltorio de acciones del jugador activo (dados, pasadizo, finalizar turno, acusación e hipótesis).
+  - `AccusationPanel`: Panel de formulario y confirmación para resolver el misterio desde la casilla central.
+  - `SuggestionPanel`: Panel de formulación y refutación de hipótesis al estar en una habitación.
+  - `NeutralCardsModal`: Modal para consultar una carta neutral oculta en partidas de dos jugadores.
+  - `PlayerHand`: Panel fuera de pantalla para accesibilidad y activación de cartas bonus almacenadas.
+- Estado local principal gestionado:
+  - `gameState`: Objeto completo con el estado del juego (jugadores, tablero, turno activo, armas, cartas bonus, etc.).
+  - `notebookOpen`: Booleano para abrir o cerrar la libreta de investigación.
+  - `solutionNoticeOpen`: Booleano para el aviso inicial del sobre confidencial.
+  - `reachableBoxes`: Lista de casillas alcanzables calculadas para el movimiento del turno actual.
+  - `bonusCardEvent`: Información de la carta bonus extraída tras el movimiento.
+  - `usingBonusCardId`: Identificador de la carta bonus en proceso de ejecución.
+  - `selectedTeleportRoom`, `selectedExtraCharacter`, `selectedExtraWeapon`, `selectedRevealTarget`, `selectedRevealCardId`: Parámetros seleccionados para las diferentes cartas bonus.
+  - `animatingPlayer`: Objeto con las coordenadas de origen y destino para animar el salto de casilla en casilla del peón.
+  - `isMoving`, `isUsingPassage`, `rolling`, `finishingTurn`: Banderas de control de concurrencia y bloqueo de botones.
+  - `secondsLeft`: Contador regresivo de tiempo límite del turno.
+  - `suggestSuspect`, `suggestWeapon`: Valores seleccionados para la hipótesis actual.
+  - `accusationCharacter`, `accusationWeapon`, `accusationRoom`: Valores seleccionados para la acusación definitiva.
+  - `accusationResult`: Objeto con el modo de resultado de la acusación ('victory', 'defeat', 'spectator-winner', 'no-winner').
+  - `selectedRefuteCardId`: Identificador de la carta elegida para refutar una sugerencia ajena.
+  - `refutedModalOpen`, `refutedModalSuggestion`: Datos de la hipótesis refutada para mostrar en el modal privado.
+  - `neutralCards`, `neutralModalOpen`, `neutralCardsLoading`: Gestión de la consulta de cartas neutrales.
+- Llamadas a la API REST:
+  - `GET /games/{gameCode}`: Sondeo periódico cada 2000 ms (`REFRESH_INTERVAL`) para sincronizar `gameState`.
+  - `POST /games/{gameCode}/turn/dice/initial`: Lanzamiento de dados en la fase inicial de desempate de turnos.
+  - `POST /games/{gameCode}/turn/dice`: Lanzamiento de dados en el turno regular de juego.
+  - `POST /games/{gameCode}/board/move`: Movimiento del peón hacia una casilla destino (`{ targetBoxId }`).
+  - `POST /games/{gameCode}/board/passage`: Uso del pasadizo secreto entre esquinas opuestas de la mansión.
+  - `POST /games/{gameCode}/turn/finish`: Finalización voluntaria del turno activo.
+  - `POST /games/{gameCode}/suggestions`: Formulación de hipótesis (`{ suspect, weapon, room }`).
+  - `POST /games/{gameCode}/suggestions/refute`: Refutación de hipótesis enviando una carta coincidente (`{ cardId }`).
+  - `POST /games/{gameCode}/suggestions/pass`: Pase del turno de refutación cuando no se tienen cartas coincidentes o usando bonus.
+  - `POST /games/{gameCode}/suggestions/peek`: Uso de carta bonus para espiar la carta que refutó una hipótesis ajena.
+  - `POST /games/{gameCode}/accusations`: Acusación final de partida (`{ character, weapon, room }`).
+  - `POST /games/{gameCode}/bonus-cards/{id}/play`: Activación o juego inmediato de una carta bonus.
+  - `POST /games/{gameCode}/bonus-cards/{id}/reveal`: Envío de la carta elegida para ser revelada públicamente.
+  - `GET /games/{gameCode}/neutral-cards`: Obtención de las cartas neutrales disponibles para consulta.
+  - `POST /games/{gameCode}/neutral-cards/{id}/consult`: Consulta privada de una carta neutral específica.
+
+
+--------------------------------------------------------------------------------
+Dentro de <Board>
+--------------------------------------------------------------------------------
+Componente encargado de pintar la representación visual de la mansión, gestionar casillas,
+mostrar los peones 3D de todos los sospechosos, slots perimetrales de jugadores y mano inferior.
+- Componentes y elementos hijos renderizados:
+  - `header.board-margin-top`: Barra superior con botón de menú hamburguesa, título, badge de código de sala y botón de alternancia de IDs numéricos.
+  - `div.board-sidebar-backdrop` y `aside.board-sidebar-drawer`: Menú desplegable lateral con botones para salir al menú principal, consultar libreta, activar pasadizo secreto o reanudar partida.
+  - `aside.board-margin-left` y `aside.board-margin-right`: Barras laterales que contienen los slots de los 6 jugadores posibles:
+    - `[ PlayerSlot ]`: Renderizado mediante la función interna `renderPlayerSlot(player, positionKey)`. Pinta el avatar circular del personaje, orden de turno, nombre de usuario (marcando con '(Tú)' al usuario activo), temporizador de turno, dados (`renderDice`), botones de acción de tirar dados, pasadizo, finalizar turno y botón directo de libreta.
+  - `main.board-center-wrapper`: Contenedor del tablero central:
+    - `div.board-grid`: Matriz de 21x19 celdas generada iterando `gridCells`.
+      - `[ BoardCell ]` (`button.board-cell`): Casilla individual interactiva con atributos `data-cell-id`, `data-x`, `data-y`, clases según tipo (`EMPTY`, `HALLWAY`, `ROOM`, `STARTING_BOX`, `BONUS_BOX`), estilos de borde alcanzable (`edge-top`, etc.) y textura de suelo.
+        - `span.reachable-step-indicator`: Indicador luminoso circular de casilla alcanzable.
+        - `span.cell-id-label`: Etiqueta numérica visible cuando se activa la depuración de IDs.
+        - `span.cell-pieces`: Contenedor de fichas presentes en la casilla.
+          - `[ CellPieceToken ]` (`span.cell-piece-player` / `span.cell-piece-unassigned`): Ficha con imagen 3D y halo luminoso (`CHARACTER_TOKENS_3D`) para los 6 sospechosos (Amapola, Rubio, Blanco, Prado, Celeste, Mora), ya estén asignados a jugadores o no asignados. Incluye animación de salto CSS al moverse.
+          - `[ CellWeaponToken ]` (`span.cell-piece-weapon` / `span.cell-piece-weapon-3d`): Ficha con modelo 3D dorado (`WEAPON_TOKENS_3D`) para las armas situadas en el tablero.
+  - `footer.board-margin-bottom`: Barra inferior que incluye:
+    - `div.cell-info-badge`: Indicador informativo de la casilla clicada actualmente (ID, coordenadas y nombre de sala).
+    - `div.board-hand-container`: Contenedor en abanico de cartas del usuario:
+      - `[ HandCard ]` (`div.board-hand-card`): Carta de misterio ilustrada con su inclinación y elevación calculada por CSS.
+      - `[ HandBonusCard ]` (`div.board-hand-card-bonus`): Carta bonus ilustrada con insignia identificativa "BONUS".
+- Props principales gestionadas:
+  - `boxes`, `players`, `weapons`, `characterTokens`: Entidades del juego en curso.
+  - `activeTurn`: Información del turno en curso (jugador, dados, estado de movimiento).
+  - `cols` (21), `rows` (19), `width`: Dimensiones y geometría del tablero.
+  - `onCellClick`, `onInitialRoll`, `onRollTurn`, `onFinishTurn`, `onSecretPassage`, `onNotebookOpen`, `onExitMenu`: Callbacks de interacción delegados en `GamePlay`.
+  - `myHand`, `myBonusCards`: Cartas personales del usuario.
+- Estado local principal:
+  - `selectedCell`: Casilla actualmente pulsada en el tablero.
+  - `sidebarOpen`: Apertura del cajón lateral de menú.
+  - `showIds`: Booleano para alternar la visualización de IDs en las casillas.
+  - `hoveredGroup`: Nombre de la sala sobre la que el ratón está haciendo hover para iluminar todas sus casillas al unísono.
+- Llamadas a la API REST: No realiza llamadas directas; delega todas las acciones en `GamePlay` vía props.
+
+
+--------------------------------------------------------------------------------
+Dentro de <InvestigationNotebook>
+--------------------------------------------------------------------------------
+Libreta de investigación privada donde cada participante anota y consulta las deducciones de
+sospechosos, armas y habitaciones.
+- Componentes y elementos hijos renderizados:
+  - `div.notebook-backdrop`: Capa de fondo oscurecida y con desenfoque para cerrar la libreta al hacer clic fuera.
+  - `aside.investigation-notebook`: Tarjeta de estilo libreta física clásica con texturas y bordes dorados.
+    - `header.notebook-header`: Cabecera con membrete "DP1 · MANSIÓN", título y botón de cierre (✕).
+    - `div.notebook-page`: Contenedor scrollable con líneas guía de cuaderno de notas.
+      - `[ NotebookCategorySection ]` (`section.notebook-category`): Agrupaciones temáticas generadas a partir de `SECTIONS`:
+        - Sospechosos (`¿QUIÉN?`): Prado, Rubio, Celeste, Mora, Amapola, Blanco.
+        - Armas (`¿CON QUÉ?`): Herramienta, Candelabro, Puñal, Pistola, Tubería de plomo, Cuerda.
+        - Habitaciones (`¿DÓNDE?`): Baño, Estudio, Comedor, Sala de juegos, Garaje, Dormitorio, Salón, Cocina, Patio.
+        - `[ NotebookEntryRow ]` (`div.notebook-entry`): Fila con el nombre del elemento y su botón de marca:
+          - `button.notebook-mark`: Muestra el estado actual (descartada '×', duda '?', confirmada '✓' o vacía ''). Si la carta está en la mano del jugador, se marca automáticamente como descartada y se deshabilita.
+          - `div.notebook-mark-menu`: Menú emergente de selección rápida con 4 opciones (`mark-cross`, `mark-question`, `mark-confirmed`, `mark-clear`) para modificar la marca en el servidor.
+    - `footer.notebook-footer`: Pie indicando "Notas privadas · guardadas en la partida".
+- Props principales gestionadas:
+  - `gameCode`: Código de la partida para persistir las marcas.
+  - `myHand`: Mano del jugador para autodescartar sus propias cartas.
+  - `isOpen`: Booleano para montar/desmontar la libreta.
+  - `onClose`: Callback de cierre.
+- Estado local principal:
+  - `entries`: Mapa clave-valor de las marcas cargadas desde el servidor indexadas por identificador de carta.
+  - `openItem`: Identificador del elemento cuyo menú de opciones de marca está actualmente abierto.
+  - `isLoading`, `savingItem`, `error`: Estados de carga y error en la sincronización de marcas.
+- Llamadas a la API REST:
+  - `GET /games/{gameCode}/notebook/marks`: Carga inicial de todas las marcas privadas del jugador al abrir la libreta.
+  - `PUT /games/{gameCode}/notebook/marks/{markId}`: Actualización persistente del valor de una marca (`{ value: 'BLANK' | 'X' | 'QUESTION' | 'CONFIRMED' }`).
+
+
+--------------------------------------------------------------------------------
+Dentro de <SuggestionPanel>
+--------------------------------------------------------------------------------
+Panel que gestiona la interacción completa del flujo de hipótesis (formulación, espera y refutación).
+- Componentes hijos renderizados:
+  - `SuggestionModal`: Modal emergente que se abre automáticamente cuando el jugador está en una habitación para formular su hipótesis.
+    - `[ SuggestionChoiceCard ]`: Tarjetas visuales de selección para cada uno de los 6 sospechosos y las 6 armas.
+  - `RefutationModal`: Modal emergente que se abre automáticamente para el jugador al que le toca refutar la hipótesis en curso.
+    - `[ RefutationCardChoice ]`: Tarjetas coincidentes en la mano del refutador con las que puede responder al formulador.
+  - `div.gameplay-suggestion-summary`: Resumen visible para el resto de jugadores informando sobre quién formuló la hipótesis y quién debe responder.
+- Props principales gestionadas:
+  - `canSuggest`, `hasSuggested`, `activeSuggestion`, `isHypothesisPending`, `isMyTurnToRefute`, `isMySuggestion`.
+  - `currentRoom`, `suggestSuspect`, `suggestWeapon`.
+  - `matchingCards`, `selectedRefuteCardId`, `skipRefutationBonusCard`.
+  - `onSuggest`, `onRefute`, `onPass`.
+- Estado local principal:
+  - `isModalOpen`: Apertura/cierre del modal de formulación (permite cerrarlo para inspeccionar el tablero y reabrirlo).
+  - `isRefuteModalOpen`: Control de visibilidad del modal de refutación.
+- Llamadas a la API REST: Delega las llamadas de envío en `GamePlay` (`onSuggest`, `onRefute`, `onPass`).
+
+
+--------------------------------------------------------------------------------
+Dentro de <AccusationPanel>
+--------------------------------------------------------------------------------
+Panel situado en la casilla central para resolver definitivamente el caso.
+- Componentes y elementos hijos renderizados:
+  - `div.gameplay-suggestion-header`: Indicador de "Acusación final - Estás en el Centro".
+  - Selectores desplegables para elegir Sospechoso, Arma y Habitación del crimen.
+  - Diálogo de confirmación con advertencia de que un fallo supone la eliminación irreversible del jugador.
+  - Botones de "Confirmar acusación" y "Corregir".
+- Props principales gestionadas:
+  - `canAccuse`, `character`, `weapon`, `room`, `isAccusing`, `onCharacterChange`, `onWeaponChange`, `onRoomChange`, `onAccuse`.
+- Estado local principal:
+  - `confirming`: Booleano que activa la pantalla intermedia de confirmación antes de enviar la acusación definitiva.
+- Llamadas a la API REST: Delega en el callback `onAccuse` de `GamePlay`.
+
+
+--------------------------------------------------------------------------------
+Dentro de <BonusCardEventModal>
+--------------------------------------------------------------------------------
+Modal que interrumpe el flujo al caer en casilla bonus para resolver la carta robada.
+- Componentes y elementos hijos renderizados:
+  - `div.solution-notice-backdrop`: Fondo oscurecido.
+  - `section.bonus-card-notice`: Tarjeta con nombre, imagen y descripción del efecto de la carta bonus (`EXTRA_DICE_6`, `TELEPORT_ANY_ROOM`, `EXTRA_QUESTION`, `REVEAL_CARD`, `EXTRA_TURN`, etc.).
+  - Selectores condicionales según el efecto (selector de habitación para teletransporte, triple selector para pregunta extra o selector de jugador rival para revelación forzada).
+  - Botones de acción "Jugar ahora" o "Guardar en mi mano" (para cartas no inmediatas).
+- Props principales gestionadas:
+  - `card`, `onPlay`, `onWait`, `isPlaying`, `canPlay`, `rooms`, `characters`, `weapons`, `players`.
+- Estado local principal: No mantiene estado interno complejo; enlaza sus controles con el estado de `GamePlay`.
+
+
+--------------------------------------------------------------------------------
+Dentro de <AccusationResultModal>
+--------------------------------------------------------------------------------
+Modal modalizante de cierre que presenta el resultado de la acusación final.
+- Componentes y elementos hijos renderizados:
+  - Cabecera con título dinámico ("¡Victoria!", "Derrota" o "Partida finalizada").
+  - `div.accusation-result-cards`: Muestra en 3 tarjetas las cartas que componían la solución real del crimen (Sospechoso, Arma y Habitación).
+  - Párrafo explicativo del desenlace (jugador ganador, eliminación de quien falló o derrota general por agotamiento de acusaciones).
+  - Botón de retorno al menú principal (`onReturnToMenu`) o de permanencia como espectador (`onClose`).
+- Props principales gestionadas:
+  - `mode`: Modo de resultado ('victory', 'defeat', 'spectator-winner', 'no-winner').
+  - `solution`: Objeto con la terna real culpable guardada en el sobre.
+
+
+--------------------------------------------------------------------------------
+Dentro de <RefutedCardModal>
+--------------------------------------------------------------------------------
+Modal privado que enseña la carta refutada al jugador que formuló la sugerencia.
+- Componentes y elementos hijos renderizados:
+  - Cabecera informativa indicando qué rival refutó la hipótesis.
+  - `div.refuted-card-visual`: Representación gráfica de la carta revelada (imagen, categoría y nombre).
+  - Indicadores de contexto recordando qué elementos se sugirieron.
+  - Botón de acción rápida "Anotar en la libreta" (abre automáticamente `InvestigationNotebook`) y botón de cierre.
+- Props principales gestionadas:
+  - `isOpen`, `onClose`, `refutedSuggestion`, `onOpenNotebook`.
+
+
+--------------------------------------------------------------------------------
+Dentro de <Lobby>
+--------------------------------------------------------------------------------
+Componente contenedor de la sala de espera antes del inicio de la partida.
+- Componentes y elementos hijos renderizados:
+  - `div.lobby-brand`: Logotipo de Cluedo.
+  - `section.lobby-card`: Tarjeta principal.
+    - `header.lobby-header`: Nombre de sala, código de partida y badge de capacidad actual vs máxima (`lobby.players.length / lobby.maxPlayers`).
+    - `div.lobby-players`: Contenedor iterativo de participantes.
+      - `[ LobbyPlayerCard ]` (`article.lobby-player-card`): Tarjeta individual con letra inicial en avatar coloreado, nombre del jugador, nombre del personaje, etiqueta de "Anfitrión" y botón de expulsión "Expulsar" accesible para el anfitrión.
+    - `footer.lobby-actions`: Botón de "Iniciar partida" habilitado únicamente si hay al menos 2 jugadores y el usuario es el anfitrión, o mensaje de "Esperando al anfitrión..." para los demás.
+- Estado local principal:
+  - `lobby`: Objeto con la información de la partida y lista formateada de jugadores (`toLobbyView`).
+  - `starting`: Booleano de bloqueo durante el inicio de la partida.
+  - `error`: Mensaje de error de carga o expulsión.
+- Llamadas a la API REST:
+  - `GET /games/{gameCode}`: Consulta periódica cada 2000 ms (`REFRESH_INTERVAL`). Si el estado de la partida cambia a `STARTED`, redirige automáticamente a `/game/play/{gameCode}`.
+  - `POST /games/{gameCode}/start`: Solicitud enviada por el anfitrión para arrancar la partida y repartir cartas.
+  - `DELETE /games/{gameCode}/players/{playerId}`: Expulsión de un jugador de la sala de espera.
+
+
+--------------------------------------------------------------------------------
+Dentro de <CreateGame>
+--------------------------------------------------------------------------------
+Formulario para registrar una nueva partida en el sistema.
+- Componentes y elementos hijos renderizados:
+  - `div.cluedo-title`: Logotipo de Cluedo.
+  - `div.create-game-card`: Tarjeta del formulario.
+    - Input de texto para el nombre de la sala.
+    - Selector numérico para el aforo máximo (2 a 6 jugadores).
+    - `div.characters-grid`: Cuadrícula con las 6 opciones de personajes.
+      - `[ CharacterSelectCard ]` (`div.character-card`): Tarjeta seleccionable de cada sospechoso con su ilustración oficial.
+    - Botones de acción para cancelar o enviar el formulario.
+- Estado local principal:
+  - `gameName`: Nombre introducido para la partida.
+  - `maxPlayers`: Límite seleccionado de jugadores (por defecto 4).
+  - `selectedCharacter`: ID del personaje elegido por el anfitrión.
+  - `isSubmitting`, `error`: Control de envío y mensajes de fallo.
+- Llamadas a la API REST:
+  - `POST /games?character={characterApiValue}`: Envía `{ name: gameName, maxPlayers: maxPlayers }` y redirige a `/game/lobby/{code}` al crearse con éxito.
+
+
+--------------------------------------------------------------------------------
+Dentro de <JoinGame>
+--------------------------------------------------------------------------------
+Formulario sencillo para validar un código de partida existente.
+- Componentes y elementos hijos renderizados:
+  - `div.cluedo-title`: Logotipo de Cluedo.
+  - `div.create-game-card`: Tarjeta del formulario.
+    - Input de texto con mayúsculas automáticas para introducir el código alfanumérico.
+    - Botones "Cancelar" (redirige al home) y "Unirse a la Partida".
+- Estado local principal:
+  - `gameCode`: Código introducido por el usuario.
+  - `error`: Mensaje de validación o rechazo del servidor.
+- Llamadas a la API REST:
+  - `GET /games/{normalizedCode}/join`: Comprueba la existencia y disponibilidad de la sala antes de redirigir a `/select-character/{code}`.
+
+
+--------------------------------------------------------------------------------
+Dentro de <SelectCharacter>
+--------------------------------------------------------------------------------
+Pantalla de elección de personaje al entrar a una partida existente como jugador invitado.
+- Componentes y elementos hijos renderizados:
+  - `div.cluedo-title`: Logotipo de Cluedo.
+  - `div.create-game-card`: Tarjeta con la cuadrícula de personajes.
+    - `div.characters-grid`: Cuadrícula con las opciones de personajes.
+      - `[ CharacterSelectCard ]`: Tarjeta interactiva de selección de sospechoso.
+    - Botón de cancelación y botón "Confirmar y Entrar al Lobby".
+- Estado local principal:
+  - `selectedCharacter`: Personaje seleccionado por el jugador.
+  - `isSubmitting`, `error`: Control de envío y errores.
+- Llamadas a la API REST:
+  - `POST /games/{gameCode}/players`: Añade al jugador a la partida con `{ character: characterApiValue }` y navega a `/game/lobby/{gameCode}`.
+
+
+--------------------------------------------------------------------------------
+Dentro de <Home>
+--------------------------------------------------------------------------------
+Pantalla principal de inicio.
+- Componentes y elementos hijos renderizados:
+  - `div.home-logo-container`: Logotipo y barra decorativa de Cluedo.
+  - Si el usuario está autenticado (`isAuthenticated === true`):
+    - `div.home-card`: Tarjeta con dos columnas:
+      - Columna izquierda: Imagen de dados con brillo amarillo y botón "Crear partida" (enlace a `/create-game`).
+      - Columna derecha: Icono de usuarios y botón "Unirse a partida" (enlace a `/join-game`).
+    - `nav.home-capsule-nav`: Barra de navegación tipo cápsula con enlaces a `/user-hub` ("Gestionar perfil") y `/social-hub` ("Menú social").
+  - Si el usuario no está autenticado (`isAuthenticated === false`):
+    - Botón principal de "Iniciar sesión" (enlace a `/login`) y texto de ayuda con enlace a `/register`.
+- Estado y props gestionadas:
+  - Utiliza el hook `useAuth()` para leer el token `jwt` y determinar si el usuario ha iniciado sesión.
+- Llamadas a la API REST: No realiza llamadas directas.

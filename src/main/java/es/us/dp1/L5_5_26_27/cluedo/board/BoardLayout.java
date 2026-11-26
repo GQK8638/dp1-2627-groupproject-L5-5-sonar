@@ -123,7 +123,7 @@ public final class BoardLayout {
 
 	public static final Map<WeaponType, RoomType> WEAPON_START_ROOMS = Map.of(
 			WeaponType.CANDELABRO, RoomType.KITCHEN,
-			WeaponType.CUCHILLO, RoomType.DINING_ROOM,
+			WeaponType.PUNAL, RoomType.DINING_ROOM,
 			WeaponType.TUBERIA_PLOMO, RoomType.LOUNGE,
 			WeaponType.PISTOLA, RoomType.GAME_ROOM,
 			WeaponType.CUERDA, RoomType.STUDY,
