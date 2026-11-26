@@ -15,10 +15,11 @@ import {
 import * as usersApi from "../../services/users";
 import useErrorModal from "../../hooks/useErrorModal";
 import useFetchState from "../../hooks/useFetchState";
+import { ADMIN, PLAYER } from "../../constants/authorityConstants";
 import "../../static/css/admin/userDetailAdmin.css";
 
 const statusLabels = { ACTIVE: "Activo", SUSPENDED: "Suspendido", BLOCKED: "Bloqueado" };
-const roleLabels = { PLAYER: "Jugador", ADMIN: "Administrador" };
+const roleLabels = { [PLAYER]: "Jugador", [ADMIN]: "Administrador" };
 
 export default function UserDetailAdmin() {
   const { id } = useParams();

@@ -17,8 +17,10 @@ export default function SuggestionPanel({
     suggestSuspect,
     suggestWeapon,
     isSuggesting,
+    isNotebookOpen = false,
     onSuspectChange,
     onWeaponChange,
+    onToggleNotebook,
     onSuggest,
     hasSuggested,
     activeSuggestion,
@@ -46,6 +48,8 @@ export default function SuggestionPanel({
     const isChoosingAfterRoll = Boolean(diceResult != null && !hasMoved);
     const [isModalOpen, setIsModalOpen] = useState(!isChoosingAfterRoll);
     const [isRefuteModalOpen, setIsRefuteModalOpen] = useState(true);
+    const [isChoiceHidden, setIsChoiceHidden] = useState(false);
+    const [isRefuteHidden, setIsRefuteHidden] = useState(false);
 
     useEffect(() => {
         if (canSuggest) {
@@ -89,42 +93,72 @@ export default function SuggestionPanel({
                 suggestSuspect={suggestSuspect}
                 suggestWeapon={suggestWeapon}
                 isSuggesting={isSuggesting}
+                isNotebookOpen={isNotebookOpen}
                 onSuspectChange={onSuspectChange}
                 onWeaponChange={onWeaponChange}
+                onToggleNotebook={onToggleNotebook}
                 onSuggest={onSuggest}
             />
 
             {/* Minimized button when suggestion modal is closed */}
             {canSuggest && !isModalOpen && (
-                <div className="gameplay-suggestion-panel gameplay-choice-panel">
-                    <div className="gameplay-suggestion-header">
-                        <strong>
-                            {isChoosingAfterRoll
-                                ? '¿Qué deseas hacer en tu turno?'
-                                : 'Formular Hipótesis'}
-                        </strong>
-                        <span className="gameplay-suggestion-room">
-                            Habitación: <b>{roomName}</b>
-                            {diceResult != null && (
-                                <> · Tirada: <b>{diceResult}</b></>
-                            )}
-                        </span>
-                    </div>
-                    <div className="gameplay-suggestion-controls">
+                isChoiceHidden ? (
+                    <div className="gameplay-panel-bottom-dock">
                         <button
                             type="button"
-                            className="gameplay-roll-button"
-                            onClick={() => setIsModalOpen(true)}
+                            className="gameplay-action-dock-btn gameplay-suggestion-dock-btn"
+                            onClick={() => setIsChoiceHidden(false)}
+                            aria-expanded={false}
+                            title={`Desplegar opciones de hipótesis en ${roomName}`}
                         >
-                            🔍 Formular hipótesis en {roomName}
+                            <span className="dock-btn-icon">🔍</span>
+                            <span className="dock-btn-label">Formular hipótesis</span>
+                            <span className="dock-btn-badge">{roomName}</span>
+                            <span className="dock-btn-action">Desplegar ▲</span>
                         </button>
-                        {isChoosingAfterRoll && (
-                            <span className="gameplay-roll-hint">
-                                O pulsa una casilla iluminada en el tablero para moverte ({diceResult} casillas).
-                            </span>
-                        )}
                     </div>
-                </div>
+                ) : (
+                    <div className="gameplay-suggestion-panel gameplay-choice-panel">
+                        <div className="gameplay-suggestion-header">
+                            <div className="gameplay-header-title-wrap">
+                                <strong>
+                                    {isChoosingAfterRoll
+                                        ? '¿Qué deseas hacer en tu turno?'
+                                        : 'Formular Hipótesis'}
+                                </strong>
+                                <span className="gameplay-suggestion-room">
+                                    Habitación: <b>{roomName}</b>
+                                    {diceResult != null && (
+                                        <> · Tirada: <b>{diceResult}</b></>
+                                    )}
+                                </span>
+                            </div>
+                            <button
+                                type="button"
+                                className="gameplay-panel-toggle-btn"
+                                onClick={() => setIsChoiceHidden(true)}
+                                aria-label="Esconder opciones de hipótesis"
+                                title="Esconder para ver el tablero"
+                            >
+                                ▼ Esconder
+                            </button>
+                        </div>
+                        <div className="gameplay-suggestion-controls">
+                            <button
+                                type="button"
+                                className="gameplay-roll-button"
+                                onClick={() => setIsModalOpen(true)}
+                            >
+                                🔍 Formular hipótesis en {roomName}
+                            </button>
+                            {isChoosingAfterRoll && (
+                                <span className="gameplay-roll-hint">
+                                    O pulsa una casilla iluminada en el tablero para moverte ({diceResult} casillas).
+                                </span>
+                            )}
+                        </div>
+                    </div>
+                )
             )}
 
             {hasSuggested && activeSuggestion && (
@@ -154,23 +188,51 @@ export default function SuggestionPanel({
 
                     {/* Minimized button when refutation modal is closed */}
                     {isHypothesisPending && isMyTurnToRefute && !isRefuteModalOpen && (
-                        <div className="gameplay-suggestion-panel">
-                            <div className="gameplay-suggestion-header">
-                                <strong>Tu turno para refutar</strong>
-                                <span className="gameplay-suggestion-room">
-                                    Hipótesis de: <b>{suggesterName || 'Jugador activo'}</b>
-                                </span>
-                            </div>
-                            <div className="gameplay-suggestion-controls">
+                        isRefuteHidden ? (
+                            <div className="gameplay-panel-bottom-dock">
                                 <button
                                     type="button"
-                                    className="gameplay-roll-button"
-                                    onClick={() => setIsRefuteModalOpen(true)}
+                                    className="gameplay-action-dock-btn gameplay-refute-dock-btn"
+                                    onClick={() => setIsRefuteHidden(false)}
+                                    aria-expanded={false}
+                                    title="Desplegar aviso de refutación"
                                 >
-                                    Abrir ventana de refutación ({suggesterName})
+                                    <span className="dock-btn-icon">🛡️</span>
+                                    <span className="dock-btn-label">Tu turno para refutar</span>
+                                    <span className="dock-btn-badge">{suggesterName}</span>
+                                    <span className="dock-btn-action">Desplegar ▲</span>
                                 </button>
                             </div>
-                        </div>
+                        ) : (
+                            <div className="gameplay-suggestion-panel">
+                                <div className="gameplay-suggestion-header">
+                                    <div className="gameplay-header-title-wrap">
+                                        <strong>Tu turno para refutar</strong>
+                                        <span className="gameplay-suggestion-room">
+                                            Hipótesis de: <b>{suggesterName || 'Jugador activo'}</b>
+                                        </span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="gameplay-panel-toggle-btn"
+                                        onClick={() => setIsRefuteHidden(true)}
+                                        aria-label="Esconder aviso de refutación"
+                                        title="Esconder para ver el tablero"
+                                    >
+                                        ▼ Esconder
+                                    </button>
+                                </div>
+                                <div className="gameplay-suggestion-controls">
+                                    <button
+                                        type="button"
+                                        className="gameplay-roll-button"
+                                        onClick={() => setIsRefuteModalOpen(true)}
+                                    >
+                                        Abrir ventana de refutación ({suggesterName})
+                                    </button>
+                                </div>
+                            </div>
+                        )
                     )}
 
                     {isHypothesisPending && !isMyTurnToRefute && (

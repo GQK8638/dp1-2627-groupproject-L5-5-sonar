@@ -17,7 +17,7 @@ const SECTIONS = [
         label: 'Armas',
         icon: '⚒',
         items: [
-            ['herramienta', 'Herramienta'], ['candelabro', 'Candelabro'], ['cuchillo', 'Puñal'],
+            ['herramienta', 'Herramienta'], ['candelabro', 'Candelabro'], ['puñal', 'Puñal'],
             ['pistola', 'Pistola'], ['tuberia', 'Tubería de plomo'], ['cuerda', 'Cuerda'],
         ],
     },
@@ -39,7 +39,7 @@ const HAND_CARD_IDS = {
         PRADO: 'prado', CELESTE: 'celeste', MORA: 'mora',
     },
     WEAPON: {
-        LLAVE_INGLESA: 'herramienta', CANDELABRO: 'candelabro', CUCHILLO: 'cuchillo',
+        LLAVE_INGLESA: 'herramienta', CANDELABRO: 'candelabro', PUNAL: 'puñal', CUCHILLO: 'puñal',
         PISTOLA: 'pistola', TUBERIA_PLOMO: 'tuberia', CUERDA: 'cuerda',
     },
     ROOM: {
@@ -77,7 +77,7 @@ function getNotebookEntries(marks) {
     }));
 }
 
-export default function InvestigationNotebook({ gameCode, myHand = [], isOpen, onClose }) {
+export default function InvestigationNotebook({ gameCode, myHand = [], isOpen, onClose, aboveModal = false }) {
     const [openItem, setOpenItem] = useState(null);
     const [entries, setEntries] = useState({});
     const [isLoading, setIsLoading] = useState(false);
@@ -149,13 +149,13 @@ export default function InvestigationNotebook({ gameCode, myHand = [], isOpen, o
     return (
         <>
             <div
-                className="notebook-backdrop"
+                className={`notebook-backdrop ${aboveModal ? 'is-over-modal' : ''}`}
                 onClick={onClose}
                 data-testid="notebook-backdrop"
                 aria-hidden="true"
             />
             <aside
-                className="investigation-notebook is-open"
+                className={`investigation-notebook is-open ${aboveModal ? 'above-modal' : ''}`}
                 aria-label="Libreta de investigación"
             >
                 <header className="notebook-header">

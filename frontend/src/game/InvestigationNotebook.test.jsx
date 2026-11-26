@@ -44,4 +44,11 @@ describe('InvestigationNotebook', () => {
             'No se han podido cargar las marcas de la libreta.',
         );
     });
+
+    it('renders above the accusation and suggestion panels when requested', () => {
+        render(<InvestigationNotebook gameCode="TEST01" isOpen aboveModal onClose={vi.fn()} />);
+
+        expect(screen.getByLabelText('Libreta de investigación')).toHaveClass('above-modal');
+        expect(screen.getByTestId('notebook-backdrop')).toHaveClass('is-over-modal');
+    });
 });

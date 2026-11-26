@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { ADMIN } from '../constants/authorityConstants.js'
 
 const authOwner = {
     "authority": "OWNER"
@@ -8,7 +9,7 @@ const userAdmin1 = {
     "id": 1,
     "username": "admin1",
     "authority": {
-        "authority": "ADMIN"
+        "authority": ADMIN
     }
 };
 

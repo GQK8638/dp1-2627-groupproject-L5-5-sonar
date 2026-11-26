@@ -128,36 +128,43 @@ public class BoardService {
 
 	@Transactional
 	public Box movePlayer(Player player, Integer targetBoxId, int diceRoll) {
-		List<Box> reachable = getReachableBoxes(player, diceRoll);
-		Box target = reachable.stream()
-				.filter(b -> b.getId().equals(targetBoxId))
-				.findFirst()
-				.orElseThrow(() -> new GameRuleException("Casilla no alcanzable con la tirada actual"));
+		Box target = findReachableTargetBox(player, targetBoxId, diceRoll);
 
 		if (BoardLayout.isUnclickable(target.getX(), target.getY())) {
 			throw new GameRuleException("La casilla seleccionada no es interactuable");
 		}
 
 		if (target.getRoom() != null) {
-			// Colocar al jugador directamente en el centro de la sala
-			Coord center = BoardLayout.roomCenter(target.getRoom());
-			Box centerBox = findBox(player.getGame().getBoard(), center.x(), center.y());
-			player.setCurrentBox(centerBox);
-			if (target.getRoom().isCardRoom()) {
-				player.setLastSuggestionRoom(target.getRoom());
-			} else {
-				player.setLastSuggestionRoom(null);
-			}
-			playerRepository.save(player);
-			syncCharacterToken(player, centerBox);
-			return centerBox;
+			return movePlayerToRoom(player, target.getRoom());
 		}
 
-		player.setCurrentBox(target);
-		player.setLastSuggestionRoom(null);
+		return placePlayerAt(player, target, null);
+	}
+
+	private Box findReachableTargetBox(Player player, Integer targetBoxId, int diceRoll) {
+		return getReachableBoxes(player, diceRoll).stream()
+				.filter(box -> box.getId().equals(targetBoxId))
+				.findFirst()
+				.orElseThrow(() -> new GameRuleException("Casilla no alcanzable con la tirada actual"));
+	}
+
+	private Box movePlayerToRoom(Player player, RoomType room) {
+		Box centerBox = findRoomCenterBox(player.getGame().getBoard(), room);
+		RoomType lastSuggestionRoom = room.isCardRoom() ? room : null;
+		return placePlayerAt(player, centerBox, lastSuggestionRoom);
+	}
+
+	private Box findRoomCenterBox(Board board, RoomType room) {
+		Coord center = BoardLayout.roomCenter(room);
+		return findBox(board, center.x(), center.y());
+	}
+
+	private Box placePlayerAt(Player player, Box box, RoomType lastSuggestionRoom) {
+		player.setCurrentBox(box);
+		player.setLastSuggestionRoom(lastSuggestionRoom);
 		playerRepository.save(player);
-		syncCharacterToken(player, target);
-		return target;
+		syncCharacterToken(player, box);
+		return box;
 	}
 
 	@Transactional
@@ -171,22 +178,21 @@ public class BoardService {
 			throw new GameRuleException("No estás en ninguna habitación");
 		}
 
-		// RN-12: Buscar si la habitación actual tiene pasadizo secreto
-		SecretPassage passage = BoardLayout.SECRET_PASSAGES.stream()
-				.filter(p -> p.room() == currentRoom)
-				.findFirst()
-				.orElseThrow(() -> new GameRuleException(
-						"La habitación " + currentRoom + " no tiene pasadizo secreto"));
+		SecretPassage passage = findSecretPassage(currentRoom);
 
 		Board board = player.getGame().getBoard();
 		Coord destination = passage.to();
 		Box destBox = findBox(board, destination.x(), destination.y());
 
-		player.setCurrentBox(destBox);
-		player.setLastSuggestionRoom(destBox.getRoom());
-		playerRepository.save(player);
-		syncCharacterToken(player, destBox);
-		return destBox;
+		return placePlayerAt(player, destBox, destBox.getRoom());
+	}
+
+	private SecretPassage findSecretPassage(RoomType room) {
+		return BoardLayout.SECRET_PASSAGES.stream()
+				.filter(passage -> passage.room() == room)
+				.findFirst()
+				.orElseThrow(() -> new GameRuleException(
+						"La habitación " + room + " no tiene pasadizo secreto"));
 	}
 
 	@Transactional
@@ -199,21 +205,18 @@ public class BoardService {
 			throw new BoardNotInitializedException();
 		}
 
-		Coord center = BoardLayout.roomCenter(room);
-		Box destination = findBox(board, center.x(), center.y());
-		player.setCurrentBox(destination);
-		player.setLastSuggestionRoom(room);
-		playerRepository.save(player);
-		syncCharacterToken(player, destination);
-		return destination;
+		Box destination = findRoomCenterBox(board, room);
+		return placePlayerAt(player, destination, room);
 	}
 
 	private void syncCharacterToken(Player player, Box box) {
-		if (characterTokenRepository != null && player != null && player.getGame() != null && player.getCharacter() != null) {
-			characterTokenRepository.findByGameAndCharacter(player.getGame(), player.getCharacter()).ifPresent(token -> {
-				token.setCurrentBox(box);
-				characterTokenRepository.save(token);
-			});
+		if (characterTokenRepository != null && player != null && player.getGame() != null
+				&& player.getCharacter() != null) {
+			characterTokenRepository.findByGameAndCharacter(player.getGame(), player.getCharacter())
+					.ifPresent(token -> {
+						token.setCurrentBox(box);
+						characterTokenRepository.save(token);
+					});
 		}
 	}
 

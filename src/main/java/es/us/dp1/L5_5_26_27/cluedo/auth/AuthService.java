@@ -1,5 +1,8 @@
 package es.us.dp1.L5_5_26_27.cluedo.auth;
 
+import static es.us.dp1.L5_5_26_27.cluedo.user.AuthorityConstants.ADMIN;
+import static es.us.dp1.L5_5_26_27.cluedo.user.AuthorityConstants.PLAYER;
+
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 
@@ -40,16 +43,11 @@ public class AuthService {
 			user.setAvatar(request.getAvatar().trim());
 		}
 
-		String strRoles = request.getAuthority() != null ? request.getAuthority().trim().toLowerCase() : "player";
-		Authorities role;
-
-		switch (strRoles) {
-		case "admin":
-			role = authoritiesService.findByAuthority("ADMIN");
-			break;
-		default:
-			role = authoritiesService.findByAuthority("PLAYER");
-		}
+		String requestedAuthority = request.getAuthority();
+		String authorityName = requestedAuthority != null && ADMIN.equalsIgnoreCase(requestedAuthority.trim())
+				? ADMIN
+				: PLAYER;
+		Authorities role = authoritiesService.findByAuthority(authorityName);
 		user.setAuthority(role);
 		userService.saveUser(user);
 	}

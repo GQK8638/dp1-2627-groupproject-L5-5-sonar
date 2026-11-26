@@ -1,5 +1,7 @@
 package es.us.dp1.L5_5_26_27.cluedo.game;
 
+import static es.us.dp1.L5_5_26_27.cluedo.user.AuthorityConstants.ADMIN;
+
 import java.util.List;
 import java.util.Random;
 import java.util.ArrayList;
@@ -136,7 +138,7 @@ public class GameService {
 	@Transactional(readOnly = true)
 	public List<ActiveGameResponse> getAllGamesForAdministration() {
 		User current = userService.findCurrentUser();
-		if (!current.hasAuthority("ADMIN")) {
+		if (!current.hasAuthority(ADMIN)) {
 			throw new AccessDeniedException("Necesitas el Rol de Administrador para consultar la lista de partidas");
 		}
 		return gameRepository.findAll().stream().map(ActiveGameResponse::from).toList();

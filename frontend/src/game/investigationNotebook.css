@@ -10,7 +10,7 @@
     flex-direction: column;
     overflow: hidden;
     color: #17364c;
-    background-color: #f0e6d0;
+    background-color: #ffffff;
     border: 5px solid #17344b;
     border-radius: 17px;
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), inset 0 0 0 2px #c4933d;
@@ -73,8 +73,7 @@
 .notebook-page {
     overflow-y: auto;
     padding: 0.65rem 0.9rem;
-    background-color: #f0e6d0;
-    background-image: repeating-linear-gradient(transparent 0, transparent 29px, rgba(48, 91, 119, 0.13) 30px);
+    background-color: #ffffff;
 }
 
 .notebook-error {
@@ -245,33 +244,69 @@
     }
 }
 
-@media (max-height: 550px) and (orientation: landscape) {
-    .investigation-notebook {
-        left: 50%;
-        top: 50%;
-        transform: translate(-50%, -50%);
-        width: min(460px, 92vw);
-        max-height: 94dvh;
-        animation: notebookPopIn 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    @media (max-height: 550px) and (orientation: landscape),
+    (max-height: 480px) {
+        .investigation-notebook {
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: min(620px, 96vw);
+            max-height: 94dvh;
+            animation: notebookPopIn 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .notebook-header {
+            padding: 0.35rem 0.75rem;
+        }
+
+        .notebook-header h2 {
+            font-size: 0.88rem;
+        }
+
+        .notebook-page {
+            padding: 0.3rem 0.5rem;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.45rem;
+        }
+
+        .notebook-category+.notebook-category {
+            margin-top: 0;
+        }
+
+        .notebook-category h3 {
+            font-size: 0.8rem;
+            margin-bottom: 0.1rem;
+        }
+
+        .notebook-entry {
+            min-height: 20px;
+        }
+
+        .notebook-entry-name {
+            font-size: 0.72rem;
+        }
+
+        .notebook-mark {
+            width: 16px;
+            height: 16px;
+            font-size: 0.95rem;
+        }
+
+        .notebook-footer {
+            padding: 0.25rem 0.6rem;
+            font-size: 0.55rem;
+        }
     }
 
-    .notebook-header {
-        padding: 0.4rem 0.75rem;
-    }
+    @keyframes notebookPopIn {
+        from {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.94);
+        }
 
-    .notebook-page {
-        padding: 0.35rem 0.75rem;
+        to {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
     }
-}
-
-@keyframes notebookPopIn {
-    from {
-        opacity: 0;
-        transform: translate(-50%, -50%) scale(0.94);
-    }
-
-    to {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
-    }
-}

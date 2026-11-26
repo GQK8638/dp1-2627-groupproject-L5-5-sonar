@@ -54,7 +54,7 @@ export const CHARACTER_SELECT_CARDS = {
 
 export const WEAPON_NAMES = {
     CANDELABRO: 'Candelabro',
-    CUCHILLO: 'Cuchillo',
+    PUNAL: 'Puñal',
     TUBERIA_PLOMO: 'Tubería de plomo',
     PISTOLA: 'Pistola',
     CUERDA: 'Cuerda',
@@ -63,7 +63,7 @@ export const WEAPON_NAMES = {
 
 export const WEAPON_IMAGES = {
     CANDELABRO: '/images/armas/Candelabro.png',
-    CUCHILLO: '/images/armas/Puñal.png',
+    PUNAL: '/images/armas/Puñal.png',
     TUBERIA_PLOMO: '/images/armas/Tuberia de plomo.png',
     PISTOLA: '/images/armas/Pistola.png',
     CUERDA: '/images/armas/Cuerda.png',
@@ -73,7 +73,7 @@ export const WEAPON_IMAGES = {
 export const WEAPON_TOKENS_3D = {
     PISTOLA: '/images/armas/pistola-3d.png',
     CANDELABRO: '/images/armas/candelabro-3d.png',
-    CUCHILLO: '/images/armas/cuchillo-3d.png',
+    PUNAL: '/images/armas/puñal-3d.png',
     TUBERIA_PLOMO: '/images/armas/tuberia-plomo-3d.png',
     CUERDA: '/images/armas/cuerda-3d.png',
     LLAVE_INGLESA: '/images/armas/herramienta-3d.png',
@@ -107,7 +107,8 @@ export const ROOM_IMAGES = {
 export const getCardImage = (card) => {
     if (!card) return undefined;
     const char = card.character || ((card.type === 'CHARACTER' || card.cardType === 'CHARACTER') ? card.name : null);
-    const weap = card.weapon || ((card.type === 'WEAPON' || card.cardType === 'WEAPON') ? card.name : null);
+    let weap = card.weapon || ((card.type === 'WEAPON' || card.cardType === 'WEAPON') ? card.name : null);
+    if (weap && String(weap).toUpperCase() === 'CUCHILLO') weap = 'PUNAL';
     const rm = card.room || ((card.type === 'ROOM' || card.cardType === 'ROOM') ? card.name : null);
     if (char) return CHARACTER_IMAGES[String(char).toUpperCase()];
     if (weap) return WEAPON_IMAGES[String(weap).toUpperCase()];
@@ -118,9 +119,9 @@ export const getCardImage = (card) => {
 export const getCardDisplayName = (card) => {
     if (!card) return 'Carta desconocida';
     if (card.character) return CHARACTER_NAMES[card.character] || card.character;
-    if (card.weapon) return WEAPON_NAMES[card.weapon] || card.weapon;
+    if (card.weapon) return WEAPON_NAMES[card.weapon] || (card.weapon === 'CUCHILLO' ? 'Puñal' : card.weapon);
     if (card.room) return ROOM_NAMES[card.room] || card.room;
-    if (card.name) return CHARACTER_NAMES[card.name] || WEAPON_NAMES[card.name] || ROOM_NAMES[card.name] || card.name;
+    if (card.name) return CHARACTER_NAMES[card.name] || WEAPON_NAMES[card.name] || (card.name === 'CUCHILLO' ? 'Puñal' : null) || ROOM_NAMES[card.name] || card.name;
     return 'Carta';
 };
 

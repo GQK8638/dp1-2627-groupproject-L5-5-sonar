@@ -25,6 +25,7 @@ import Profile from "./profile/Profile";
 import PlayerDirectory from "./community/PlayerDirectory";
 import UserHub from "./hub/UserHub";
 import SocialHub from "./hub/SocialHub";
+import { ADMIN, PLAYER } from "./constants/authorityConstants";
 
 function ErrorFallback({ error, resetErrorBoundary }) {
   return (
@@ -45,7 +46,7 @@ function App() {
   let publicRoutes = <></>;
 
   roles.forEach((role) => {
-    if (role === "ADMIN") {
+    if (role === ADMIN) {
       adminRoutes = (
         <>
           <Route path="/users" exact={true} element={<PrivateRoute><UserListAdmin /></PrivateRoute>} />
@@ -54,7 +55,7 @@ function App() {
           <Route path="/users/:id" exact={true} element={<PrivateRoute><UserDetailAdmin /></PrivateRoute>} />
         </>)
     }
-    if (role === "PLAYER") {
+    if (role === PLAYER) {
       playerRoutes = (
         <>
 

@@ -590,28 +590,26 @@ describe('GamePlay accusation', () => {
 
         renderGame();
 
-        const accuseButton = await screen.findByRole('button', { name: 'Formular acusación final' });
+        const deployBtn = await screen.findByRole('button', { name: 'Hacer acusación final' });
+        expect(deployBtn).toBeInTheDocument();
+        fireEvent.click(deployBtn);
+
+        const accuseButton = await screen.findByRole('button', { name: 'Revisar acusación' });
         expect(accuseButton).toBeDisabled();
 
-        fireEvent.change(screen.getByLabelText('Seleccionar sospechoso de la acusación'), {
-            target: { value: 'AMAPOLA' },
-        });
-        fireEvent.change(screen.getByLabelText('Seleccionar arma de la acusación'), {
-            target: { value: 'PISTOLA' },
-        });
-        fireEvent.change(screen.getByLabelText('Seleccionar habitación de la acusación'), {
-            target: { value: 'KITCHEN' },
-        });
+        fireEvent.click(screen.getByRole('button', { name: 'Sospechoso: Amapola' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Arma: Pistola' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Habitación: Cocina' }));
         expect(accuseButton).toBeEnabled();
 
         fireEvent.click(accuseButton);
-        expect(screen.getByRole('dialog', { name: 'Confirmar acusación' })).toBeInTheDocument();
+        expect(screen.getByText(/Si fallas, quedarás eliminado/i)).toBeInTheDocument();
         expect(api.post).not.toHaveBeenCalled();
 
         fireEvent.click(screen.getByRole('button', { name: 'Corregir' }));
-        expect(screen.queryByRole('dialog', { name: 'Confirmar acusación' })).not.toBeInTheDocument();
+        expect(screen.queryByText(/Si fallas, quedarás eliminado/i)).not.toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Formular acusación final' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Revisar acusación' }));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar acusación' }));
 
         await waitFor(() => {
@@ -719,5 +717,68 @@ describe('GamePlay accusation', () => {
         expect(screen.getByText('Blanco')).toBeInTheDocument();
         expect(screen.getByText('Candelabro')).toBeInTheDocument();
         expect(screen.getByText('Estudio')).toBeInTheDocument();
+    });
+
+    it('does not allow formulating a hypothesis when starting turn in a room without involuntary displacement', async () => {
+        sessionStorage.clear();
+        const roomBox = { id: 200, x: 2, y: 2, type: 'ROOM', room: 'KITCHEN' };
+        api.get.mockImplementation((url) => {
+            if (url === '/games/TEST01') {
+                return Promise.resolve({
+                    data: {
+                        ...startedState,
+                        players: [{ ...player, currentBox: roomBox }],
+                        activeTurn: {
+                            ...startedState.activeTurn,
+                            player: { ...player, currentBox: roomBox },
+                            diceResult: 4,
+                            hasMoved: false,
+                        },
+                    },
+                });
+            }
+            if (url.includes('/reachable-boxes')) {
+                return Promise.resolve({ data: [] });
+            }
+            return Promise.resolve({ data: {} });
+        });
+
+        renderGame();
+
+        await waitFor(() => {
+            expect(screen.queryByText(/¿Formular hipótesis en Cocina o moverte\?/i)).not.toBeInTheDocument();
+            expect(screen.queryByRole('dialog', { name: 'Sugerencia' })).not.toBeInTheDocument();
+        });
+    });
+
+    it('allows formulating a hypothesis when starting turn in a room after being involuntarily displaced', async () => {
+        sessionStorage.setItem('cluedo_last_moved_room_TEST01_player1', 'KITCHEN');
+        const roomBox = { id: 200, x: 2, y: 2, type: 'ROOM', room: 'KITCHEN' };
+        api.get.mockImplementation((url) => {
+            if (url === '/games/TEST01') {
+                return Promise.resolve({
+                    data: {
+                        ...startedState,
+                        players: [{ ...player, currentBox: roomBox }],
+                        activeTurn: {
+                            ...startedState.activeTurn,
+                            player: { ...player, currentBox: roomBox },
+                            diceResult: 4,
+                            hasMoved: false,
+                        },
+                    },
+                });
+            }
+            if (url.includes('/reachable-boxes')) {
+                return Promise.resolve({ data: [] });
+            }
+            return Promise.resolve({ data: {} });
+        });
+
+        renderGame();
+
+        expect(await screen.findByText(/¿Qué deseas hacer en tu turno\?/i)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Formular hipótesis en Cocina/i })).toBeInTheDocument();
+        sessionStorage.clear();
     });
 });
