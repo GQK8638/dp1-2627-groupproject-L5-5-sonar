@@ -2074,20 +2074,20 @@ Las reglas necesitan validar posiciones, ocupación, movimiento y pasadizos, y l
 
 Se adopta la segunda alternativa. Board y Box son entidades; las coordenadas y el tipo de cada Box forman la representación persistente del tablero. BoardService calcula destinos alcanzables, valida los movimientos y gestiona los pasadizos secretos. React representa la cuadrícula, los jugadores y las armas a partir del estado recibido, pero la regla de movimiento no depende de la interfaz.
 
-### Decisión 5: Duración configurable del turno
+### Decisión 5: Duración configurable de cada turno
 #### Descripción del problema:
 
-Los jugadores necesitan disponer de un tiempo limitado para realizar sus acciones, pero la duración debe poder adaptarse a las preferencias de cada partida.
+Cada jugador necesita un tiempo limitado para realizar sus acciones. Antes, la duración era fija y el creador no podía adaptarla al ritmo de la partida.
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 5.a*: Fijar una duración única para todos los turnos, lo que simplifica la configuración pero impide que los jugadores la adapten.
+*Alternativa 5.a*: Mantener una duración fija de 60 segundos para todos los turnos, sin permitir que el creador la cambie.
 
-*Alternativa 5.b*: Permitir que quien crea la partida elija la duración de cada turno.
+*Alternativa 5.b*: Permitir que el anfitrión elija al crear la partida una duración de 30, 60, 90, 120 o 150 segundos por turno, usando 60 segundos como valor predeterminado.
 
 #### Justificación de la solución adoptada
 
-Se adopta la segunda alternativa. Al crear una partida, el usuario configura `turnDurationSeconds`; el servidor guarda ese valor en `Game` y lo utiliza para calcular la expiración de cada turno. `Turn` persiste las fechas de inicio y expiración, y `TurnService` finaliza automáticamente los turnos vencidos. Así, todos los turnos de una partida respetan el tiempo elegido por su creador.
+Se adopta la segunda alternativa. El formulario de creación permite al anfitrión elegir la duración por turno, y el backend valida que sea uno de los valores admitidos. El servidor guarda la selección en `Game.turnDurationSeconds` y la utiliza para calcular la expiración de cada turno. `Turn` persiste las fechas de inicio y expiración, y `TurnService` finaliza automáticamente los turnos vencidos. Así, todos los turnos de una partida respetan el tiempo elegido por su creador, o los 60 segundos predeterminados si no modifica la selección.
 
 ### Decisión 6: Habitaciones formadas por varias casillas
 #### Descripción del problema:
@@ -2104,37 +2104,37 @@ En la cuadrícula, una habitación ocupa varias casillas, pero las reglas del ju
 
 Se adopta la segunda alternativa. Cada `Box` conserva sus coordenadas individuales en el tablero, pero todas las casillas que pertenecen a una misma habitación comparten el valor `room`. El diseño agrupa las casillas mediante `BoardLayout` en el servidor y el mapa de habitaciones del cliente; así se representa la cuadrícula con casillas separadas, mientras que sugerencias, entradas y movimientos reconocen la habitación como una unidad.
 
-### Decisión 9: Validación de acciones en el servidor
+### Decisión 7: Validación de acciones en el servidor
 #### Descripción del problema:
 
 Las acciones dependen del jugador activo y del estado y tiempo del turno; la interfaz por sí sola no puede impedir peticiones inválidas.
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 5.a*: Validar solo en React, con una experiencia visual directa, pero vulnerable a llamadas manuales a la API.
+*Alternativa 7.a*: Validar solo en React, con una experiencia visual directa, pero vulnerable a llamadas manuales a la API.
 
-*Alternativa 5.b*: Validar en los servicios del backend y reflejar en React los errores resultantes.
+*Alternativa 7.b*: Validar en los servicios del backend y reflejar en React los errores resultantes.
 
 #### Justificación de la solución adoptada
 
 Se adopta la segunda alternativa. `TurnService` comprueba que el turno esté activo, corresponda al usuario autenticado y no haya expirado; las operaciones aplican sus propias precondiciones y `advanceTurn` excluye jugadores eliminados. La acusación reutiliza estas validaciones, exige que el jugador esté en la casilla central y finaliza la partida si coincide con la solución. React deshabilita acciones no disponibles, pero el servidor vuelve a validar cada petición y comunica los errores mediante respuestas HTTP manejadas por la interfaz.
 
-### Decisión 6: Sincronización mediante consulta periódica
+### Decisión 8: Sincronización mediante consulta periódica
 #### Descripción del problema:
 
 Los clientes necesitan conocer los cambios de estado realizados por otros participantes.
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 6.a*: Actualizar solo tras las acciones locales, dejando desactualizados a los demás clientes.
+*Alternativa 8.a*: Actualizar solo tras las acciones locales, dejando desactualizados a los demás clientes.
 
-*Alternativa 6.b*: Consultar periódicamente el endpoint REST, con peticiones aunque no haya cambios.
+*Alternativa 8.b*: Consultar periódicamente el endpoint REST, con peticiones aunque no haya cambios.
 
-*Alternativa 6.c*: Usar WebSocket, con menor sondeo pero más infraestructura.
+*Alternativa 8.c*: Usar WebSocket, con menor sondeo pero más infraestructura.
 
 #### Justificación de la solución adoptada
 
-GamePlay adopta la alternativa 6.b: consulta /games/{code} cada dos segundos y actualiza el estado React. Esta es la sincronización implementada actualmente; las notificaciones WebSocket descritas en los requisitos no están implementadas.
+GamePlay adopta la alternativa 8.b: consulta /games/{code} cada dos segundos y actualiza el estado React. Esta es la sincronización implementada actualmente; las notificaciones WebSocket descritas en los requisitos no están implementadas.
 
 ### Decisión 9: Separación por capas y transacciones de aplicación
 #### Descripción del problema:
@@ -2338,3 +2338,16 @@ La capa de presentación dependía directamente de la de persistencia y se salta
 
 #### Ventajas que presenta la nueva versión del código respecto de la versión original
 `BoardController` queda limitado a la petición y a la respuesta. La regla de quién puede moverse está junto al resto de reglas del tablero, así que se puede probar sin levantar la capa HTTP. Los endpoints, los códigos de estado y los datos devueltos se mantienen. `BoardControllerTests` sigue comprobando el 200 y el 400, y `BoardServiceTests` comprueba la resolución por id o por código, la partida inexistente y el usuario que no participa.
+
+### Refactorización 6: Centralizar los nombres de las autoridades
+#### Estado inicial del código
+El texto `ADMIN` se repetía en comprobaciones de permisos y en componentes del frontend. `SecurityConfiguration` ya tenía una constante para usarlo en las reglas HTTP, pero el resto de clases seguía comparando el rol directamente con el texto. También se repetía el nombre `PLAYER`.
+
+#### Estado del código refactorizado
+Se centralizaron los nombres de los roles en `AuthorityConstants.ADMIN` y `AuthorityConstants.PLAYER` en el backend, y en `ADMIN` y `PLAYER` dentro de `frontend/src/constants/authorityConstants.js`. La configuración de seguridad, `AuthService`, `GameService`, `UserRestController` y los componentes que comprueban o muestran autoridades utilizan ahora esas constantes.
+
+#### Problema
+Al repetir los nombres de los roles como textos, un cambio o una escritura inconsistente podía hacer que la configuración de seguridad, la lógica de negocio y la interfaz no reconocieran el mismo rol.
+
+#### Ventajas
+Los nombres de las autoridades tienen una única definición por cada parte de la aplicación y se reutilizan en lugar de repetir el texto. Se conserva el comportamiento: `ADMIN` sigue siendo el valor enviado y persistido, la creación de cuentas acepta el rol sin distinguir mayúsculas y minúsculas, y los valores desconocidos siguen asignando `PLAYER`.

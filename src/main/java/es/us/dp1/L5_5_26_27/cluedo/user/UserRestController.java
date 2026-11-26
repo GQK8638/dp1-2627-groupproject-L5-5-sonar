@@ -116,7 +116,7 @@ class UserRestController {
 		try {
 			User currentUser = userService.findCurrentUser();
 			if (currentUser != null && currentUser.getId() != null && currentUser.getId().equals(id)) {
-				if (user.getAuthority() != null && !"ADMIN".equalsIgnoreCase(user.getAuthority().getAuthority())) {
+				if (user.getAuthority() != null && !AuthorityConstants.ADMIN.equalsIgnoreCase(user.getAuthority().getAuthority())) {
 					throw new AccessDeniedException("No puedes quitarte el rol de Administrador a ti mismo.");
 				}
 				if (user.getAccountStatus() != null && user.getAccountStatus() != AccountStatus.ACTIVE) {

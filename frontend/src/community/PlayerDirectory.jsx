@@ -11,6 +11,7 @@ import {
 } from "react-icons/fa";
 import { CHARACTER_IMAGES } from "../game/gameConstants";
 import useAuth from "../hooks/useAuth";
+import { PLAYER } from "../constants/authorityConstants";
 import { getCommunityUsers, getFriendships, sendFriendRequest } from "../services/community";
 import "./playerDirectory.css";
 
@@ -107,7 +108,7 @@ export default function PlayerDirectory() {
             if (relation.status === "ACCEPTED") return <small>Amigos</small>;
             return <small>{relation.sender === username ? "Solicitud pendiente" : "Solicitud recibida"}</small>;
         }
-        if (!roles.includes("PLAYER")) return null;
+        if (!roles.includes(PLAYER)) return null;
         return (
             <button type="button" className="community-add-friend"
                 aria-label={`Añadir a ${user.username} como amigo`}

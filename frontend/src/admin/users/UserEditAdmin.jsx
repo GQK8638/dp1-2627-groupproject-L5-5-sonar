@@ -15,6 +15,7 @@ import {
 import * as usersApi from "../../services/users";
 import useErrorModal from "../../hooks/useErrorModal";
 import useFetchState from "../../hooks/useFetchState";
+import { ADMIN, PLAYER } from "../../constants/authorityConstants";
 import "../../static/css/admin/adminCreateUser.css";
 
 const STATUS_OPTIONS = [
@@ -35,7 +36,7 @@ export default function UserEditAdmin() {
     username: "",
     email: "",
     password: "",
-    authority: "PLAYER",
+    authority: PLAYER,
     accountStatus: "ACTIVE",
     avatar: "",
   });
@@ -49,7 +50,7 @@ export default function UserEditAdmin() {
         username: initialUser.username || "",
         email: initialUser.email || "",
         password: "",
-        authority: initialUser.authority?.authority || "PLAYER",
+        authority: initialUser.authority?.authority || PLAYER,
         accountStatus: initialUser.accountStatus || "ACTIVE",
         avatar: initialUser.avatar || "",
       });
@@ -209,17 +210,17 @@ export default function UserEditAdmin() {
                     {authorities.length > 0 ? (
                       authorities.map((auth) => (
                         <option key={auth.id || auth.authority} value={auth.authority}>
-                          {auth.authority === "PLAYER"
+                          {auth.authority === PLAYER
                             ? "Jugador"
-                            : auth.authority === "ADMIN"
+                            : auth.authority === ADMIN
                             ? "Administrador"
                             : auth.authority}
                         </option>
                       ))
                     ) : (
                       <>
-                        <option value="PLAYER">Jugador</option>
-                        <option value="ADMIN">Administrador</option>
+                        <option value={PLAYER}>Jugador</option>
+                        <option value={ADMIN}>Administrador</option>
                       </>
                     )}
                   </Input>

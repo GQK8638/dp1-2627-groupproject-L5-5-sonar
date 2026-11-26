@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { FaCog, FaChevronDown, FaUserCircle } from 'react-icons/fa';
 import useAuth from './hooks/useAuth';
 import logoCluedo from './static/images/Cluedo_logo.png';
+import { ADMIN } from './constants/authorityConstants';
 
 function AppNavbar() {
     const location = useLocation();
@@ -30,7 +31,7 @@ function AppNavbar() {
     let publicLinks = <></>;
 
     roles.forEach((role) => {
-        if (role === "ADMIN") {
+        if (role === ADMIN) {
             adminLinks = (
                 <>
                     <NavItem>

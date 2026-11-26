@@ -11,6 +11,7 @@ import {
     FaUserPlus,
 } from "react-icons/fa";
 import { CHARACTERS, CHARACTER_IMAGES } from "../../game/gameConstants";
+import { PLAYER } from "../../constants/authorityConstants";
 import * as authApi from "../../services/auth";
 import tokenService from "../../services/token.service";
 import "./register.css";
@@ -80,7 +81,7 @@ export default function Register() {
             email: email.trim(),
             password,
             avatar,
-            authority: "PLAYER",
+            authority: PLAYER,
         };
 
         try {
