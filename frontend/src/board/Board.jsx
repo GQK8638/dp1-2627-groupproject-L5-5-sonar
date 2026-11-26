@@ -758,9 +758,10 @@ export default function Board({
                                                                 );
                                                             })}
                                                             {weaponsOnCell.map((weapon) => {
-                                                                const weaponName = WEAPON_NAMES[weapon.weapon] ?? weapon.weapon;
-                                                                const weaponImage = WEAPON_IMAGES[weapon.weapon];
-                                                                const weaponToken3d = WEAPON_TOKENS_3D?.[weapon.weapon];
+                                                                const weaponKey = weapon.weapon === 'CUCHILLO' ? 'PUNAL' : weapon.weapon;
+                                                                const weaponName = WEAPON_NAMES[weaponKey] ?? weapon.weapon;
+                                                                const weaponImage = WEAPON_IMAGES[weaponKey];
+                                                                const weaponToken3d = WEAPON_TOKENS_3D?.[weaponKey];
 
                                                                 if (weaponToken3d) {
                                                                     return (

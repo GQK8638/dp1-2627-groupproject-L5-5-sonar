@@ -17,7 +17,7 @@ const SECTIONS = [
         label: 'Armas',
         icon: '⚒',
         items: [
-            ['herramienta', 'Herramienta'], ['candelabro', 'Candelabro'], ['cuchillo', 'Puñal'],
+            ['herramienta', 'Herramienta'], ['candelabro', 'Candelabro'], ['puñal', 'Puñal'],
             ['pistola', 'Pistola'], ['tuberia', 'Tubería de plomo'], ['cuerda', 'Cuerda'],
         ],
     },
@@ -39,7 +39,7 @@ const HAND_CARD_IDS = {
         PRADO: 'prado', CELESTE: 'celeste', MORA: 'mora',
     },
     WEAPON: {
-        LLAVE_INGLESA: 'herramienta', CANDELABRO: 'candelabro', CUCHILLO: 'cuchillo',
+        LLAVE_INGLESA: 'herramienta', CANDELABRO: 'candelabro', PUNAL: 'puñal', CUCHILLO: 'puñal',
         PISTOLA: 'pistola', TUBERIA_PLOMO: 'tuberia', CUERDA: 'cuerda',
     },
     ROOM: {

@@ -42,7 +42,7 @@ describe('getCardImage', () => {
         expect(Object.keys(WEAPON_TOKENS_3D)).toHaveLength(6);
         expect(WEAPON_TOKENS_3D.PISTOLA).toBe('/images/armas/pistola-3d.png');
         expect(WEAPON_TOKENS_3D.CANDELABRO).toBe('/images/armas/candelabro-3d.png');
-        expect(WEAPON_TOKENS_3D.CUCHILLO).toBe('/images/armas/cuchillo-3d.png');
+        expect(WEAPON_TOKENS_3D.PUNAL).toBe('/images/armas/puñal-3d.png');
         expect(WEAPON_TOKENS_3D.TUBERIA_PLOMO).toBe('/images/armas/tuberia-plomo-3d.png');
         expect(WEAPON_TOKENS_3D.CUERDA).toBe('/images/armas/cuerda-3d.png');
         expect(WEAPON_TOKENS_3D.LLAVE_INGLESA).toBe('/images/armas/herramienta-3d.png');

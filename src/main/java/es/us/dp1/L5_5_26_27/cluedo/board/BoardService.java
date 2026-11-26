@@ -209,11 +209,13 @@ public class BoardService {
 	}
 
 	private void syncCharacterToken(Player player, Box box) {
-		if (characterTokenRepository != null && player != null && player.getGame() != null && player.getCharacter() != null) {
-			characterTokenRepository.findByGameAndCharacter(player.getGame(), player.getCharacter()).ifPresent(token -> {
-				token.setCurrentBox(box);
-				characterTokenRepository.save(token);
-			});
+		if (characterTokenRepository != null && player != null && player.getGame() != null
+				&& player.getCharacter() != null) {
+			characterTokenRepository.findByGameAndCharacter(player.getGame(), player.getCharacter())
+					.ifPresent(token -> {
+						token.setCurrentBox(box);
+						characterTokenRepository.save(token);
+					});
 		}
 	}
 

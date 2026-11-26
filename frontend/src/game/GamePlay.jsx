@@ -77,11 +77,35 @@ export default function GamePlay() {
     const [neutralCardsLoading, setNeutralCardsLoading] = useState(false);
     const [neutralCardBusy, setNeutralCardBusy] = useState(false);
     const [neutralCardsError, setNeutralCardsError] = useState('');
+    const storageKeyLastMovedRoom = `cluedo_last_moved_room_${gameCode}_${username}`;
+    const [lastMovedRoomDuringTurn, setLastMovedRoomDuringTurn] = useState(() => {
+        try {
+            return sessionStorage.getItem(storageKeyLastMovedRoom) || null;
+        } catch {
+            return null;
+        }
+    });
     const hasShownSolutionNotice = useRef(false);
     const playedImmediateBonusCardIds = useRef(new Set());
     const autoFinishedTurnId = useRef(null);
     const neutralPromptedSuggestionId = useRef(null);
     const refutedPromptedSuggestionId = useRef(null);
+    const prevTurnIdRef = useRef(null);
+    const prevMyBoxIdRef = useRef(null);
+    const wasInvoluntarilyDisplacedRef = useRef(false);
+
+    const updateLastMovedRoomDuringTurn = useCallback((room) => {
+        setLastMovedRoomDuringTurn(room);
+        try {
+            if (room) {
+                sessionStorage.setItem(storageKeyLastMovedRoom, room);
+            } else {
+                sessionStorage.removeItem(storageKeyLastMovedRoom);
+            }
+        } catch {
+            // Ignore storage errors
+        }
+    }, [storageKeyLastMovedRoom]);
 
     const fetchGameState = useCallback(async () => {
         try {
@@ -134,6 +158,7 @@ export default function GamePlay() {
             setFinishingTurn(true);
             setError('');
             await api.post(`/turns/${gameState.activeTurn.id}/finish`);
+            updateLastMovedRoomDuringTurn(null);
             await fetchGameState();
         } catch (finishError) {
             autoFinishedTurnId.current = null;
@@ -312,12 +337,54 @@ export default function GamePlay() {
         username,
     ]);
 
+    useEffect(() => {
+        const turn = gameState?.activeTurn;
+        const isCurrentPlayersTurn = turn?.player?.user?.username === username;
+        const currentMyBox = gameState?.players?.find((p) => p.user?.username === username)?.currentBox;
+        const currentMyRoom = currentMyBox?.room || (currentMyBox?.x != null && currentMyBox?.y != null ? getGroupNameByCellId(currentMyBox.y * 21 + currentMyBox.x + 1) : null);
+        const isCardRoom = currentMyRoom && currentMyRoom !== 'CENTER';
+
+        if (!isCurrentPlayersTurn && prevMyBoxIdRef.current != null && currentMyBox?.id != null && currentMyBox.id !== prevMyBoxIdRef.current) {
+            if (isCardRoom) {
+                wasInvoluntarilyDisplacedRef.current = true;
+                updateLastMovedRoomDuringTurn(currentMyRoom);
+            }
+        }
+
+        if (turn?.id != null) {
+            if (prevTurnIdRef.current !== null && turn.id !== prevTurnIdRef.current) {
+                if (isCurrentPlayersTurn) {
+                    if (wasInvoluntarilyDisplacedRef.current) {
+                        wasInvoluntarilyDisplacedRef.current = false;
+                    } else if (!turn.hasMoved) {
+                        updateLastMovedRoomDuringTurn(null);
+                    }
+                }
+            }
+            prevTurnIdRef.current = turn.id;
+        }
+
+        if (currentMyBox?.id != null) {
+            prevMyBoxIdRef.current = currentMyBox.id;
+        }
+    }, [
+        gameState?.activeTurn?.id,
+        gameState?.activeTurn?.hasMoved,
+        gameState?.activeTurn?.player?.user?.username,
+        gameState?.players,
+        updateLastMovedRoomDuringTurn,
+        username,
+    ]);
+
     const useSecretPassage = async () => {
         if (!gameState?.activeTurn?.id) return;
         try {
             setIsUsingPassage(true);
             setError('');
             await api.post(`/turns/${gameState.activeTurn.id}/secret-passage`);
+            if (passageDestinationRoom) {
+                updateLastMovedRoomDuringTurn(passageDestinationRoom);
+            }
             await fetchGameState();
         } catch (passageError) {
             setError(getErrorMessage(passageError, 'No se ha podido usar el pasadizo secreto.'));
@@ -361,6 +428,9 @@ export default function GamePlay() {
                 setBonusCardEvent(null);
             }
             resetBonusCardSelection();
+            if (card.effect === 'TELEPORT_ANY_ROOM' && room) {
+                updateLastMovedRoomDuringTurn(room);
+            }
             if (card.effect === 'EXTRA_TURN') {
                 await api.post(`/turns/${gameState.activeTurn.id}/finish`);
             }
@@ -545,7 +615,10 @@ export default function GamePlay() {
         ? myHand.filter((card) => cardMatchesSuggestion(card, activeSuggestion))
         : [];
     const hasRolledTurn = Boolean(gameState?.activeTurn?.diceResult != null || gameState?.activeTurn?.hasMoved);
-    const canSuggest = isMyTurn && isInCardRoom && !hasSuggested && !isMoving && !rolling && !myPlayer?.eliminated && hasRolledTurn;
+    const canSuggestInCurrentRoom = Boolean(
+        gameState?.activeTurn?.hasMoved || (lastMovedRoomDuringTurn && lastMovedRoomDuringTurn === currentRoom)
+    );
+    const canSuggest = isMyTurn && isInCardRoom && canSuggestInCurrentRoom && !hasSuggested && !isMoving && !rolling && !myPlayer?.eliminated && hasRolledTurn;
     const canUsePassage = Boolean(
         isMyTurn &&
         gameState?.activeTurn?.status === 'ACTIVE' &&
@@ -656,6 +729,11 @@ export default function GamePlay() {
             });
             setReachableBoxes([]);
             const updatedGameState = await fetchGameState();
+            if (targetBox.room && targetBox.room !== 'CENTER') {
+                updateLastMovedRoomDuringTurn(targetBox.room);
+            } else {
+                updateLastMovedRoomDuringTurn(null);
+            }
             const landedOnBonus = typeof response.data?.landedOnBonus === 'boolean'
                 ? response.data.landedOnBonus
                 : targetBox.type === 'BONUS';
@@ -719,6 +797,7 @@ export default function GamePlay() {
                 weapon: suggestWeapon,
                 room: currentRoom,
             });
+            updateLastMovedRoomDuringTurn(null);
             setSuggestSuspect('');
             setSuggestWeapon('');
             await fetchGameState();
