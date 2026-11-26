@@ -17,8 +17,10 @@ export default function SuggestionPanel({
     suggestSuspect,
     suggestWeapon,
     isSuggesting,
+    isNotebookOpen = false,
     onSuspectChange,
     onWeaponChange,
+    onToggleNotebook,
     onSuggest,
     hasSuggested,
     activeSuggestion,
@@ -91,8 +93,10 @@ export default function SuggestionPanel({
                 suggestSuspect={suggestSuspect}
                 suggestWeapon={suggestWeapon}
                 isSuggesting={isSuggesting}
+                isNotebookOpen={isNotebookOpen}
                 onSuspectChange={onSuspectChange}
                 onWeaponChange={onWeaponChange}
+                onToggleNotebook={onToggleNotebook}
                 onSuggest={onSuggest}
             />
 

@@ -590,33 +590,26 @@ describe('GamePlay accusation', () => {
 
         renderGame();
 
-        const deployBtn = await screen.findByRole('button', { name: /Acusación final/i });
+        const deployBtn = await screen.findByRole('button', { name: 'Hacer acusación final' });
         expect(deployBtn).toBeInTheDocument();
         fireEvent.click(deployBtn);
 
-        const accuseButton = await screen.findByRole('button', { name: 'Formular acusación final' });
+        const accuseButton = await screen.findByRole('button', { name: 'Revisar acusación' });
         expect(accuseButton).toBeDisabled();
-        expect(screen.getByRole('button', { name: 'Esconder ventana de acusación' })).toBeInTheDocument();
 
-        fireEvent.change(screen.getByLabelText('Seleccionar sospechoso de la acusación'), {
-            target: { value: 'AMAPOLA' },
-        });
-        fireEvent.change(screen.getByLabelText('Seleccionar arma de la acusación'), {
-            target: { value: 'PISTOLA' },
-        });
-        fireEvent.change(screen.getByLabelText('Seleccionar habitación de la acusación'), {
-            target: { value: 'KITCHEN' },
-        });
+        fireEvent.click(screen.getByRole('button', { name: 'Sospechoso: Amapola' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Arma: Pistola' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Habitación: Cocina' }));
         expect(accuseButton).toBeEnabled();
 
         fireEvent.click(accuseButton);
-        expect(screen.getByRole('dialog', { name: 'Confirmar acusación' })).toBeInTheDocument();
+        expect(screen.getByText(/Si fallas, quedarás eliminado/i)).toBeInTheDocument();
         expect(api.post).not.toHaveBeenCalled();
 
         fireEvent.click(screen.getByRole('button', { name: 'Corregir' }));
-        expect(screen.queryByRole('dialog', { name: 'Confirmar acusación' })).not.toBeInTheDocument();
+        expect(screen.queryByText(/Si fallas, quedarás eliminado/i)).not.toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Formular acusación final' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Revisar acusación' }));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar acusación' }));
 
         await waitFor(() => {

@@ -15,8 +15,10 @@ export default function SuggestionModal({
     suggestSuspect,
     suggestWeapon,
     isSuggesting,
+    isNotebookOpen = false,
     onSuspectChange,
     onWeaponChange,
+    onToggleNotebook,
     onSuggest,
 }) {
     if (!isOpen) return null;
@@ -26,12 +28,12 @@ export default function SuggestionModal({
 
     return (
         <div
-            className="suggestion-modal-overlay"
+            className={`suggestion-modal-overlay ${isNotebookOpen ? 'has-open-notebook' : ''}`}
             role="dialog"
-            aria-modal="true"
+            aria-modal={!isNotebookOpen}
             aria-labelledby="suggestion-modal-title"
             onClick={(e) => {
-                if (e.target === e.currentTarget) {
+                if (e.target === e.currentTarget && !isNotebookOpen) {
                     onClose();
                 }
             }}
@@ -128,6 +130,14 @@ export default function SuggestionModal({
                                     </div>
 
                                     <div className="suggestion-modal-footer">
+                                        <button
+                                            type="button"
+                                            className="suggestion-notebook-button"
+                                            onClick={onToggleNotebook}
+                                            aria-pressed={isNotebookOpen}
+                                        >
+                                            {isNotebookOpen ? 'Ocultar libreta' : 'Consultar libreta'}
+                                        </button>
                                         <button
                                             type="button"
                                             className="suggestion-submit-button"

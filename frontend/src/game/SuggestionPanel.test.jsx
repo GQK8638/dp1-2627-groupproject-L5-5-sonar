@@ -9,8 +9,10 @@ describe('SuggestionPanel Component (HU-016)', () => {
         suggestSuspect: '',
         suggestWeapon: '',
         isSuggesting: false,
+        isNotebookOpen: false,
         onSuspectChange: vi.fn(),
         onWeaponChange: vi.fn(),
+        onToggleNotebook: vi.fn(),
         onSuggest: vi.fn(),
         hasSuggested: false,
         activeSuggestion: null,
@@ -92,6 +94,24 @@ describe('SuggestionPanel Component (HU-016)', () => {
 
         fireEvent.click(submitBtn);
         expect(baseProps.onSuggest).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the notebook without closing the suggestion modal', () => {
+        render(<SuggestionPanel {...baseProps} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Consultar libreta' }));
+
+        expect(baseProps.onToggleNotebook).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('dialog', { name: 'Sugerencia' })).toBeInTheDocument();
+    });
+
+    it('keeps the modal interactive while showing the notebook alongside it', () => {
+        render(<SuggestionPanel {...baseProps} isNotebookOpen />);
+
+        const modal = screen.getByRole('dialog', { name: 'Sugerencia' });
+        expect(modal).toHaveClass('has-open-notebook');
+        expect(modal).toHaveAttribute('aria-modal', 'false');
+        expect(screen.getByRole('button', { name: 'Ocultar libreta' })).toBeInTheDocument();
     });
 
     it('allows closing the modal to inspect board and reopening it from the action panel', () => {
