@@ -1,0 +1,58 @@
+@startuml
+' Vista parcial generada a partir de LayersUMLPackageDiagram.iuml.
+' Si cambia una dependencia, hay que actualizar ambos ficheros.
+left to right direction
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam packageFontStyle bold
+hide empty members
+title Partida y turnos
+
+package "Presentación" {
+  class GameRestController <<controller>>
+  class TurnRestController <<controller>>
+}
+
+package "Lógica de negocio" {
+  class GameService <<service>>
+  class TurnService <<service>>
+}
+
+package "Otros módulos (referencia)" #F4F4F4 {
+  class UserService <<service>>
+  class BoardService <<service>>
+  class CardService <<service>>
+  class NotebookService <<service>>
+  class WeaponTokenService <<service>>
+  class CharacterTokenService <<service>>
+}
+
+package "Persistencia" {
+  class GameRepository <<repository>>
+  class PlayerRepository <<repository>>
+  class TurnRepository <<repository>>
+  class WeaponTokenRepository <<repository>>
+}
+
+GameRestController --> GameService
+TurnRestController --> TurnService
+GameService --> GameRepository
+GameService --> PlayerRepository
+GameService --> TurnRepository
+GameService --> WeaponTokenRepository
+GameService --> UserService
+GameService --> BoardService
+GameService --> CardService
+GameService --> NotebookService
+GameService --> WeaponTokenService
+GameService --> CharacterTokenService
+TurnService --> TurnRepository
+TurnService --> PlayerRepository
+TurnService --> GameRepository
+TurnService --> UserService
+TurnService --> BoardService
+TurnService --> CardService
+@enduml

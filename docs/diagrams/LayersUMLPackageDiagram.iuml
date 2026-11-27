@@ -4,85 +4,123 @@ skinparam packageStyle rectangle
 skinparam linetype ortho
 skinparam shadowing false
 skinparam classAttributeIconSize 0
+hide empty members
 
-package "Capa de presentacion\nControladores" as Controllers {
+package "Capa de presentación\nControladores" as Controllers {
   class AuthController <<controller>>
   class UserRestController <<controller>>
+  class ProfileRestController <<controller>>
+  class CommunityRestController <<controller>>
+  class FriendshipRestController <<controller>>
   class GameRestController <<controller>>
   class TurnRestController <<controller>>
+  class BoardController <<controller>>
   class AccusationRestController <<controller>>
   class SuggestionRestController <<controller>>
   class NotebookRestController <<controller>>
   class BonusCardRevealRestController <<controller>>
-  class BoardController <<controller>>
   class DevelopersController <<controller>>
   class ExceptionHandlerController <<controller advice>>
 }
 
-package "Capa de logica de negocio\nServicios" as Services {
+package "Seguridad (transversal)" as Security {
+  class SecurityConfiguration <<configuration>>
+  class AuthTokenFilter <<filter>>
+  class AuthEntryPointJwt <<component>>
+  class JwtUtils <<component>>
+}
+
+package "Capa de lógica de negocio\nServicios" as Services {
   class AuthService <<service>>
   class UserService <<service>>
   class AuthoritiesService <<service>>
   class UserDetailsServiceImpl <<service>>
+  class FriendshipService <<service>>
   class GameService <<service>>
   class TurnService <<service>>
+  class BoardService <<service>>
   class AccusationService <<service>>
   class SuggestionService <<service>>
-  class BoardService <<service>>
   class CardService <<service>>
   class BonusCardService <<service>>
   class BonusCardRevealService <<service>>
   class NotebookService <<service>>
   class WeaponTokenService <<service>>
+  class CharacterTokenService <<service>>
+  class BoardInitializer <<component>>
+  class BoardMovementCalculator <<component>>
+  class GameCardDealer <<component>>
 }
 
 package "Capa de persistencia\nRepositorios" as Repositories {
   class UserRepository <<repository>>
   class AuthoritiesRepository <<repository>>
+  class FriendshipRepository <<repository>>
   class GameRepository <<repository>>
   class PlayerRepository <<repository>>
   class TurnRepository <<repository>>
   class BoardRepository <<repository>>
+  class CharacterTokenRepository <<repository>>
+  class WeaponTokenRepository <<repository>>
   class GameCardRepository <<repository>>
   class GameDeckRepository <<repository>>
-  class BonusCardRepository <<repository>>
-  class BonusCardRevealRepository <<repository>>
-  class BonusDeckRepository <<repository>>
   class SolutionRepository <<repository>>
-  class NotebookMarkRepository <<repository>>
-  class WeaponTokenRepository <<repository>>
+  class BonusCardRepository <<repository>>
+  class BonusDeckRepository <<repository>>
+  class BonusCardRevealRepository <<repository>>
   class SuggestionRepository <<repository>>
+  class NeutralCardConsultationRepository <<repository>>
+  class NotebookMarkRepository <<repository>>
 }
 
+' Presentación -> lógica de negocio
 AuthController --> AuthService
 AuthController --> UserService
+AuthController --> JwtUtils
 UserRestController --> UserService
 UserRestController --> AuthoritiesService
+ProfileRestController --> UserService
+ProfileRestController --> JwtUtils
+CommunityRestController --> UserService
+FriendshipRestController --> FriendshipService
 GameRestController --> GameService
 TurnRestController --> TurnService
+BoardController --> BoardService
 AccusationRestController --> AccusationService
 SuggestionRestController --> SuggestionService
-BoardController --> BoardService
 NotebookRestController --> NotebookService
 BonusCardRevealRestController --> BonusCardRevealService
 
+' Seguridad
+SecurityConfiguration --> AuthTokenFilter
+SecurityConfiguration --> AuthEntryPointJwt
+SecurityConfiguration --> UserDetailsServiceImpl
+AuthTokenFilter --> JwtUtils
+AuthTokenFilter --> UserDetailsServiceImpl
+
+' Usuarios y autenticación
 AuthService --> UserService
 AuthService --> AuthoritiesService
 UserDetailsServiceImpl --> UserRepository
 UserService --> UserRepository
-UserService --> AuthoritiesRepository
+UserService --> PlayerRepository
 AuthoritiesService --> AuthoritiesRepository
+FriendshipService --> FriendshipRepository
+FriendshipService --> UserService
 
+' Partida
 GameService --> GameRepository
 GameService --> PlayerRepository
+GameService --> TurnRepository
+GameService --> WeaponTokenRepository
 GameService --> UserService
+GameService --> BoardService
 GameService --> CardService
 GameService --> NotebookService
 GameService --> WeaponTokenService
-GameService --> WeaponTokenRepository
-GameService --> BoardService
-GameService --> TurnRepository
+GameService --> CharacterTokenService
 
+' Turnos
 TurnService --> TurnRepository
 TurnService --> PlayerRepository
 TurnService --> GameRepository
@@ -90,51 +128,66 @@ TurnService --> UserService
 TurnService --> BoardService
 TurnService --> CardService
 
+' Tablero y fichas
+BoardService --> BoardRepository
+BoardService --> PlayerRepository
+BoardService --> GameRepository
+BoardService --> TurnRepository
+BoardService --> CharacterTokenRepository
+BoardService --> UserService
+BoardService --> BoardInitializer
+BoardService --> BoardMovementCalculator
+BoardInitializer --> PlayerRepository
+WeaponTokenService --> WeaponTokenRepository
+WeaponTokenService --> BoardService
+CharacterTokenService --> CharacterTokenRepository
+CharacterTokenService --> BoardService
+
+' Acusación
 AccusationService --> GameRepository
 AccusationService --> PlayerRepository
 AccusationService --> TurnRepository
 AccusationService --> SolutionRepository
-AccusationService --> CardService
 AccusationService --> UserService
 AccusationService --> TurnService
+AccusationService --> CardService
 
+' Sugerencias
 SuggestionService --> GameRepository
 SuggestionService --> PlayerRepository
 SuggestionService --> TurnRepository
 SuggestionService --> SuggestionRepository
-SuggestionService --> BoardService
-SuggestionService --> WeaponTokenService
-SuggestionService --> CardService
+SuggestionService --> NeutralCardConsultationRepository
 SuggestionService --> UserService
 SuggestionService --> TurnService
+SuggestionService --> BoardService
+SuggestionService --> CardService
+SuggestionService --> WeaponTokenService
+SuggestionService --> CharacterTokenService
 
-BoardService --> BoardRepository
-BoardService --> PlayerRepository
-BoardService --> GameRepository
-BoardService --> UserService
-BoardService --> TurnRepository
-
+' Cartas
 CardService --> GameCardRepository
 CardService --> GameDeckRepository
-CardService --> BonusCardRepository
-CardService --> BonusDeckRepository
-CardService --> SolutionRepository
-CardService --> PlayerRepository
+CardService --> GameCardDealer
+CardService --> BonusCardService
+GameCardDealer --> GameCardRepository
+GameCardDealer --> GameDeckRepository
+GameCardDealer --> PlayerRepository
+GameCardDealer --> SolutionRepository
 
+' Cartas bonus
 BonusCardService --> BonusCardRepository
 BonusCardService --> BonusDeckRepository
 BonusCardService --> BonusCardRevealRepository
 BonusCardService --> GameCardRepository
-
 BonusCardRevealService --> GameRepository
 BonusCardRevealService --> PlayerRepository
 BonusCardRevealService --> UserService
 BonusCardRevealService --> CardService
 
+' Libreta
 NotebookService --> NotebookMarkRepository
 NotebookService --> GameRepository
 NotebookService --> PlayerRepository
 NotebookService --> UserService
-WeaponTokenService --> WeaponTokenRepository
-WeaponTokenService --> BoardService
 @enduml
