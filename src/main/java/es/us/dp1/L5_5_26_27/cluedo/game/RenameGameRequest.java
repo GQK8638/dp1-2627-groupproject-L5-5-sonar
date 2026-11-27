@@ -13,10 +13,17 @@ public class RenameGameRequest {
 	@Size(min = 3, max = 40, message = "El nombre de la partida debe tener entre 3 y 40 caracteres")
 	private String name;
 
+	private Integer version;
+
 	public RenameGameRequest() {
 	}
 
 	public RenameGameRequest(String name) {
 		this.name = name;
+	}
+
+	public RenameGameRequest(String name, Integer version) {
+		this.name = name;
+		this.version = version;
 	}
 }

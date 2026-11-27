@@ -74,4 +74,18 @@ public class ExceptionHandlerController {
 		return new ResponseEntity<>(message, HttpStatus.FORBIDDEN);
 	}
 
+	@ExceptionHandler({
+		org.springframework.orm.ObjectOptimisticLockingFailureException.class,
+		jakarta.persistence.OptimisticLockException.class
+	})
+	@ResponseStatus(HttpStatus.CONFLICT)
+	public ResponseEntity<ErrorMessage> handleOptimisticLockException(Exception ex, WebRequest request) {
+		ErrorMessage message = new ErrorMessage(
+				HttpStatus.CONFLICT.value(),
+				new Date(),
+				"La partida ha sido modificada concurrentemente por otro jugador. Por favor, actualiza la página.",
+				request.getDescription(false));
+		return new ResponseEntity<>(message, HttpStatus.CONFLICT);
+	}
+
 }
