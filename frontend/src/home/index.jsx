@@ -3,7 +3,7 @@ import '../static/css/home/home.css';
 import logoCluedo from '../static/images/Cluedo_logo.png';
 
 import { Link } from 'react-router-dom';
-import { FaPlay, FaSearch, FaSignInAlt, FaUser, FaUsers } from 'react-icons/fa';
+import { FaPlay, FaSearch, FaSignInAlt, FaSignOutAlt, FaUser, FaUsers } from 'react-icons/fa';
 import useAuth from '../hooks/useAuth';
 
 export default function Home() {
@@ -68,6 +68,11 @@ export default function Home() {
                             <Link to="/social-hub" className="home-capsule-btn" id="home-social-link">
                                 <FaUsers aria-hidden="true" className="home-capsule-icon" />
                                 <span>Menú social</span>
+                            </Link>
+                            <span className="home-capsule-sep" aria-hidden="true" />
+                            <Link to="/logout" className="home-capsule-btn" id="home-logout-link">
+                                <FaSignOutAlt aria-hidden="true" className="home-capsule-icon" />
+                                <span>Cerrar sesión</span>
                             </Link>
                         </nav>
                     </div>

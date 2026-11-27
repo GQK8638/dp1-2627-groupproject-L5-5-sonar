@@ -59,6 +59,10 @@ describe("Home", () => {
         expect(socialCapsule).toBeInTheDocument();
         expect(socialCapsule).toHaveAttribute("href", "/social-hub");
 
+        const logoutCapsule = screen.getByRole("link", { name: /Cerrar sesión/i });
+        expect(logoutCapsule).toBeInTheDocument();
+        expect(logoutCapsule).toHaveAttribute("href", "/logout");
+
         expect(screen.queryByRole("button", { name: /Iniciar sesión/i })).not.toBeInTheDocument();
     });
 });

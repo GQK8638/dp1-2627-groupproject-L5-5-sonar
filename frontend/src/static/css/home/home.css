@@ -1,8 +1,10 @@
 .home-page-container {
     position: relative;
     isolation: isolate;
-    min-height: calc(100dvh - 66px);
-    height: calc(100dvh - 66px);
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -396,7 +398,8 @@
 
 @media (max-width: 600px) {
     .home-page-container {
-        min-height: calc(100dvh - 66px);
+        min-height: 100vh;
+        min-height: 100dvh;
         height: auto;
         max-height: 100dvh;
         overflow-y: auto;
