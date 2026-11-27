@@ -28,14 +28,16 @@ instance.interceptors.response.use(
     async (err) => {
         const originalConfig = err.config;
 
-        if (originalConfig.url !== "/auth/signin" && err.response) {
+        if (originalConfig.url !== "/auth/signin" && originalConfig.url !== "/auth/refreshtoken" && err.response) {
             // Access Token was expired
             if (err.response.status === 401 && !originalConfig._retry) {
+                const refreshToken = TokenService.getLocalRefreshToken();
+                if (!refreshToken) return Promise.reject(err);
                 originalConfig._retry = true;
 
                 try {
                     const rs = await instance.post("/auth/refreshtoken", {
-                        refreshToken: TokenService.getLocalRefreshToken(),
+                        refreshToken,
                     });
 
                     const { accessToken } = rs.data;

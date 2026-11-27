@@ -8,9 +8,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import es.us.dp1.L5_5_26_27.cluedo.configuration.jwt.JwtSession;
 import es.us.dp1.L5_5_26_27.cluedo.configuration.jwt.JwtUtils;
 import es.us.dp1.L5_5_26_27.cluedo.configuration.services.UserDetailsImpl;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -41,17 +43,18 @@ class ProfileRestController {
 
 	@Operation(summary = "Actualizar mi perfil", description = "Actualiza nombre, correo o avatar. La respuesta incluye un token renovado si cambia el nombre de usuario.")
 	@PutMapping
-	public ResponseEntity<ProfileResponse> updateProfile(@RequestBody @Valid ProfileUpdateRequest request) {
+	public ResponseEntity<ProfileResponse> updateProfile(@RequestBody @Valid ProfileUpdateRequest request,
+			@RequestAttribute(value = JwtSession.ATTRIBUTE, required = false) JwtSession session) {
 		User updated = userService.updateCurrentProfile(request);
-		return new ResponseEntity<>(ProfileResponse.of(updated, refreshToken(updated)), HttpStatus.OK);
+		return new ResponseEntity<>(ProfileResponse.of(updated, refreshToken(updated, session)), HttpStatus.OK);
 	}
 
 	// The access token subject is the username, so a rename must renew it or the next request looks up the old name.
-	private String refreshToken(User user) {
+	private String refreshToken(User user, JwtSession session) {
 		UserDetailsImpl details = UserDetailsImpl.build(user);
 		Authentication authentication = new UsernamePasswordAuthenticationToken(details, null,
 				details.getAuthorities());
-		return jwtUtils.generateJwtToken(authentication);
+		return session == null ? jwtUtils.generateJwtToken(authentication) : jwtUtils.generateJwtToken(authentication, session.id());
 	}
 
 }

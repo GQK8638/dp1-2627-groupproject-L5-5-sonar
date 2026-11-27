@@ -30,3 +30,14 @@ export function rejectFriendRequest(id) {
 export function removeFriend(id) {
     return api.delete(`/community/friendships/${id}`);
 }
+
+export const PRESENCE_INTERVAL_MS = 30_000;
+
+export function sendPresence(signal) {
+    return api.put("/community/presence", null, { signal });
+}
+
+export async function getFriendsPresence(signal) {
+    const response = await api.get("/community/presence/friends", { signal });
+    return response.data;
+}

@@ -3,6 +3,7 @@ package es.us.dp1.L5_5_26_27.cluedo.configuration.jwt;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import javax.crypto.SecretKey;
@@ -15,6 +16,7 @@ import es.us.dp1.L5_5_26_27.cluedo.user.Authorities;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;
@@ -38,13 +40,17 @@ public class JwtUtils {
 	}
 
 	public String generateJwtToken(Authentication authentication) {
+		return generateJwtToken(authentication, UUID.randomUUID().toString());
+	}
+
+	public String generateJwtToken(Authentication authentication, String sessionId) {
 
 		UserDetailsImpl userPrincipal = (UserDetailsImpl) authentication.getPrincipal();
 		Map<String, Object> claims = new HashMap<>();
 		claims.put("authorities",
 				userPrincipal.getAuthorities().stream().map(auth -> auth.getAuthority()).collect(Collectors.toList()));
 
-		return Jwts.builder().claims(claims).subject(userPrincipal.getUsername()).issuedAt(new Date())
+		return Jwts.builder().claims(claims).claim(JwtSession.CLAIM, sessionId).subject(userPrincipal.getUsername()).issuedAt(new Date())
 				.expiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
 				.signWith(getSigningKey(), Jwts.SIG.HS512).compact();
 	}
@@ -52,19 +58,26 @@ public class JwtUtils {
 	public String generateTokenFromUsername(String username, Authorities authority) {
 		Map<String, Object> claims = new HashMap<>();
 		claims.put("authorities", authority.getAuthority());
-		return Jwts.builder().claims(claims).subject(username).issuedAt(new Date())
+		return Jwts.builder().claims(claims).claim(JwtSession.CLAIM, UUID.randomUUID().toString()).subject(username).issuedAt(new Date())
 				.expiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
 				.signWith(getSigningKey(), Jwts.SIG.HS512).compact();
 	}
 
 	public String getUserNameFromJwtToken(String token) {
-		return Jwts.parser().verifyWith(getSigningKey()).build().parseSignedClaims(token).getPayload().getSubject();
+		return readClaims(token).getSubject();
+	}
+
+	private Claims readClaims(String token) {
+		return Jwts.parser().verifyWith(getSigningKey()).build().parseSignedClaims(token).getPayload();
 	}
 
 	public boolean validateJwtToken(String authToken) {
+		return validClaims(authToken) != null;
+	}
+
+	Claims validClaims(String authToken) {
 		try {
-			Jwts.parser().verifyWith(getSigningKey()).build().parseSignedClaims(authToken);
-			return true;
+			return readClaims(authToken);
 		} catch (SignatureException e) {
 			logger.error("Invalid JWT signature: {}", e.getMessage());
 		} catch (MalformedJwtException e) {
@@ -77,6 +90,6 @@ public class JwtUtils {
 			logger.error("JWT claims string is empty: {}", e.getMessage());
 		}
 
-		return false;
+		return null;
 	}
 }

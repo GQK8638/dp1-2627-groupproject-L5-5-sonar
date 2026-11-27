@@ -7,6 +7,7 @@ import Login from "./auth/login";
 import Logout from "./auth/logout";
 import PlanList from "./public/plan";
 import useAuth from "./hooks/useAuth";
+import usePresenceHeartbeat from "./hooks/usePresenceHeartbeat";
 import UserListAdmin from "./admin/users/UserListAdmin";
 import UserEditAdmin from "./admin/users/UserEditAdmin";
 import UserCreateAdmin from "./admin/users/UserCreateAdmin";
@@ -38,6 +39,7 @@ function ErrorFallback({ error, resetErrorBoundary }) {
 
 function App() {
   const { jwt, roles } = useAuth();
+  usePresenceHeartbeat(roles.includes(PLAYER) ? jwt : null);
 
   let adminRoutes = <></>;
   let playerRoutes = <></>;
