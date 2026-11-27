@@ -10,6 +10,10 @@ import org.springframework.http.ResponseEntity;
 import es.us.dp1.L5_5_26_27.cluedo.auth.payload.response.JwtResponse;
 
 import es.us.dp1.L5_5_26_27.cluedo.configuration.jwt.JwtUtils;
+import es.us.dp1.L5_5_26_27.cluedo.configuration.jwt.JwtSession;
+import es.us.dp1.L5_5_26_27.cluedo.presence.PresenceService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import es.us.dp1.L5_5_26_27.cluedo.user.UserService;
 
 import es.us.dp1.L5_5_26_27.cluedo.configuration.services.UserDetailsImpl;
@@ -47,14 +51,16 @@ public class AuthController {
 	private final UserService userService;
 	private final JwtUtils jwtUtils;
 	private final AuthService authService;
+	private final PresenceService presenceService;
 
 	@Autowired
 	public AuthController(AuthenticationManager authenticationManager, UserService userService, JwtUtils jwtUtils,
-			AuthService authService) {
+			AuthService authService, PresenceService presenceService) {
 		this.userService = userService;
 		this.jwtUtils = jwtUtils;
 		this.authenticationManager = authenticationManager;
 		this.authService = authService;
+		this.presenceService = presenceService;
 	}
 
 	@Operation(summary = "Iniciar sesión", description = "Autentica con usuario y contraseña. Devuelve un JWT que debe enviarse como Bearer token en las operaciones protegidas.")
@@ -92,7 +98,12 @@ public class AuthController {
 	@Operation(summary = "Cerrar sesión", description = "Limpia el contexto de autenticación de esta petición. El cliente debe descartar el token JWT.")
 	@ApiResponse(responseCode = "200", description = "Sesión cerrada para la petición actual")
 	@PostMapping("/signout")
-	public ResponseEntity<MessageResponse> logoutUser() {
+	public ResponseEntity<MessageResponse> logoutUser(
+			@RequestAttribute(value = JwtSession.ATTRIBUTE, required = false) JwtSession session,
+			@AuthenticationPrincipal UserDetailsImpl current) {
+		if (session != null && current != null) {
+			presenceService.signOut(current.getId(), session);
+		}
 		SecurityContextHolder.clearContext();
 		return ResponseEntity.ok(new MessageResponse("Log out successful!"));
 	}

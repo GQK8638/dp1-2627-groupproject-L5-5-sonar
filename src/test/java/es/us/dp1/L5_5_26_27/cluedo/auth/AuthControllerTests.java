@@ -35,6 +35,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.us.dp1.L5_5_26_27.cluedo.auth.payload.request.SignupRequest;
 import es.us.dp1.L5_5_26_27.cluedo.user.UserService;
+import es.us.dp1.L5_5_26_27.cluedo.presence.PresenceService;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
@@ -68,6 +69,9 @@ class AuthControllerTests {
 
 	@MockBean
 	private AuthService authService;
+
+	@MockBean
+	private PresenceService presenceService;
 
 	@Autowired
 	private ObjectMapper objectMapper;

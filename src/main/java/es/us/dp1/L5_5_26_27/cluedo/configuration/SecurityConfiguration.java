@@ -82,6 +82,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v1/profile", "/api/v1/profile/**").authenticated()
 
                         // Directorio de usuarios de la comunidad (jugadores y administradores)
+                        .requestMatchers("/api/v1/community/presence", "/api/v1/community/presence/**").hasAuthority(PLAYER)
                         .requestMatchers(HttpMethod.POST, "/api/v1/community/friendships/*").hasAuthority(PLAYER)
                         .requestMatchers("/api/v1/community/**", "/api/v1/users/directory").authenticated()
 
