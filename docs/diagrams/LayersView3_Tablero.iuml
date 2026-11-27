@@ -1,0 +1,53 @@
+@startuml
+' Vista parcial generada a partir de LayersUMLPackageDiagram.iuml.
+' Si cambia una dependencia, hay que actualizar ambos ficheros.
+left to right direction
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam packageFontStyle bold
+hide empty members
+title Tablero y fichas
+
+package "Presentación" {
+  class BoardController <<controller>>
+}
+
+package "Lógica de negocio" {
+  class BoardService <<service>>
+  class WeaponTokenService <<service>>
+  class CharacterTokenService <<service>>
+  class BoardInitializer <<component>>
+  class BoardMovementCalculator <<component>>
+}
+
+package "Otros módulos (referencia)" #F4F4F4 {
+  class UserService <<service>>
+}
+
+package "Persistencia" {
+  class GameRepository <<repository>>
+  class PlayerRepository <<repository>>
+  class TurnRepository <<repository>>
+  class BoardRepository <<repository>>
+  class CharacterTokenRepository <<repository>>
+  class WeaponTokenRepository <<repository>>
+}
+
+BoardController --> BoardService
+BoardService --> BoardRepository
+BoardService --> PlayerRepository
+BoardService --> GameRepository
+BoardService --> TurnRepository
+BoardService --> CharacterTokenRepository
+BoardService --> UserService
+BoardService --> BoardInitializer
+BoardService --> BoardMovementCalculator
+BoardInitializer --> PlayerRepository
+WeaponTokenService --> WeaponTokenRepository
+WeaponTokenService --> BoardService
+CharacterTokenService --> CharacterTokenRepository
+CharacterTokenService --> BoardService
+@enduml

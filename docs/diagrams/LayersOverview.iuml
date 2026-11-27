@@ -1,0 +1,85 @@
+@startuml
+' Visión general generada a partir de LayersUMLPackageDiagram.iuml.
+' Si cambia una dependencia, hay que actualizar ambos ficheros.
+top to bottom direction
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam packageFontStyle bold
+hide empty members
+title Visión general de las capas
+
+package "Presentación" as Controllers {
+  class AuthController <<controller>>
+  class UserRestController <<controller>>
+  class ProfileRestController <<controller>>
+  class CommunityRestController <<controller>>
+  class FriendshipRestController <<controller>>
+  class GameRestController <<controller>>
+  class TurnRestController <<controller>>
+  class BoardController <<controller>>
+  class AccusationRestController <<controller>>
+  class SuggestionRestController <<controller>>
+  class NotebookRestController <<controller>>
+  class BonusCardRevealRestController <<controller>>
+  class DevelopersController <<controller>>
+  class ExceptionHandlerController <<controller advice>>
+}
+
+package "Seguridad" as Security {
+  class SecurityConfiguration <<configuration>>
+  class AuthTokenFilter <<filter>>
+  class AuthEntryPointJwt <<component>>
+  class JwtUtils <<component>>
+}
+
+package "Lógica de negocio" as Services {
+  class AuthService <<service>>
+  class UserService <<service>>
+  class AuthoritiesService <<service>>
+  class UserDetailsServiceImpl <<service>>
+  class FriendshipService <<service>>
+  class GameService <<service>>
+  class TurnService <<service>>
+  class BoardService <<service>>
+  class AccusationService <<service>>
+  class SuggestionService <<service>>
+  class CardService <<service>>
+  class BonusCardService <<service>>
+  class BonusCardRevealService <<service>>
+  class NotebookService <<service>>
+  class WeaponTokenService <<service>>
+  class CharacterTokenService <<service>>
+  class BoardInitializer <<component>>
+  class BoardMovementCalculator <<component>>
+  class GameCardDealer <<component>>
+}
+
+package "Persistencia" as Repositories {
+  class UserRepository <<repository>>
+  class AuthoritiesRepository <<repository>>
+  class FriendshipRepository <<repository>>
+  class GameRepository <<repository>>
+  class PlayerRepository <<repository>>
+  class TurnRepository <<repository>>
+  class BoardRepository <<repository>>
+  class CharacterTokenRepository <<repository>>
+  class WeaponTokenRepository <<repository>>
+  class GameCardRepository <<repository>>
+  class GameDeckRepository <<repository>>
+  class SolutionRepository <<repository>>
+  class BonusCardRepository <<repository>>
+  class BonusDeckRepository <<repository>>
+  class BonusCardRevealRepository <<repository>>
+  class SuggestionRepository <<repository>>
+  class NeutralCardConsultationRepository <<repository>>
+  class NotebookMarkRepository <<repository>>
+}
+
+Controllers --> Services : 14
+Controllers --> Security : 2
+Security --> Services : 2
+Services --> Repositories : 44
+@enduml
