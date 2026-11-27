@@ -29,8 +29,13 @@ package "Otros módulos (referencia)" #F4F4F4 {
 }
 
 package "Persistencia" {
-  class GameRepository <<repository>>
-  class PlayerRepository <<repository>>
+  class GameRepository <<repository>> {
+    {method} «Query» findHistoryByUserAndStatus(user: User, status: GameStatus): List<Game>
+  }
+  class PlayerRepository <<repository>> {
+    {method} «Query» countFinishedGamesByUserId(userId: Integer): long
+    {method} «Query» countWinsByUserId(userId: Integer): long
+  }
   class GameCardRepository <<repository>>
   class GameDeckRepository <<repository>>
   class SolutionRepository <<repository>>
@@ -62,4 +67,24 @@ NotebookService --> NotebookMarkRepository
 NotebookService --> GameRepository
 NotebookService --> PlayerRepository
 NotebookService --> UserService
+note bottom of CardService
+  <b>«throws»</b>
+  ResourceNotFoundException
+end note
+note bottom of BonusCardService
+  <b>«throws»</b>
+  CardNotOwnedException
+  GameRuleException
+  ResourceNotFoundException
+end note
+note bottom of BonusCardRevealService
+  <b>«throws»</b>
+  AccessDeniedException
+  InvalidGameCodeException
+  ResourceNotFoundException
+end note
+note bottom of NotebookService
+  <b>«throws»</b>
+  ResourceNotFoundException
+end note
 @enduml

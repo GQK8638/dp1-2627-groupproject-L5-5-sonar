@@ -28,8 +28,13 @@ package "Otros módulos (referencia)" #F4F4F4 {
 }
 
 package "Persistencia" {
-  class GameRepository <<repository>>
-  class PlayerRepository <<repository>>
+  class GameRepository <<repository>> {
+    {method} «Query» findHistoryByUserAndStatus(user: User, status: GameStatus): List<Game>
+  }
+  class PlayerRepository <<repository>> {
+    {method} «Query» countFinishedGamesByUserId(userId: Integer): long
+    {method} «Query» countWinsByUserId(userId: Integer): long
+  }
   class TurnRepository <<repository>>
   class BoardRepository <<repository>>
   class CharacterTokenRepository <<repository>>
@@ -50,4 +55,36 @@ WeaponTokenService --> WeaponTokenRepository
 WeaponTokenService --> BoardService
 CharacterTokenService --> CharacterTokenRepository
 CharacterTokenService --> BoardService
+note bottom of BoardService
+  <b>«throws»</b>
+  AccessDeniedException
+  BoardNotInitializedException
+  DiceNotRolledException
+  GameNotStartedException
+  GameRuleException
+  NoActiveTurnException
+  ResourceNotFoundException
+  TurnAlreadyMovedException
+  TurnExpiredException
+end note
+note bottom of WeaponTokenService
+  <b>«throws»</b>
+  BoardNotInitializedException
+  GameRuleException
+  ResourceNotFoundException
+end note
+note bottom of CharacterTokenService
+  <b>«throws»</b>
+  BoardNotInitializedException
+  GameRuleException
+end note
+note bottom of BoardInitializer
+  <b>«throws»</b>
+  GameRuleException
+end note
+note bottom of BoardMovementCalculator
+  <b>«throws»</b>
+  BoardNotInitializedException
+  GameRuleException
+end note
 @enduml

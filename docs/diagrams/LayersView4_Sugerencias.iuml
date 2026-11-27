@@ -31,8 +31,13 @@ package "Otros módulos (referencia)" #F4F4F4 {
 }
 
 package "Persistencia" {
-  class GameRepository <<repository>>
-  class PlayerRepository <<repository>>
+  class GameRepository <<repository>> {
+    {method} «Query» findHistoryByUserAndStatus(user: User, status: GameStatus): List<Game>
+  }
+  class PlayerRepository <<repository>> {
+    {method} «Query» countFinishedGamesByUserId(userId: Integer): long
+    {method} «Query» countWinsByUserId(userId: Integer): long
+  }
   class TurnRepository <<repository>>
   class SolutionRepository <<repository>>
   class SuggestionRepository <<repository>>
@@ -59,4 +64,29 @@ SuggestionService --> BoardService
 SuggestionService --> CardService
 SuggestionService --> WeaponTokenService
 SuggestionService --> CharacterTokenService
+note bottom of AccusationService
+  <b>«throws»</b>
+  AccusationOutsideCenterException
+  GameNotStartedException
+  InvalidGameCodeException
+  NoActiveTurnException
+  NotYourTurnException
+  PlayerEliminatedException
+  PlayerNotInGameException
+  ResourceNotFoundException
+end note
+note bottom of SuggestionService
+  <b>«throws»</b>
+  CardNotOwnedException
+  GameNotStartedException
+  GameRuleException
+  InvalidGameCodeException
+  NoActiveTurnException
+  NotYourTurnException
+  PlayerEliminatedException
+  PlayerNotInGameException
+  ResourceNotFoundException
+  SuggestionAlreadyMadeException
+  SuggestionAlreadyResolvedException
+end note
 @enduml

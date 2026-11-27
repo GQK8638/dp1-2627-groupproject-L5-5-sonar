@@ -53,11 +53,24 @@ package "Capa de lógica de negocio\nServicios" as Services {
 }
 
 package "Capa de persistencia\nRepositorios" as Repositories {
-  class UserRepository <<repository>>
-  class AuthoritiesRepository <<repository>>
-  class FriendshipRepository <<repository>>
-  class GameRepository <<repository>>
-  class PlayerRepository <<repository>>
+  class UserRepository <<repository>> {
+    {method} «Query» findAllByAuthority(auth: String): Iterable<User>
+  }
+  class AuthoritiesRepository <<repository>> {
+    {method} «Query» findByName(authority: String): Optional<Authorities>
+  }
+  class FriendshipRepository <<repository>> {
+    {method} «Query» acceptPending(id: Integer, recipient: User): int
+    {method} «Query» rejectPending(id: Integer, recipient: User): int
+    {method} «Query» removeAccepted(id: Integer, member: User): int
+  }
+  class GameRepository <<repository>> {
+    {method} «Query» findHistoryByUserAndStatus(user: User, status: GameStatus): List<Game>
+  }
+  class PlayerRepository <<repository>> {
+    {method} «Query» countFinishedGamesByUserId(userId: Integer): long
+    {method} «Query» countWinsByUserId(userId: Integer): long
+  }
   class TurnRepository <<repository>>
   class BoardRepository <<repository>>
   class CharacterTokenRepository <<repository>>
@@ -71,6 +84,45 @@ package "Capa de persistencia\nRepositorios" as Repositories {
   class SuggestionRepository <<repository>>
   class NeutralCardConsultationRepository <<repository>>
   class NotebookMarkRepository <<repository>>
+}
+
+package "Excepciones (transversal)" as Exceptions {
+  class Exception <<java>>
+  class RuntimeException <<java>>
+  class IllegalArgumentException <<java>>
+  class AccessDeniedException <<exception>>
+  class AccusationOutsideCenterException <<exception>>
+  class BoardNotInitializedException <<exception>>
+  class CardNotOwnedException <<exception>>
+  class CharacterAlreadySelectedException <<exception>>
+  class CharacterSelectionRequiredException <<exception>>
+  class DiceAlreadyRolledException <<exception>>
+  class DiceNotRolledException <<exception>>
+  class DuplicateGameNameException <<exception>>
+  class EmailAlreadyExistsException <<exception>>
+  class GameFullException <<exception>>
+  class GameNotStartedException <<exception>>
+  class GameNotWaitingException <<exception>>
+  class GameRuleException <<exception>>
+  class HostCannotKickSelfException <<exception>>
+  class InsufficientPlayersException <<exception>>
+  class InvalidGameCodeException <<exception>>
+  class InvalidGameNameException <<exception>>
+  class InvalidPlayerCountException <<exception>>
+  class NoActiveTurnException <<exception>>
+  class NotYourTurnException <<exception>>
+  class PlayerAlreadyInGameException <<exception>>
+  class PlayerEliminatedException <<exception>>
+  class PlayerNotInGameException <<exception>>
+  class ResourceNotFoundException <<exception>>
+  class ResourceNotOwnedException <<exception>>
+  class SecretPassageNotAllowedException <<exception>>
+  class SuggestionAlreadyMadeException <<exception>>
+  class SuggestionAlreadyResolvedException <<exception>>
+  class TurnAlreadyMovedException <<exception>>
+  class TurnExpiredException <<exception>>
+  class TurnNotActiveException <<exception>>
+  class UsernameAlreadyExistsException <<exception>>
 }
 
 ' Presentación -> lógica de negocio
@@ -190,4 +242,128 @@ NotebookService --> NotebookMarkRepository
 NotebookService --> GameRepository
 NotebookService --> PlayerRepository
 NotebookService --> UserService
+
+' Jerarquía de excepciones
+Exception <|-- RuntimeException
+RuntimeException <|-- IllegalArgumentException
+GameRuleException <|-- AccusationOutsideCenterException
+GameRuleException <|-- BoardNotInitializedException
+GameRuleException <|-- CardNotOwnedException
+GameRuleException <|-- CharacterAlreadySelectedException
+GameRuleException <|-- CharacterSelectionRequiredException
+GameRuleException <|-- DiceAlreadyRolledException
+GameRuleException <|-- DiceNotRolledException
+GameRuleException <|-- DuplicateGameNameException
+GameRuleException <|-- GameFullException
+GameRuleException <|-- GameNotStartedException
+GameRuleException <|-- GameNotWaitingException
+GameRuleException <|-- HostCannotKickSelfException
+GameRuleException <|-- InsufficientPlayersException
+GameRuleException <|-- InvalidGameCodeException
+GameRuleException <|-- InvalidGameNameException
+GameRuleException <|-- InvalidPlayerCountException
+GameRuleException <|-- NoActiveTurnException
+GameRuleException <|-- NotYourTurnException
+GameRuleException <|-- PlayerAlreadyInGameException
+GameRuleException <|-- PlayerEliminatedException
+GameRuleException <|-- PlayerNotInGameException
+GameRuleException <|-- SecretPassageNotAllowedException
+GameRuleException <|-- SuggestionAlreadyMadeException
+GameRuleException <|-- SuggestionAlreadyResolvedException
+GameRuleException <|-- TurnAlreadyMovedException
+GameRuleException <|-- TurnExpiredException
+GameRuleException <|-- TurnNotActiveException
+IllegalArgumentException <|-- EmailAlreadyExistsException
+IllegalArgumentException <|-- GameRuleException
+IllegalArgumentException <|-- UsernameAlreadyExistsException
+RuntimeException <|-- AccessDeniedException
+RuntimeException <|-- ResourceNotFoundException
+RuntimeException <|-- ResourceNotOwnedException
+
+' Tratamiento de excepciones
+ExceptionHandlerController ..> Exception : 500
+ExceptionHandlerController ..> ResourceNotFoundException : 404
+ExceptionHandlerController ..> IllegalArgumentException : 400
+ExceptionHandlerController ..> ResourceNotOwnedException : 400
+ExceptionHandlerController ..> AccessDeniedException : 403
+
+' Excepciones lanzadas
+UserRestController ..> AccessDeniedException
+UserRestController ..> IllegalArgumentException
+UserService ..> EmailAlreadyExistsException
+UserService ..> IllegalArgumentException
+UserService ..> ResourceNotFoundException
+UserService ..> UsernameAlreadyExistsException
+AuthoritiesService ..> ResourceNotFoundException
+FriendshipService ..> IllegalArgumentException
+FriendshipService ..> ResourceNotFoundException
+GameService ..> AccessDeniedException
+GameService ..> CharacterAlreadySelectedException
+GameService ..> CharacterSelectionRequiredException
+GameService ..> DuplicateGameNameException
+GameService ..> GameFullException
+GameService ..> GameNotWaitingException
+GameService ..> HostCannotKickSelfException
+GameService ..> IllegalArgumentException
+GameService ..> InsufficientPlayersException
+GameService ..> InvalidGameCodeException
+GameService ..> InvalidGameNameException
+GameService ..> InvalidPlayerCountException
+GameService ..> PlayerAlreadyInGameException
+GameService ..> ResourceNotFoundException
+TurnService ..> AccessDeniedException
+TurnService ..> DiceAlreadyRolledException
+TurnService ..> DiceNotRolledException
+TurnService ..> GameNotStartedException
+TurnService ..> GameRuleException
+TurnService ..> InvalidGameCodeException
+TurnService ..> ResourceNotFoundException
+TurnService ..> SecretPassageNotAllowedException
+TurnService ..> TurnAlreadyMovedException
+TurnService ..> TurnExpiredException
+TurnService ..> TurnNotActiveException
+BoardService ..> AccessDeniedException
+BoardService ..> BoardNotInitializedException
+BoardService ..> DiceNotRolledException
+BoardService ..> GameNotStartedException
+BoardService ..> GameRuleException
+BoardService ..> NoActiveTurnException
+BoardService ..> ResourceNotFoundException
+BoardService ..> TurnAlreadyMovedException
+BoardService ..> TurnExpiredException
+AccusationService ..> AccusationOutsideCenterException
+AccusationService ..> GameNotStartedException
+AccusationService ..> InvalidGameCodeException
+AccusationService ..> NoActiveTurnException
+AccusationService ..> NotYourTurnException
+AccusationService ..> PlayerEliminatedException
+AccusationService ..> PlayerNotInGameException
+AccusationService ..> ResourceNotFoundException
+SuggestionService ..> CardNotOwnedException
+SuggestionService ..> GameNotStartedException
+SuggestionService ..> GameRuleException
+SuggestionService ..> InvalidGameCodeException
+SuggestionService ..> NoActiveTurnException
+SuggestionService ..> NotYourTurnException
+SuggestionService ..> PlayerEliminatedException
+SuggestionService ..> PlayerNotInGameException
+SuggestionService ..> ResourceNotFoundException
+SuggestionService ..> SuggestionAlreadyMadeException
+SuggestionService ..> SuggestionAlreadyResolvedException
+CardService ..> ResourceNotFoundException
+BonusCardService ..> CardNotOwnedException
+BonusCardService ..> GameRuleException
+BonusCardService ..> ResourceNotFoundException
+BonusCardRevealService ..> AccessDeniedException
+BonusCardRevealService ..> InvalidGameCodeException
+BonusCardRevealService ..> ResourceNotFoundException
+NotebookService ..> ResourceNotFoundException
+WeaponTokenService ..> BoardNotInitializedException
+WeaponTokenService ..> GameRuleException
+WeaponTokenService ..> ResourceNotFoundException
+CharacterTokenService ..> BoardNotInitializedException
+CharacterTokenService ..> GameRuleException
+BoardInitializer ..> GameRuleException
+BoardMovementCalculator ..> BoardNotInitializedException
+BoardMovementCalculator ..> GameRuleException
 @enduml

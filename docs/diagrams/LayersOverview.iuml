@@ -78,8 +78,24 @@ package "Persistencia" as Repositories {
   class NotebookMarkRepository <<repository>>
 }
 
+
+package "Excepciones" as Exceptions {
+  class GameRuleException <<exception>>
+  class ResourceNotFoundException <<exception>>
+  class ResourceNotOwnedException <<exception>>
+  class AccessDeniedException <<exception>>
+  class UsernameAlreadyExistsException <<exception>>
+  class EmailAlreadyExistsException <<exception>>
+  note as NExc
+    y 27 subclases de
+    GameRuleException
+  end note
+}
+
 Controllers --> Services : 14
 Controllers --> Security : 2
 Security --> Services : 2
 Services --> Repositories : 44
+Services ..> Exceptions : lanza
+Controllers ..> Exceptions : traduce a HTTP
 @enduml
