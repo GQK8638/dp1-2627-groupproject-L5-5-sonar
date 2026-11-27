@@ -19,8 +19,17 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.user.Authorities;
 import es.us.dp1.L5_5_26_27.cluedo.user.User;
 import es.us.dp1.L5_5_26_27.cluedo.user.UserRepository;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ServiceTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 
 @ExtendWith(MockitoExtension.class)
+@Epic("Security Module")
+@Feature("User authentication")
+@ServiceTest
+@IsolatedTest
 class UserDetailsServiceImplTests {
 
 	@Mock
@@ -46,6 +55,7 @@ class UserDetailsServiceImplTests {
 	}
 
 	@Test
+	@Story("HU-025: Inicio de sesión en la aplicación web (Login)")
 	void shouldLoadUserByUsername() {
 		when(userRepository.findByUsername("detective1")).thenReturn(Optional.of(sampleUser));
 
@@ -57,6 +67,7 @@ class UserDetailsServiceImplTests {
 	}
 
 	@Test
+	@Story("HU-025: Inicio de sesión en la aplicación web (Login)")
 	void shouldLoadUserByEmailWhenUsernameNotFound() {
 		when(userRepository.findByUsername("detective1@cluedo.test")).thenReturn(Optional.empty());
 		when(userRepository.findByEmailIgnoreCase("detective1@cluedo.test")).thenReturn(Optional.of(sampleUser));
@@ -68,6 +79,7 @@ class UserDetailsServiceImplTests {
 	}
 
 	@Test
+	@Story("HU-025: Inicio de sesión en la aplicación web (Login)")
 	void shouldLoadUserByEmailCaseInsensitive() {
 		when(userRepository.findByUsername("DETECTIVE1@CLUEDO.TEST")).thenReturn(Optional.empty());
 		when(userRepository.findByEmailIgnoreCase("DETECTIVE1@CLUEDO.TEST")).thenReturn(Optional.of(sampleUser));
@@ -79,6 +91,7 @@ class UserDetailsServiceImplTests {
 	}
 
 	@Test
+	@Story("HU-025: Inicio de sesión en la aplicación web (Login)")
 	void shouldThrowUsernameNotFoundExceptionWhenNeitherUsernameNorEmailFound() {
 		when(userRepository.findByUsername("unknown")).thenReturn(Optional.empty());
 		when(userRepository.findByEmailIgnoreCase("unknown")).thenReturn(Optional.empty());

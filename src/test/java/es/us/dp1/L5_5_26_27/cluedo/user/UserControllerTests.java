@@ -39,6 +39,9 @@ import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ControllerTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
 
 /**
  * Test class for the {@link VetController}
@@ -47,6 +50,8 @@ import io.qameta.allure.Owner;
 @Feature("Users Management")
 @Owner("DP1-tutors")
 @WebMvcTest(controllers = UserRestController.class, excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebSecurityConfigurer.class), excludeAutoConfiguration = SecurityConfiguration.class)
+@ControllerTest
+@IsolatedTest
 class UserControllerTests {
 
 	private static final int TEST_USER_ID = 1;
@@ -103,6 +108,7 @@ class UserControllerTests {
 
 	@Test
 	@WithMockUser("admin")
+	@Story("HU-030: Consultar perfiles de usuario (Read)")
 	void shouldFindAll() throws Exception {
 		User sara = new User();
 		sara.setId(2);
@@ -122,6 +128,7 @@ class UserControllerTests {
 
 	@Test
 	@WithMockUser("admin")
+	@Story("HU-030: Consultar perfiles de usuario (Read)")
 	void shouldFindAllWithAuthority() throws Exception {
 		Authorities aux = new Authorities();
 		aux.setId(2);
@@ -146,6 +153,7 @@ class UserControllerTests {
 
 	@Test
 	@WithMockUser("admin")
+	@Story("HU-030: Consultar perfiles de usuario (Read)")
 	void shouldFindAllAuths() throws Exception {
 		Authorities aux = new Authorities();
 		aux.setId(2);
@@ -160,6 +168,7 @@ class UserControllerTests {
 
 	@Test
 	@WithMockUser("admin")
+	@Story("HU-030: Consultar perfiles de usuario (Read)")
 	void shouldReturnUser() throws Exception {
 		when(this.userService.findUser(TEST_USER_ID)).thenReturn(user);
 		mockMvc.perform(get(BASE_URL + "/{id}", TEST_USER_ID)).andExpect(status().isOk())
@@ -170,6 +179,7 @@ class UserControllerTests {
 
 	@Test
 	@WithMockUser("admin")
+	@Story("HU-030: Consultar perfiles de usuario (Read)")
 	void shouldReturnNotFoundUser() throws Exception {
 		when(this.userService.findUser(TEST_USER_ID)).thenThrow(ResourceNotFoundException.class);
 		mockMvc.perform(get(BASE_URL + "/{id}", TEST_USER_ID)).andExpect(status().isNotFound());
@@ -177,6 +187,7 @@ class UserControllerTests {
 
 	@Test
 	@WithMockUser("admin")
+	@Story("HU-029: Crear perfiles de usuario (Create)")
 	void shouldCreateUser() throws Exception {
 		Map<String, Object> body = new HashMap<>();
 		body.put("username", "Prueba");
@@ -192,6 +203,7 @@ class UserControllerTests {
 
 	@Test
 	@WithMockUser("admin")
+	@Story("HU-031: Actualizar perfiles de usuario (Update)")
 	void shouldUpdateUser() throws Exception {
 		user.setUsername("UPDATED");
 		user.setPassword("CHANGED");
@@ -206,6 +218,7 @@ class UserControllerTests {
 
 	@Test
 	@WithMockUser("admin")
+	@Story("HU-031: Actualizar perfiles de usuario (Update)")
 	void shouldReturnNotFoundUpdateUser() throws Exception {
 		user.setUsername("UPDATED");
 		user.setPassword("UPDATED");
@@ -219,6 +232,7 @@ class UserControllerTests {
 
 	@Test
 	@WithMockUser("admin")
+	@Story("HU-032: Eliminar perfiles de usuario (Delete)")
 	void shouldDeleteOtherUser() throws Exception {
 		logged.setId(2);
 
@@ -231,6 +245,7 @@ class UserControllerTests {
 
 	@Test
 	@WithMockUser("admin")
+	@Story("HU-032: Eliminar perfiles de usuario (Delete)")
 	void shouldNotDeleteLoggedUser() throws Exception {
 		logged.setId(TEST_USER_ID);
 
@@ -243,6 +258,7 @@ class UserControllerTests {
 
 	@Test
 	@WithMockUser("admin")
+	@Story("HU-032: Eliminar perfiles de usuario (Delete)")
 	void shouldNotAllowAdminToSuspendOwnAccount() throws Exception {
 		logged.setId(TEST_USER_ID);
 		user.setAccountStatus(AccountStatus.SUSPENDED);
@@ -256,6 +272,7 @@ class UserControllerTests {
 
 	@Test
 	@WithMockUser("admin")
+	@Story("HU-031: Actualizar perfiles de usuario (Update)")
 	void shouldNotAllowAdminToRemoveOwnAdminRole() throws Exception {
 		logged.setId(TEST_USER_ID);
 		Authorities playerAuth = new Authorities();

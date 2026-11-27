@@ -18,12 +18,16 @@ import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ServiceTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.SociableTest;
 
 @Epic("Users & Admin Module")
 @Feature("Authorization")
 @Owner("DP1-tutors")
 @SpringBootTest
 @AutoConfigureTestDatabase
+@ServiceTest
+@SociableTest
 class AuthoritiesServiceTests {
 
 	@Autowired

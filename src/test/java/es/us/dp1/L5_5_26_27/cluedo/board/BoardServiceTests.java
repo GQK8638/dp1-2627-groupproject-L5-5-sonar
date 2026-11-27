@@ -37,8 +37,17 @@ import es.us.dp1.L5_5_26_27.cluedo.turn.TurnRepository;
 import es.us.dp1.L5_5_26_27.cluedo.turn.TurnStatus;
 import es.us.dp1.L5_5_26_27.cluedo.user.User;
 import es.us.dp1.L5_5_26_27.cluedo.user.UserService;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ServiceTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 
 @ExtendWith(MockitoExtension.class)
+@Epic("Board Module")
+@Feature("Board movement")
+@ServiceTest
+@IsolatedTest
 class BoardServiceTests {
 
 	@Mock
@@ -119,6 +128,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("1. Llegar a una casilla de tipo ROOM desde un PATH pasando por una DOOR")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldReachRoomFromPathPassingThroughDoor() {
 		// Configuramos una habitación con su puerta y casillas interiores
 		Box kitchenDoor = grid[5][14];
@@ -143,6 +153,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Solo las cinco coordenadas configuradas son casillas bonus")
+	@Story("HU-010: Robar carta de Pista (Casilla Bonus).")
 	void shouldMarkOnlyConfiguredCellsAsBonus() {
 		game.setPlayers(List.of());
 		Board createdBoard = boardService.createForGame(game);
@@ -166,6 +177,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("2. Comprobar que un camino queda descartado si en medio hay otro jugador bloqueando la casilla de PATH (RN-11)")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldBlockPathWhenAnotherPlayerOccupiesIntermediateCell() {
 		// Pasillo en línea recta: (10, 6) -> (10, 5) -> (10, 4)
 		Box startBox = grid[6][10];
@@ -190,6 +202,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("3. Comprobar que un jugador que empieza en una ROOM no puede volver a entrar en esa misma habitación (RN-10)")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldNotAllowReenteringSameRoomWherePlayerStarted() {
 		// Configuramos el Dormitorio con su puerta
 		Box bedroomDoor = grid[4][5];
@@ -222,6 +235,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("4. Salir del CENTRO con tirada 5 permite alcanzar el COMEDOR a través de la puerta este")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldReachDiningRoomFromCenterWithDiceRollFive() {
 		// Puertas del centro
 		Box centerEastDoor = grid[10][11]; // (11, 10)
@@ -257,6 +271,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("5. Con tirada 5, permite pararse en cualquier casilla intermedia del camino (ej. bonus a 3 pasos)")
+	@Story("HU-010: Robar carta de Pista (Casilla Bonus).")
 	void shouldReachIntermediateCellsIncludingBonusWithinDiceRoll() {
 		Box startBox = grid[6][10];
 		Box step1 = grid[7][10];
@@ -276,6 +291,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Resuelve la partida por id y calcula el movimiento del jugador autenticado")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldResolveGameByIdAndCurrentPlayer() {
 		Box start = grid[6][10];
 		Player player = createPlayer(1, CharacterType.RUBIO, start);
@@ -298,6 +314,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Resuelve la partida por código y mueve al jugador autenticado")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldResolveGameByCodeAndMoveCurrentPlayer() {
 		Box start = grid[6][10];
 		Box target = grid[7][10];
@@ -323,6 +340,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Rechaza un identificador de partida vacío")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldRejectBlankGameId() {
 		GameRuleException exception = assertThrows(GameRuleException.class,
 				() -> boardService.getReachableBoxes("  ", 1));
@@ -332,6 +350,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Rechaza con ResourceNotFoundException una partida que no existe ni por id ni por código")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldRejectUnknownGame() {
 		when(gameRepository.findById(99)).thenReturn(Optional.empty());
 		when(gameRepository.findByCode("99")).thenReturn(Optional.empty());
@@ -342,6 +361,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Rechaza con AccessDeniedException al usuario autenticado que no participa en la partida")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldRejectAuthenticatedUserWhoIsNotInTheGame() {
 		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
 		User other = new User();
@@ -362,6 +382,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Rechaza el movimiento si la partida no está en curso")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldRejectMovementWhenGameIsNotInProgress() {
 		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
 		authenticate(player);
@@ -376,6 +397,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Rechaza el movimiento si no hay un turno activo")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldRejectMovementWhenNoActiveTurnExists() {
 		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
 		authenticate(player);
@@ -392,6 +414,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Rechaza con AccessDeniedException si no es el turno del jugador")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldRejectMovementWhenNotCurrentUsersTurn() {
 		Player player1 = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
 		Player player2 = createPlayer(2, CharacterType.CELESTE, grid[5][10]);
@@ -415,6 +438,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Rechaza el movimiento si el turno ha expirado")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldRejectMovementWhenTurnHasExpired() {
 		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
 		authenticate(player);
@@ -438,6 +462,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Rechaza el movimiento si aún no se han tirado los dados en el turno")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldRejectMovementWhenDiceNotYetRolled() {
 		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
 		authenticate(player);
@@ -460,6 +485,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Rechaza el movimiento si la tirada enviada no coincide con el resultado de los dados del turno")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldRejectMovementWhenDiceRollDoesNotMatchTurn() {
 		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
 		authenticate(player);
@@ -482,6 +508,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Rechaza el movimiento si el jugador ya se ha movido en este turno")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldRejectMovementWhenPlayerHasAlreadyMoved() {
 		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
 		authenticate(player);
@@ -505,6 +532,7 @@ class BoardServiceTests {
 
 	@Test
 	@DisplayName("Devuelve lista vacía de casillas alcanzables si el jugador ya se ha movido en este turno")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldReturnEmptyReachableBoxesWhenPlayerHasAlreadyMoved() {
 		Player player = createPlayer(1, CharacterType.RUBIO, grid[6][10]);
 		authenticate(player);

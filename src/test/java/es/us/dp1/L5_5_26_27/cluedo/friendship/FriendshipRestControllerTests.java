@@ -20,6 +20,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import es.us.dp1.lx_xy_24_25.your_game_name.testing.ControllerTest;
 import es.us.dp1.lx_xy_24_25.your_game_name.testing.SociableTest;
 import io.qameta.allure.Story;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -27,6 +29,8 @@ import io.qameta.allure.Story;
 @ControllerTest
 @SociableTest
 @Story("HU-033: Enviar una invitación de amistad a otro usuario")
+@Epic("Friendship Module")
+@Feature("Friend requests")
 class FriendshipRestControllerTests {
 
     private static final String URL = "/api/v1/community/friendships";
