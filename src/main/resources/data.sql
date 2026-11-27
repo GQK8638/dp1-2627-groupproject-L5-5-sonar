@@ -3,7 +3,6 @@ INSERT INTO authorities(id,authority,version) VALUES (1,'ADMIN',0);
 INSERT INTO appusers(id,username,password,authority,email,account_status,version) VALUES (1,'admin1','$2a$10$nMmTWAhPTqXqLDJTag3prumFrAJpsYtroxf0ojesFYq0k4PmcbWUS',1,'admin1@cluedo.test','ACTIVE',0);
 
 -- Ten player users, named player1 with passwor 0wn3r
-<<<<<<< HEAD
 INSERT INTO authorities(id,authority,version) VALUES (2,'PLAYER',0);
 INSERT INTO appusers(id,username,password,authority,email,account_status,version) VALUES (4,'player1','$2a$10$DaS6KIEfF5CRTFrxIoGc7emY3BpZZ0.fVjwA3NiJ.BjpGNmocaS3e',2,'player1@cluedo.test','ACTIVE',0);
 INSERT INTO appusers(id,username,password,authority,email,account_status,version) VALUES (5,'player2','$2a$10$DaS6KIEfF5CRTFrxIoGc7emY3BpZZ0.fVjwA3NiJ.BjpGNmocaS3e',2,'player2@cluedo.test','ACTIVE',0);

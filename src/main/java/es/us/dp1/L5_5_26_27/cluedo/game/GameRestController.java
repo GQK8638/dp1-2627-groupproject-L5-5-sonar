@@ -101,16 +101,17 @@ class GameRestController {
 		return new ResponseEntity<>(gameService.startGame(code), HttpStatus.OK);
 	}
 
-	@Operation(summary = "Renombrar partida", description = "Permite cambiar el nombre de una partida en espera. Solo el anfitrión o un administrador tienen permiso.")
+	@Operation(summary = "Renombrar partida", description = "Permite cambiar el nombre de una partida en espera. Cualquier jugador presente en la sala o un administrador pueden renombrarla con control de concurrencia optimista.")
 	@ApiResponses({
 		@ApiResponse(responseCode = "200", description = "Nombre de la partida actualizado"),
 		@ApiResponse(responseCode = "400", description = "Nombre inválido o duplicado"),
-		@ApiResponse(responseCode = "403", description = "El usuario no es anfitrión ni administrador"),
-		@ApiResponse(responseCode = "404", description = "Partida inexistente o no está en espera")
+		@ApiResponse(responseCode = "403", description = "El usuario no pertenece a la partida ni es administrador"),
+		@ApiResponse(responseCode = "404", description = "Partida inexistente o no está en espera"),
+		@ApiResponse(responseCode = "409", description = "Conflicto concurrente: otro jugador modificó la partida al mismo tiempo")
 	})
 	@PutMapping({"{code}/name", "{code}"})
 	public ResponseEntity<Game> rename(@PathVariable("code") String code, @RequestBody @Valid RenameGameRequest request) {
-		return new ResponseEntity<>(gameService.renameGame(code, request.getName()), HttpStatus.OK);
+		return new ResponseEntity<>(gameService.renameGame(code, request.getName(), request.getVersion()), HttpStatus.OK);
 	}
 
 }

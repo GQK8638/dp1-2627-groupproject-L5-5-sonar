@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { FaEdit } from 'react-icons/fa';
 import logoCluedo from '../static/images/Cluedo_logo.png';
 import './estilos.css';
 import useAuth from '../hooks/useAuth';
@@ -35,6 +36,10 @@ export default function Lobby() {
     const [lobby, setLobby] = useState(null);
     const [error, setError] = useState('');
     const [starting, setStarting] = useState(false);
+    const [isEditingName, setIsEditingName] = useState(false);
+    const [editedName, setEditedName] = useState('');
+    const [renaming, setRenaming] = useState(false);
+    const [renameError, setRenameError] = useState('');
 
     const refreshLobby = useCallback(async () => {
         try {
@@ -115,7 +120,92 @@ export default function Lobby() {
                 <header className="lobby-header">
                     <div>
                         <p className="lobby-eyebrow">SALA DE ESPERA</p>
-                        <h1 id="lobby-title">{lobby.name}</h1>
+                        {isEditingName ? (
+                            <form
+                                className="lobby-edit-name-form"
+                                onSubmit={async (e) => {
+                                    e.preventDefault();
+                                    const trimmed = editedName.trim();
+                                    if (trimmed.length < 3 || trimmed.length > 40) {
+                                        setRenameError('El nombre debe tener entre 3 y 40 caracteres.');
+                                        return;
+                                    }
+                                    try {
+                                        setRenaming(true);
+                                        setRenameError('');
+                                        const res = await api.put(`/games/${encodeURIComponent(gameCode)}/name`, {
+                                            name: trimmed,
+                                            version: lobby.version,
+                                        });
+                                        setLobby((prev) => ({
+                                            ...prev,
+                                            name: res.data.name,
+                                            version: res.data.version,
+                                        }));
+                                        setIsEditingName(false);
+                                    } catch (err) {
+                                        const status = err.response?.status;
+                                        if (status === 409) {
+                                            setRenameError('¡Conflicto concurrente! Otro jugador ha modificado el nombre a la vez. Actualizando...');
+                                            await refreshLobby();
+                                            setTimeout(() => setIsEditingName(false), 2000);
+                                        } else {
+                                            setRenameError(getErrorMessage(err, 'No se ha podido cambiar el nombre de la sala.'));
+                                        }
+                                    } finally {
+                                        setRenaming(false);
+                                    }
+                                }}
+                            >
+                                <input
+                                    type="text"
+                                    className="lobby-edit-name-input"
+                                    value={editedName}
+                                    onChange={(e) => setEditedName(e.target.value)}
+                                    minLength={3}
+                                    maxLength={40}
+                                    required
+                                    autoFocus
+                                    disabled={renaming}
+                                    aria-label="Nuevo nombre de la sala"
+                                />
+                                <div className="lobby-edit-name-actions">
+                                    <button type="submit" className="lobby-edit-name-save" disabled={renaming}>
+                                        {renaming ? 'Guardando...' : 'Guardar'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="lobby-edit-name-cancel"
+                                        onClick={() => {
+                                            setIsEditingName(false);
+                                            setRenameError('');
+                                        }}
+                                        disabled={renaming}
+                                    >
+                                        Cancelar
+                                    </button>
+                                </div>
+                            </form>
+                        ) : (
+                            <div className="lobby-title-wrap">
+                                <h1 id="lobby-title">{lobby.name}</h1>
+                                <button
+                                    type="button"
+                                    className="lobby-edit-name-btn"
+                                    onClick={() => {
+                                        setEditedName(lobby.name);
+                                        setIsEditingName(true);
+                                        setRenameError('');
+                                    }}
+                                    title="Cambiar nombre de la sala"
+                                    aria-label="Cambiar nombre de la sala"
+                                >
+                                    <FaEdit aria-hidden="true" />
+                                    <span>Editar</span>
+                                </button>
+                            </div>
+                        )}
+                        {renameError && <p className="lobby-rename-error" role="alert">{renameError}</p>}
                         <p className="lobby-code">Código de partida: <strong>{gameCode}</strong></p>
                     </div>
                     <div className="lobby-capacity" aria-label={`${lobby.players.length} de ${lobby.maxPlayers} jugadores`}>

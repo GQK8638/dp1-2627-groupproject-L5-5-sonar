@@ -683,16 +683,43 @@ class GameServiceTests {
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
     @Story("HU-001: Configuración inicial de una nueva partida")
-    void renameGame_byNonHostNonAdmin_throwsAccessDeniedException() {
-        Game game = gameService.createGame("RestrictedRenameRoom", 4, CharacterType.AMAPOLA);
+    void renameGame_byParticipantPlayer_updatesNameSuccessfully() {
+        Game game = gameService.createGame("RoomToRenameByPlayer", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
 
         asUser("player2");
         gameService.joinGame(code, CharacterType.RUBIO);
 
         asUser("player2");
+        Game updated = gameService.renameGame(code, "RenamedByPlayer2Room");
+
+        assertEquals("RenamedByPlayer2Room", updated.getName());
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
+    void renameGame_byNonParticipantNonAdmin_throwsAccessDeniedException() {
+        Game game = gameService.createGame("RestrictedRenameRoom", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player3");
         assertThrows(AccessDeniedException.class,
                 () -> gameService.renameGame(code, "UnauthorizedRename"));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
+    void renameGame_withStaleVersion_throwsObjectOptimisticLockingFailureException() {
+        Game game = gameService.createGame("StaleVersionRoom", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player1");
+        assertThrows(ObjectOptimisticLockingFailureException.class,
+                () -> gameService.renameGame(code, "NewNameStale", 999));
     }
 
     @Test
