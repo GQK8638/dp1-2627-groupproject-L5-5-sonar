@@ -404,3 +404,54 @@
         padding: clamp(0.4rem, 1.2vh, 0.8rem) 0.6rem;
     }
 }
+.home-presence {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    z-index: 2;
+    color: #fff8e8;
+    font-family: Georgia, 'Times New Roman', serif;
+}
+
+.home-presence button, .home-presence-panel {
+    color: inherit;
+    background: #081a30;
+    border: 1px solid #d4af37;
+    border-radius: 12px;
+    padding: 0.5rem 1rem;
+}
+
+.home-presence-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.home-presence-trigger svg { color: #e8bd67; }
+
+.home-presence-panel {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    width: min(18rem, calc(100vw - 2rem));
+    max-height: min(55dvh, 26rem);
+    overflow-y: auto;
+    box-shadow: 0 8px 24px #030a16aa;
+}
+
+.home-presence-panel h2 { font-size: 1.25rem; }
+.home-presence-panel ul { list-style: none; padding: 0; }
+.home-presence-panel li { padding: 0.4rem 0; overflow-wrap: anywhere; }
+.home-presence-panel li span { display: block; color: #c9cfd8; font-size: 0.9rem; }
+.home-presence-panel li .home-friend-online { color: #85df9e; }
+
+@media (max-width: 900px), (max-height: 580px) {
+    .home-page-container:has(.home-presence) {
+        flex-direction: column;
+        height: auto;
+        max-height: none;
+        gap: 0.6rem;
+        overflow: visible;
+    }
+    .home-presence { position: relative; top: auto; right: auto; align-self: flex-end; }
+}

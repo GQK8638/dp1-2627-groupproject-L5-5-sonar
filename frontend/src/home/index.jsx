@@ -4,14 +4,17 @@ import logoCluedo from '../static/images/Cluedo_logo.png';
 
 import { Link } from 'react-router-dom';
 import { FaPlay, FaSearch, FaSignInAlt, FaUser, FaUsers } from 'react-icons/fa';
+import FriendsPresence from './FriendsPresence';
+import { PLAYER } from '../constants/authorityConstants';
 import useAuth from '../hooks/useAuth';
 
 export default function Home() {
-    const { jwt } = useAuth();
+    const { jwt, roles } = useAuth();
     const isAuthenticated = Boolean(jwt);
 
     return (
         <div className="home-page-container">
+            {isAuthenticated && roles.includes(PLAYER) && <FriendsPresence key={jwt} />}
             <div className="home-menu">
                 <div className="home-logo-container">
                     <img className="home-logo" src={logoCluedo} alt="Cluedo" />
