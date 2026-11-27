@@ -37,10 +37,21 @@ package "Lógica de negocio" {
 }
 
 package "Persistencia" {
-  class UserRepository <<repository>>
-  class AuthoritiesRepository <<repository>>
-  class FriendshipRepository <<repository>>
-  class PlayerRepository <<repository>>
+  class UserRepository <<repository>> {
+    {method} «Query» findAllByAuthority(auth: String): Iterable<User>
+  }
+  class AuthoritiesRepository <<repository>> {
+    {method} «Query» findByName(authority: String): Optional<Authorities>
+  }
+  class FriendshipRepository <<repository>> {
+    {method} «Query» acceptPending(id: Integer, recipient: User): int
+    {method} «Query» rejectPending(id: Integer, recipient: User): int
+    {method} «Query» removeAccepted(id: Integer, member: User): int
+  }
+  class PlayerRepository <<repository>> {
+    {method} «Query» countFinishedGamesByUserId(userId: Integer): long
+    {method} «Query» countWinsByUserId(userId: Integer): long
+  }
 }
 
 AuthController --> AuthService
@@ -65,4 +76,25 @@ UserService --> PlayerRepository
 AuthoritiesService --> AuthoritiesRepository
 FriendshipService --> FriendshipRepository
 FriendshipService --> UserService
+note bottom of UserRestController
+  <b>«throws»</b>
+  AccessDeniedException
+  IllegalArgumentException
+end note
+note bottom of UserService
+  <b>«throws»</b>
+  EmailAlreadyExistsException
+  IllegalArgumentException
+  ResourceNotFoundException
+  UsernameAlreadyExistsException
+end note
+note bottom of AuthoritiesService
+  <b>«throws»</b>
+  ResourceNotFoundException
+end note
+note bottom of FriendshipService
+  <b>«throws»</b>
+  IllegalArgumentException
+  ResourceNotFoundException
+end note
 @enduml
