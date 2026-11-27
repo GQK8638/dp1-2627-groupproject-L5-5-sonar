@@ -432,7 +432,6 @@ public class SuggestionService {
 	}
 
 	private List<Player> playersWhoCanRefute(Game game) {
-		// RN-9: el eliminado no se mueve ni sugiere, pero sus cartas siguen refutando.
 		return playerRepository.findByGameOrderByIdAsc(game).stream()
 				.filter(p -> p.getTurnOrder() != null)
 				.sorted(Comparator.comparing(Player::getTurnOrder))

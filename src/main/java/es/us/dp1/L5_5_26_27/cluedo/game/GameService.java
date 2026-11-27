@@ -178,8 +178,7 @@ public class GameService {
 		if (game.getPlayers().size() >= game.getMaxPlayers()) {
 			throw new GameFullException();
 		}
-		// Última comprobación: otro jugador puede haber cogido el personaje mientras se
-		// elegía.
+		
 		if (playerRepository.existsByGameAndCharacter(game, character)) {
 			throw new CharacterAlreadySelectedException();
 		}
