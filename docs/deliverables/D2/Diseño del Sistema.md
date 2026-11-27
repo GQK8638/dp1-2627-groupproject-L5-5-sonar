@@ -2036,9 +2036,15 @@ El estado de una partida debe mantenerse entre peticiones y compartirse entre ju
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 1.a*: Mantener el estado solo en memoria, con riesgo de perderlo al reiniciar y sin una fuente compartida persistente.
+*Alternativa 1.a*: Mantener el estado solo en memoria.
+
+- *Ventajas:* Es rápido y sencillo, sin tablas ni consultas.
+- *Inconvenientes:* El estado se pierde al reiniciar el servidor y no se puede compartir entre varias instancias.
 
 *Alternativa 1.b*: Persistir Game, Player y Turn como entidades relacionadas en la base de datos.
+
+- *Ventajas:* La partida sobrevive a recargas y reinicios y todos los jugadores leen la misma fuente.
+- *Inconvenientes:* Obliga a modelar entidades y transacciones, y cada acción accede a la base de datos.
 
 #### Justificación de la solución adoptada
 
@@ -2051,9 +2057,15 @@ El estado compartido debe permitir representar la partida sin exponer la soluci�
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 2.a*: Enviar todas las relaciones del juego y ocultar información en React, lo que dejaría los secretos accesibles en la respuesta.
+*Alternativa 2.a*: Enviar todas las relaciones del juego y ocultar información en React.
+
+- *Ventajas:* El backend es más simple, porque devuelve lo mismo a todos los jugadores.
+- *Inconvenientes:* Los secretos quedan en la respuesta y cualquiera puede verlos desde el navegador.
 
 *Alternativa 2.b*: Filtrar los datos en el servidor según el jugador autenticado.
+
+- *Ventajas:* Ningún jugador recibe información que no le corresponde.
+- *Inconvenientes:* Hay que construir una respuesta distinta para cada jugador y mantener los DTO.
 
 #### Justificación de la solución adoptada
 
@@ -2068,7 +2080,13 @@ La variante de dos jugadores reserva cuatro cartas neutrales y no usa las cartas
 
 *Alternativa 3.a*: Aplicar el mismo reparto y mazos a todas las partidas.
 
+- *Ventajas:* Una sola lógica, más fácil de programar y probar.
+- *Inconvenientes:* No cumple las reglas de la variante de dos jugadores.
+
 *Alternativa 3.b*: Adaptar el reparto y los mazos al número de participantes al iniciar.
+
+- *Ventajas:* Respeta las reglas de cada modalidad.
+- *Inconvenientes:* Añade condiciones al reparto y más casos que probar.
 
 #### Justificación de la solución adoptada
 
@@ -2083,9 +2101,15 @@ Las reglas necesitan validar posiciones, ocupación, movimiento y pasadizos, y l
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 4.a*: Modelar el tablero solo como imagen o estructura fija del cliente, insuficiente para validar y persistir movimientos.
+*Alternativa 4.a*: Modelar el tablero solo como imagen o estructura fija del cliente.
+
+- *Ventajas:* Es fácil de dibujar y no ocupa espacio en la base de datos.
+- *Inconvenientes:* El servidor no puede validar ni guardar los movimientos.
 
 *Alternativa 4.b*: Persistir un Board por partida, compuesto por Box con coordenadas, tipo y enlaces a pasadizos.
+
+- *Ventajas:* El servidor valida movimientos, ocupación y pasadizos sobre datos persistentes.
+- *Inconvenientes:* Cada partida crea muchas casillas en la base de datos y requiere inicializarlas.
 
 #### Justificación de la solución adoptada
 
@@ -2098,9 +2122,15 @@ Cada jugador necesita un tiempo limitado para realizar sus acciones. Antes, la d
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 5.a*: Mantener una duración fija de 60 segundos para todos los turnos, sin permitir que el creador la cambie.
+*Alternativa 5.a*: Mantener una duración fija de 60 segundos para todos los turnos.
+
+- *Ventajas:* No necesita configuración ni validaciones.
+- *Inconvenientes:* El creador no puede adaptar el ritmo de la partida.
 
 *Alternativa 5.b*: Permitir que el anfitrión elija al crear la partida una duración de 30, 60, 90, 120 o 150 segundos por turno, usando 60 segundos como valor predeterminado.
+
+- *Ventajas:* Se adapta a cada grupo y los valores cerrados son fáciles de validar.
+- *Inconvenientes:* Añade un campo a `Game`, una validación y una opción más en el formulario.
 
 #### Justificación de la solución adoptada
 
@@ -2113,9 +2143,15 @@ En la cuadrícula, una habitación ocupa varias casillas, pero las reglas del ju
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 6.a*: Tratar cada casilla como una ubicación independiente, lo que dividiría una misma habitación en varias posiciones para las reglas.
+*Alternativa 6.a*: Tratar cada casilla como una ubicación independiente.
+
+- *Ventajas:* El modelo es uniforme, sin ningún tratamiento especial para las habitaciones.
+- *Inconvenientes:* Una misma habitación quedaría dividida en varias posiciones para las reglas.
 
 *Alternativa 6.b*: Asignar a cada casilla de la habitación el mismo identificador de habitación y tratar el conjunto como una sola ubicación lógica.
+
+- *Ventajas:* Mantiene la cuadrícula y las reglas reconocen la habitación como una unidad.
+- *Inconvenientes:* La distribución de habitaciones debe coincidir en el servidor y en el cliente.
 
 #### Justificación de la solución adoptada
 
@@ -2128,9 +2164,15 @@ Las acciones dependen del jugador activo y del estado y tiempo del turno; la int
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 7.a*: Validar solo en React, con una experiencia visual directa, pero vulnerable a llamadas manuales a la API.
+*Alternativa 7.a*: Validar solo en React.
+
+- *Ventajas:* Respuesta inmediata y menos código en el backend.
+- *Inconvenientes:* Es vulnerable a llamadas manuales a la API.
 
 *Alternativa 7.b*: Validar en los servicios del backend y reflejar en React los errores resultantes.
+
+- *Ventajas:* Las reglas se cumplen sea cual sea el origen de la petición.
+- *Inconvenientes:* Parte de las comprobaciones se repite en la interfaz y cada error requiere una petición.
 
 #### Justificación de la solución adoptada
 
@@ -2143,11 +2185,20 @@ Los clientes necesitan conocer los cambios de estado realizados por otros partic
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 8.a*: Actualizar solo tras las acciones locales, dejando desactualizados a los demás clientes.
+*Alternativa 8.a*: Actualizar solo tras las acciones locales.
 
-*Alternativa 8.b*: Consultar periódicamente el endpoint REST, con peticiones aunque no haya cambios.
+- *Ventajas:* Genera el mínimo de peticiones y es muy sencillo.
+- *Inconvenientes:* Los demás jugadores ven un estado desactualizado.
 
-*Alternativa 8.c*: Usar WebSocket, con menor sondeo pero más infraestructura.
+*Alternativa 8.b*: Consultar periódicamente el endpoint REST.
+
+- *Ventajas:* Fácil de implementar sobre la API existente y se recupera solo tras un fallo.
+- *Inconvenientes:* Genera peticiones aunque no haya cambios y estos llegan con un pequeño retraso.
+
+*Alternativa 8.c*: Usar WebSocket.
+
+- *Ventajas:* Los cambios llegan al momento y sin sondeo.
+- *Inconvenientes:* Requiere más infraestructura y gestionar las conexiones y reconexiones.
 
 #### Justificación de la solución adoptada
 
@@ -2162,7 +2213,13 @@ El sistema debe separar la exposición HTTP, las reglas de negocio y el acceso a
 
 *Alternativa 9.a*: Implementar la lógica directamente en los controladores y acceder desde ellos a los repositorios.
 
+- *Ventajas:* Menos clases y desarrollo inicial más rápido.
+- *Inconvenientes:* Mezcla HTTP, reglas y persistencia, lo que dificulta reutilizar y probar el código.
+
 *Alternativa 9.b*: Separar la aplicación en controladores REST, servicios de negocio y repositorios JPA, usando servicios transaccionales para las operaciones que modifican el estado.
+
+- *Ventajas:* Responsabilidades claras, código probable por capas y cambios atómicos.
+- *Inconvenientes:* Más clases y dependencias que mantener.
 
 #### Justificación de la solución adoptada
 
@@ -2177,7 +2234,13 @@ Las peticiones pueden fallar por pérdida de conexión, partida inexistente, per
 
 *Alternativa 10.a*: Ignorar los errores y conservar indefinidamente el último estado mostrado.
 
+- *Ventajas:* No requiere código adicional y la pantalla no se interrumpe.
+- *Inconvenientes:* El usuario no sabe que la acción ha fallado o que la información está desactualizada.
+
 *Alternativa 10.b*: Propagar errores explícitos desde el backend y mostrar un estado de error o un mensaje contextual en React.
+
+- *Ventajas:* El usuario entiende qué ha pasado y puede reaccionar.
+- *Inconvenientes:* Hay que definir excepciones y tratar los errores en cada pantalla.
 
 #### Justificación de la solución adoptada
 
@@ -2190,11 +2253,20 @@ Cada jugador necesita conservar sus deducciones al cerrar y volver a abrir la pa
 
 #### Alternativas de solución evaluadas:
 
-*Alternativa 11.a*: Guardar las marcas únicamente en el estado React, perdiéndolas al recargar la página.
+*Alternativa 11.a*: Guardar las marcas únicamente en el estado React.
+
+- *Ventajas:* Es la opción más sencilla, sin peticiones ni tablas.
+- *Inconvenientes:* Las marcas se pierden al recargar la página.
 
 *Alternativa 11.b*: Persistirlas en el backend, asociadas al jugador de la partida, y consultarlas con el usuario autenticado.
 
-*Alternativa 11.c*: Guardarlas en el almacenamiento local del navegador, aisladas por código de partida y usuario. Sobreviven a una recarga en ese navegador, pero no se recuperan en otro dispositivo ni si se borra el almacenamiento.
+- *Ventajas:* Se conservan en cualquier dispositivo y solo su dueño accede a ellas.
+- *Inconvenientes:* Requiere entidad, endpoints y una petición por cada cambio.
+
+*Alternativa 11.c*: Guardarlas en el almacenamiento local del navegador, aisladas por código de partida y usuario.
+
+- *Ventajas:* Sobreviven a una recarga sin cargar el servidor.
+- *Inconvenientes:* No se recuperan en otro dispositivo ni si se borra el almacenamiento.
 
 #### Justificación de la solución adoptada
 
