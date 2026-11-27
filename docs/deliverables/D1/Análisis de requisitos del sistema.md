@@ -399,6 +399,17 @@ Al abrir el menú principal, el jugador autenticado verá un indicador o acceso 
 
 Interacción con los controles: el jugador registrado pulsa el indicador «Amigos en línea» o «Ver amigos» para abrir el panel con la lista de amistades aceptadas y su estado de conexión. «Cerrar» oculta el panel y devuelve al menú principal; no cambia ninguna amistad ni envía invitaciones. Solo se muestra la presencia de amigos del jugador autenticado.
 
+**Cuándo aparece un amigo en línea**
+
+Una sesión autenticada comunica su presencia al abrir la aplicación y la renueva cada 30 segundos mientras la aplicación sigue abierta, también en el lobby o en una partida. Un jugador figura en línea mientras al menos una de sus sesiones haya comunicado su presencia al servidor hace menos de 90 segundos.
+
+| Situación | Resultado esperado al consultar «Amigos en línea» |
+|---|---|
+| Un amigo mantiene la aplicación abierta | Cuenta como conectado aunque esté en otra pantalla o no pulse ningún botón. |
+| El servidor recibe el cierre de sesión | Esa sesión deja de contar de inmediato. Si era la última activa, el amigo aparece desconectado en la siguiente consulta. |
+| Un amigo cierra el navegador o pierde la conexión | Al cumplirse 90 segundos desde su última señal, aparece desconectado si ninguna otra sesión suya sigue activa. |
+| Hay solicitudes pendientes o usuarios sin relación | Solo se cuentan y se muestran amistades aceptadas. Si ninguna está en línea, el indicador muestra cero. |
+
 ### HU-036: Invitaciones directas a amigos para unirse a partidas ([ISSUE#243](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/243))
 Como Jugador anfitrión, quiero invitar directamente a un amigo desde el lobby para facilitar que se una a mi partida.
 
