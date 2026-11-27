@@ -1,5 +1,5 @@
 .history-page {
-    min-height: calc(100vh - 66px);
+    min-height: 100vh;
     padding: clamp(1.25rem, 5vw, 4rem);
     background: linear-gradient(rgba(2, 12, 30, .48), rgba(2, 9, 22, .62)),
         url('../static/images/fondo_mansion.png') center / cover fixed;
@@ -43,7 +43,7 @@
 .history-error { color: #ffaaa1; }
 
 @media (max-width: 700px) {
-    .history-page { min-height: calc(100vh - 56px); background-attachment: scroll; }
+    .history-page { min-height: 100vh; background-attachment: scroll; }
     .history-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
     .history-table, .history-table tbody, .history-table tr, .history-table td { display: block; width: 100%; }
     .history-table tr { margin-bottom: .9rem; padding: .4rem .75rem; border: 1px solid rgba(232, 189, 103, .38); border-radius: 10px; }

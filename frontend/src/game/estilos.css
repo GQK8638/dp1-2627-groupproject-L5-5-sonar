@@ -1,8 +1,10 @@
 .create-game-page,
 .lobby-page {
     background-color: #161618;
-    min-height: calc(100dvh - 66px);
-    height: calc(100dvh - 66px);
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
     color: white;
     font-family: system-ui, -apple-system, sans-serif;
     display: flex;

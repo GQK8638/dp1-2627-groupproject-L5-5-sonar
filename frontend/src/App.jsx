@@ -1,6 +1,5 @@
 import { Route, Routes } from "react-router-dom";
 import { ErrorBoundary } from "react-error-boundary";
-import AppNavbar from "./AppNavbar";
 import Home from "./home";
 import PrivateRoute from "./privateRoute";
 import Register from "./auth/register";
@@ -85,7 +84,6 @@ function App() {
   return (
     <div>
       <ErrorBoundary FallbackComponent={ErrorFallback} >
-        <AppNavbar />
         <Routes>
           <Route path="/" exact={true} element={<Home />} />
           <Route path="/create-game" element={<CreateGame />} />

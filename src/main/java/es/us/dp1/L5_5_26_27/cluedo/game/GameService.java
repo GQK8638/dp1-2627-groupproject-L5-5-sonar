@@ -135,6 +135,32 @@ public class GameService {
 		return game;
 	}
 
+	@Transactional
+	public Game renameGame(String code, String newName) {
+		Game game = findWaitingGame(code);
+		User current = userService.findCurrentUser();
+
+		boolean isHost = game.getHost() != null && game.getHost().getId().equals(current.getId());
+		boolean isAdmin = current.hasAuthority(ADMIN);
+
+		if (!isHost && !isAdmin) {
+			throw new AccessDeniedException("Solo el anfitrión o un administrador pueden renombrar la partida");
+		}
+
+		String roomName = newName == null ? "" : newName.trim();
+		if (roomName.length() < 3 || roomName.length() > 40) {
+			throw new InvalidGameNameException();
+		}
+
+		if (!roomName.equalsIgnoreCase(game.getName()) &&
+				gameRepository.existsByNameIgnoreCaseAndStatus(roomName, GameStatus.WAITING)) {
+			throw new DuplicateGameNameException();
+		}
+
+		game.setName(roomName);
+		return gameRepository.save(game);
+	}
+
 	@Transactional(readOnly = true)
 	public List<ActiveGameResponse> getAllGamesForAdministration() {
 		User current = userService.findCurrentUser();

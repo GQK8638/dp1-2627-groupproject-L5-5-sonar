@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -98,6 +99,18 @@ class GameRestController {
 	@PostMapping("{code}/start")
 	public ResponseEntity<Game> start(@PathVariable("code") String code) {
 		return new ResponseEntity<>(gameService.startGame(code), HttpStatus.OK);
+	}
+
+	@Operation(summary = "Renombrar partida", description = "Permite cambiar el nombre de una partida en espera. Solo el anfitrión o un administrador tienen permiso.")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Nombre de la partida actualizado"),
+		@ApiResponse(responseCode = "400", description = "Nombre inválido o duplicado"),
+		@ApiResponse(responseCode = "403", description = "El usuario no es anfitrión ni administrador"),
+		@ApiResponse(responseCode = "404", description = "Partida inexistente o no está en espera")
+	})
+	@PutMapping({"{code}/name", "{code}"})
+	public ResponseEntity<Game> rename(@PathVariable("code") String code, @RequestBody @Valid RenameGameRequest request) {
+		return new ResponseEntity<>(gameService.renameGame(code, request.getName()), HttpStatus.OK);
 	}
 
 }

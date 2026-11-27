@@ -1,7 +1,10 @@
 .hub-page {
-    min-height: calc(100dvh - 66px);
-    height: calc(100dvh - 66px);
-    max-height: calc(100dvh - 66px);
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
     box-sizing: border-box;
     padding: clamp(0.75rem, 1.8vh, 1.5rem) clamp(1rem, 2.5vw, 2rem);
     background: linear-gradient(rgba(2, 12, 30, 0.48), rgba(2, 9, 22, 0.68)),
