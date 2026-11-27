@@ -1,5 +1,5 @@
 .active-games-page {
-    min-height: calc(100vh - 56px);
+    min-height: 100vh;
     margin: 0;
     padding: 2rem 1rem;
     background-image: linear-gradient(180deg, rgba(2, 12, 30, 0.24), rgba(2, 9, 22, 0.48)), url('../../static/images/fondo_mansion.png');

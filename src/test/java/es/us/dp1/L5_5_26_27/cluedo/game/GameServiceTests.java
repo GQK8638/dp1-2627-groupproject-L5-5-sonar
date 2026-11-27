@@ -31,6 +31,7 @@ import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeckRepository;
 import es.us.dp1.L5_5_26_27.cluedo.board.BoardLayout;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.CharacterSelectionRequiredException;
+import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.DuplicateGameNameException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.GameFullException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.GameNotWaitingException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException.HostCannotKickSelfException;
@@ -48,6 +49,8 @@ import io.qameta.allure.Owner;
 import es.us.dp1.lx_xy_24_25.your_game_name.testing.ServiceTest;
 import es.us.dp1.lx_xy_24_25.your_game_name.testing.SociableTest;
 import io.qameta.allure.Story;
+import jakarta.persistence.EntityManager;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 @Epic("Game Module")
 @Feature("Game Management")
@@ -66,6 +69,21 @@ class GameServiceTests {
 
     @Autowired
     private BonusDeckRepository bonusDeckRepository;
+
+    @Autowired
+    private GameRepository gameRepository;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    private void asAdmin(String username) {
+        var auth = new UsernamePasswordAuthenticationToken(
+                username, "0wn3r",
+                List.of(new SimpleGrantedAuthority("ADMIN")));
+        var context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(auth);
+        SecurityContextHolder.setContext(context);
+    }
 
     private void asUser(String username) {
         var auth = new UsernamePasswordAuthenticationToken(
@@ -631,5 +649,145 @@ class GameServiceTests {
         GameNotWaitingException ex = assertThrows(GameNotWaitingException.class,
                 () -> gameService.kickPlayer(code, player2Id));
         assertTrue(ex.getMessage().contains("La partida ya ha comenzado"));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
+    void renameGame_byHost_updatesNameSuccessfully() {
+        Game game = gameService.createGame("OriginalHostRoom", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player1");
+        Game updated = gameService.renameGame(code, "RenamedHostRoom");
+
+        assertEquals("RenamedHostRoom", updated.getName());
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
+    void renameGame_byAdmin_updatesNameSuccessfully() {
+        Game game = gameService.createGame("AdminRenameRoom", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asAdmin("admin1");
+        Game updated = gameService.renameGame(code, "RenamedByAdminRoom");
+
+        assertEquals("RenamedByAdminRoom", updated.getName());
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
+    void renameGame_byParticipantPlayer_updatesNameSuccessfully() {
+        Game game = gameService.createGame("RoomToRenameByPlayer", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
+
+        asUser("player2");
+        Game updated = gameService.renameGame(code, "RenamedByPlayer2Room");
+
+        assertEquals("RenamedByPlayer2Room", updated.getName());
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
+    void renameGame_byNonParticipantNonAdmin_throwsAccessDeniedException() {
+        Game game = gameService.createGame("RestrictedRenameRoom", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player3");
+        assertThrows(AccessDeniedException.class,
+                () -> gameService.renameGame(code, "UnauthorizedRename"));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
+    void renameGame_withStaleVersion_throwsObjectOptimisticLockingFailureException() {
+        Game game = gameService.createGame("StaleVersionRoom", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player1");
+        assertThrows(ObjectOptimisticLockingFailureException.class,
+                () -> gameService.renameGame(code, "NewNameStale", 999));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
+    void renameGame_withInvalidName_throwsInvalidGameNameException() {
+        Game game = gameService.createGame("InvalidNameRoom", 4, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player1");
+        assertThrows(InvalidGameNameException.class,
+                () -> gameService.renameGame(code, "ab"));
+
+        assertThrows(InvalidGameNameException.class,
+                () -> gameService.renameGame(code, "   "));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
+    void renameGame_withDuplicateWaitingName_throwsDuplicateGameNameException() {
+        Game game1 = gameService.createGame("FirstGameRoom", 4, CharacterType.AMAPOLA);
+        asUser("player2");
+        Game game2 = gameService.createGame("SecondGameRoom", 4, CharacterType.RUBIO);
+
+        asUser("player1");
+        assertThrows(DuplicateGameNameException.class,
+                () -> gameService.renameGame(game1.getCode(), "SecondGameRoom"));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
+    void renameGame_whenGameAlreadyStarted_throwsGameNotWaitingException() {
+        Game game = gameService.createGame("StartedRenameRoom", 2, CharacterType.AMAPOLA);
+        String code = game.getCode();
+
+        asUser("player2");
+        gameService.joinGame(code, CharacterType.RUBIO);
+
+        asUser("player1");
+        gameService.startGame(code);
+
+        assertThrows(GameNotWaitingException.class,
+                () -> gameService.renameGame(code, "RenameAfterStart"));
+    }
+
+    @Test
+    @WithMockUser(username = "player1", password = "0wn3r")
+    @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
+    void optimisticLocking_onConcurrentUpdate_detectsVersionConflict() {
+        Game game = gameService.createGame("ConcurrencyVersionRoom", 4, CharacterType.AMAPOLA);
+        entityManager.flush();
+        entityManager.detach(game);
+
+        Game concurrentCopy = gameRepository.findById(game.getId()).orElseThrow();
+        concurrentCopy.setName("ConcurrentNameUpdate");
+        gameRepository.save(concurrentCopy);
+        entityManager.flush();
+
+        game.setName("StaleVersionUpdate");
+        assertThrows(ObjectOptimisticLockingFailureException.class, () -> {
+            gameRepository.save(game);
+            entityManager.flush();
+        });
     }
 }

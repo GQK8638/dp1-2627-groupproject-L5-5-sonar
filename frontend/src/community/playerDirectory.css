@@ -1,5 +1,5 @@
 .community-page {
-    min-height: calc(100vh - 66px);
+    min-height: 100vh;
     padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 3vw, 2.5rem);
     background: linear-gradient(rgba(2, 12, 30, 0.52), rgba(2, 9, 22, 0.68)),
         url('../static/images/fondo_mansion.png') center / cover fixed;

@@ -1,5 +1,5 @@
 .profile-page {
-    min-height: calc(100vh - 66px);
+    min-height: 100vh;
     padding: clamp(1.25rem, 5vw, 4rem);
     background: linear-gradient(rgba(2, 12, 30, .48), rgba(2, 9, 22, .62)),
         url('../static/images/fondo_mansion.png') center / cover fixed;
@@ -224,7 +224,7 @@
 }
 
 @media (max-width: 720px) {
-    .profile-page { min-height: calc(100vh - 56px); background-attachment: scroll; }
+    .profile-page { min-height: 100vh; background-attachment: scroll; }
     .profile-layout { grid-template-columns: 1fr; }
     .profile-actions { flex-direction: column-reverse; }
     .profile-secondary, .profile-primary { justify-content: center; }

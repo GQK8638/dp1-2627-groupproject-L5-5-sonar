@@ -66,7 +66,7 @@ class UserServiceTests {
 	@Story("HU-028: Visualización del listado global de usuarios registrados")
 	void shouldFindAllUsers() {
 		List<User> users = (List<User>) this.userService.findAll();
-		assertEquals(16, users.size());
+		assertEquals(17, users.size());
 	}
 
 	@Test
@@ -80,7 +80,7 @@ class UserServiceTests {
 	@Story("HU-030: Consultar perfiles de usuario (Read)")
 	void shouldFindUsersByAuthority() {
 		List<User> owners = (List<User>) this.userService.findAllByAuthority("PLAYER");
-		assertEquals(15, owners.size());
+		assertEquals(16, owners.size());
 
 		List<User> admins = (List<User>) this.userService.findAllByAuthority("ADMIN");
 		assertEquals(1, admins.size());

@@ -1,5 +1,5 @@
 .users-admin-page {
-  min-height: calc(100vh - 70px);
+  min-height: 100vh;
   padding: clamp(1.25rem, 5vw, 4rem);
   background: linear-gradient(135deg, rgba(5, 20, 36, .86), rgba(8, 32, 52, .68)), url("/images/fondo_mansion.png") center / cover fixed;
   color: #f5f0e5;

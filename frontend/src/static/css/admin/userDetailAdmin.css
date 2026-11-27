@@ -1,7 +1,10 @@
 .user-detail-page {
-  height: calc(100dvh - 66px);
-  max-height: calc(100dvh - 66px);
-  min-height: calc(100dvh - 66px);
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
   box-sizing: border-box;
   padding: clamp(0.5rem, 1.8vh, 1.5rem) clamp(1rem, 2.5vw, 2rem);
   display: flex;
@@ -15,7 +18,7 @@
 
 .user-detail-card {
   width: min(100%, 980px);
-  max-height: calc(100dvh - 66px - clamp(0.8rem, 3vh, 2rem));
+  max-height: calc(100dvh - clamp(0.8rem, 3vh, 2rem));
   box-sizing: border-box;
   padding: clamp(1rem, 2.4vh, 2rem) clamp(1.2rem, 3.2vw, 2.6rem);
   border: 2px solid #c99b43;
@@ -534,7 +537,7 @@
   @media (max-width: 768px) {
     .user-detail-card {
       overflow-y: auto;
-      max-height: calc(100dvh - 66px - 1rem);
+      max-height: calc(100dvh - 1rem);
     }
 
     .user-detail-header-spacer {

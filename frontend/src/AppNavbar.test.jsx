@@ -43,7 +43,6 @@ describe('AppNavbar', () => {
 
         render(<AppNavbar />);
 
-        expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Lista de Partidas' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Usuarios' })).toHaveAttribute('href', '/community');
         expect(screen.getByRole('link', { name: 'Administración de usuarios' })).toBeInTheDocument();

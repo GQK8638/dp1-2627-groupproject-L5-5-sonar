@@ -135,6 +135,41 @@ public class GameService {
 		return game;
 	}
 
+	@Transactional
+	public Game renameGame(String code, String newName) {
+		return renameGame(code, newName, null);
+	}
+
+	@Transactional
+	public Game renameGame(String code, String newName, Integer expectedVersion) {
+		Game game = findWaitingGame(code);
+		User current = userService.findCurrentUser();
+
+		boolean isPlayerInGame = playerRepository.findByGameAndUser(game, current).isPresent();
+		boolean isAdmin = current.hasAuthority(ADMIN);
+
+		if (!isPlayerInGame && !isAdmin) {
+			throw new AccessDeniedException("Debes pertenecer a la partida para poder cambiar su nombre");
+		}
+
+		if (expectedVersion != null && game.getVersion() != null && !game.getVersion().equals(expectedVersion)) {
+			throw new org.springframework.orm.ObjectOptimisticLockingFailureException(Game.class, game.getId());
+		}
+
+		String roomName = newName == null ? "" : newName.trim();
+		if (roomName.length() < 3 || roomName.length() > 40) {
+			throw new InvalidGameNameException();
+		}
+
+		if (!roomName.equalsIgnoreCase(game.getName()) &&
+				gameRepository.existsByNameIgnoreCaseAndStatus(roomName, GameStatus.WAITING)) {
+			throw new DuplicateGameNameException();
+		}
+
+		game.setName(roomName);
+		return gameRepository.save(game);
+	}
+
 	@Transactional(readOnly = true)
 	public List<ActiveGameResponse> getAllGamesForAdministration() {
 		User current = userService.findCurrentUser();
