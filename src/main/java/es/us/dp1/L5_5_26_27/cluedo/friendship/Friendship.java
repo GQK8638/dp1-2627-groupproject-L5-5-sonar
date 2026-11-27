@@ -39,7 +39,6 @@ public class Friendship extends BaseEntity {
     public Friendship(User sender, User recipient) {
         this.sender = sender;
         this.recipient = recipient;
-        // La misma pareja tiene la misma clave aunque se invite en sentido contrario.
         int first = Math.min(sender.getId(), recipient.getId());
         int second = Math.max(sender.getId(), recipient.getId());
         this.pairKey = first + ":" + second;
