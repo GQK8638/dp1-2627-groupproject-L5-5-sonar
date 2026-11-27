@@ -18,11 +18,16 @@ import es.us.dp1.L5_5_26_27.cluedo.user.UserService;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ServiceTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.SociableTest;
+import io.qameta.allure.Story;
 
 @Epic("Users & Admin Module")
 @Feature("Authentication")
 @Owner("DP1-tutors")
 @SpringBootTest
+@ServiceTest
+@SociableTest
 public class AuthServiceTests {
 
 	@Autowired
@@ -36,6 +41,7 @@ public class AuthServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-029: Crear perfiles de usuario (Create)")
 	public void shouldCreateAdminUser() {
 		SignupRequest request = createRequest("ADMIN", "admin2");
 		int userFirstCount = ((Collection<User>) this.userService.findAll()).size();
@@ -50,6 +56,7 @@ public class AuthServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-024: Registro de un nuevo usuario en el sistema (Sign-up)")
 	public void shouldCreatePlayerUser() {
 		SignupRequest request = createRequest("PLAYER", "playertest");
 		int userFirstCount = ((Collection<User>) this.userService.findAll()).size();

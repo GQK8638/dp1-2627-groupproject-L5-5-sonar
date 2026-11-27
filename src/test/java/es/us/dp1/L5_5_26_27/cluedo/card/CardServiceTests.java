@@ -34,8 +34,17 @@ import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 import es.us.dp1.L5_5_26_27.cluedo.player.PlayerRepository;
 import es.us.dp1.L5_5_26_27.cluedo.weapon.WeaponType;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ServiceTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 
 @ExtendWith(MockitoExtension.class)
+@Epic("Card Module")
+@Feature("Card dealing and effects")
+@ServiceTest
+@IsolatedTest
 class CardServiceTests {
 
 	@Mock
@@ -105,6 +114,7 @@ class CardServiceTests {
 
 	@Test
 	@DisplayName("La solución contiene exactamente un personaje, un arma y una habitación")
+	@Story("HU-018: Preparar el sobre y repartir las cartas.")
 	void shouldCreateSolutionWithOneCardOfEachType() {
 		players(3);
 
@@ -126,6 +136,7 @@ class CardServiceTests {
 
 	@Test
 	@DisplayName("Con dos jugadores aparta cuatro cartas neutrales boca abajo y reparte siete a cada uno")
+	@Story("HU-019: Consultar una carta neutral en una partida de dos jugadores")
 	void shouldDealTwoPlayerGameWithFourHiddenNeutralCards() {
 		List<Player> players = players(2);
 
@@ -143,6 +154,7 @@ class CardServiceTests {
 
 	@Test
 	@DisplayName("Entre tres y seis jugadores reparte equitativamente y deja visibles las sobrantes")
+	@Story("HU-018: Preparar el sobre y repartir las cartas.")
 	void shouldDealThreeToSixPlayerGamesEquallyAndLeaveRemaindersFaceUp() {
 		List<List<Player>> playerGroups = new ArrayList<>();
 		for (int playerCount = 3; playerCount <= 6; playerCount++) {
@@ -169,6 +181,7 @@ class CardServiceTests {
 
 	@Test
 	@DisplayName("Encuentra solo las cartas que coinciden con la sugerencia en la mano del jugador")
+	@Story("HU-017: Refutar la sugerencia de otro jugador.")
 	void shouldReturnMatchingCardsForPlayer() {
 		Player player = new Player();
 		CharacterType character = CharacterType.values()[0];
@@ -190,6 +203,7 @@ class CardServiceTests {
 
 	@Test
 	@DisplayName("Detecta si una carta coincide con algún elemento de la sugerencia")
+	@Story("HU-017: Refutar la sugerencia de otro jugador.")
 	void shouldMatchCardsAgainstSuggestion() {
 		CharacterType character = CharacterType.values()[0];
 		WeaponType weapon = WeaponType.values()[0];
@@ -204,6 +218,7 @@ class CardServiceTests {
 
 	@Test
 	@DisplayName("Con dos jugadores no crea el mazo de cartas bonus")
+	@Story("HU-019: Consultar una carta neutral en una partida de dos jugadores")
 	void shouldNotCreateBonusDeckForTwoPlayers() {
 		players(2);
 
@@ -215,6 +230,7 @@ class CardServiceTests {
 
 	@Test
 	@DisplayName("Crea un mazo aleatorio con exactamente las seis cartas bonus")
+	@Story("HU-010: Robar carta de Pista (Casilla Bonus).")
 	void shouldCreateShuffledDeckWithAllSixBonusCards() {
 		cardService.createBonusDeck(game);
 

@@ -29,8 +29,17 @@ import es.us.dp1.L5_5_26_27.cluedo.user.User;
 import es.us.dp1.L5_5_26_27.cluedo.user.UserService;
 import es.us.dp1.L5_5_26_27.cluedo.weapon.WeaponType;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ServiceTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 
 @ExtendWith(MockitoExtension.class)
+@Epic("Notebook Module")
+@Feature("Investigation notebook")
+@ServiceTest
+@IsolatedTest
 class NotebookServiceTests {
 
 	@Mock
@@ -49,6 +58,7 @@ class NotebookServiceTests {
 	private NotebookService notebookService;
 
 	@Test
+	@Story("HU-014: Consultar mi libreta de investigación.")
 	void shouldCreateOneBlankMarkPerCardAndPlayer() {
 		Player first = new Player();
 		Player second = new Player();
@@ -82,6 +92,7 @@ class NotebookServiceTests {
 	}
 
 	@Test
+	@Story("HU-014: Consultar mi libreta de investigación.")
 	void shouldSaveNoMarksForGameWithoutPlayers() {
 		Game game = new Game();
 		game.setPlayers(new ArrayList<>());
@@ -92,6 +103,7 @@ class NotebookServiceTests {
 	}
 
 	@Test
+	@Story("HU-014: Consultar mi libreta de investigación.")
 	void shouldReadMarksForAuthenticatedPlayerInGame() {
 		Game game = new Game();
 		game.setCode("TEST01");
@@ -115,6 +127,7 @@ class NotebookServiceTests {
 	}
 
 	@Test
+	@Story("HU-015: Marcar mis anotaciones en la libreta.")
 	void shouldUpdateOnlyMarkOwnedByAuthenticatedPlayer() {
 		Game game = new Game();
 		game.setCode("TEST01");
@@ -140,6 +153,7 @@ class NotebookServiceTests {
 	}
 
 	@Test
+	@Story("HU-015: Marcar mis anotaciones en la libreta.")
 	void shouldNotUpdateMarkOwnedByAnotherPlayer() {
 		Game game = new Game();
 		game.setCode("TEST01");

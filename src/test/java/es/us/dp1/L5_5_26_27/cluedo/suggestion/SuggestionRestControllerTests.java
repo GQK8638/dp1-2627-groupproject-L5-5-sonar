@@ -31,11 +31,16 @@ import es.us.dp1.L5_5_26_27.cluedo.weapon.WeaponType;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ControllerTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
 
 @Epic("Suggestion Module")
 @Feature("Suggestion Controller REST API")
 @Owner("DP1-team")
 @WebMvcTest(controllers = SuggestionRestController.class, excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebSecurityConfigurer.class), excludeAutoConfiguration = SecurityConfiguration.class)
+@ControllerTest
+@IsolatedTest
 class SuggestionRestControllerTests {
 
 	@Autowired
@@ -49,6 +54,7 @@ class SuggestionRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@Story("HU-016: Formular una sugerencia al entrar en una habitación.")
 	void shouldSuggestSuccessfully() throws Exception {
 		String code = "TEST01";
 		SuggestionRequest request = new SuggestionRequest(CharacterType.AMAPOLA, WeaponType.PISTOLA, RoomType.KITCHEN);
@@ -85,6 +91,7 @@ class SuggestionRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player2", authorities = { "PLAYER" })
+	@Story("HU-017: Refutar la sugerencia de otro jugador.")
 	void shouldRefuteSuccessfully() throws Exception {
 		String code = "TEST01";
 		RefuteRequest request = new RefuteRequest(5);
@@ -117,6 +124,7 @@ class SuggestionRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player2", authorities = { "PLAYER" })
+	@Story("HU-017: Refutar la sugerencia de otro jugador.")
 	void shouldPassSuccessfully() throws Exception {
 		String code = "TEST01";
 		SuggestionResponse response = new SuggestionResponse(
@@ -146,6 +154,7 @@ class SuggestionRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@Story("HU-017: Refutar la sugerencia de otro jugador.")
 	void shouldGetCurrentSuggestion() throws Exception {
 		String code = "TEST01";
 		SuggestionResponse response = new SuggestionResponse(
@@ -175,6 +184,7 @@ class SuggestionRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@Story("HU-017: Refutar la sugerencia de otro jugador.")
 	void shouldReturnNoContentWhenNoCurrentSuggestion() throws Exception {
 		String code = "TEST01";
 

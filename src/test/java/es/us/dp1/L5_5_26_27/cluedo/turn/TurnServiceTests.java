@@ -40,12 +40,18 @@ import es.us.dp1.L5_5_26_27.cluedo.player.PlayerRepository;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ServiceTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.SociableTest;
+import io.qameta.allure.Story;
+import io.qameta.allure.Description;
 
 @Epic("Turn Module")
 @Feature("Initial Roll, Turn Order & Turn Timer")
 @Owner("DP1-team")
 @SpringBootTest
 @AutoConfigureTestDatabase
+@ServiceTest
+@SociableTest
 class TurnServiceTests {
 
         @Autowired
@@ -107,6 +113,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-006: Tirada de dados inicial para establecer el orden de los turnos.")
         void shouldPerformInitialRoll() {
                 Game game = createAndStartGame("SalaTestTirada1");
                 String code = game.getCode();
@@ -127,6 +134,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-006: Tirada de dados inicial para establecer el orden de los turnos.")
         void shouldFailWhenPlayerRollsTwice() {
                 Game game = createAndStartGame("SalaTestTirada2");
                 String code = game.getCode();
@@ -139,6 +147,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-006: Tirada de dados inicial para establecer el orden de los turnos.")
         void shouldDetermineOrderAndStartFirstTurnWhenAllPlayersRoll() {
                 Game game = createAndStartGame("SalaTestTirada3");
                 String code = game.getCode();
@@ -175,6 +184,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-020: Formular la acusación final en la casilla central.")
         void shouldSkipEliminatedPlayerAndContinueWithTheRemainingPlayers() {
                 Game game = createAndStartGame("TurnoTrasAcusacionFallida");
                 turnService.initialRoll(game.getCode());
@@ -201,6 +211,8 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-021: Detección del fin de partida y anuncio del ganador.")
+        @Description("La partida termina sin ganador y revela la solucion cuando todos los jugadores quedan eliminados.")
         void shouldEndGameWithoutWinnerAndExposeSolutionWhenEveryPlayerIsEliminated() {
                 Game game = createAndStartGame("TodosEliminados");
                 turnService.initialRoll(game.getCode());
@@ -229,6 +241,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-012: Temporizador de turno.")
         void shouldTimeoutAndAdvanceTurnWhenExpired() {
                 Game game = createAndStartGame("SalaTestTimer1");
                 String code = game.getCode();
@@ -264,6 +277,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-012: Temporizador de turno.")
         void shouldFailActionWhenTurnIsExpired() {
                 Game game = createAndStartGame("SalaTestTimer2");
                 String code = game.getCode();
@@ -290,6 +304,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-011: Jugar carta Especial.")
         void shouldApplyAndConsumeExtraDiceBonusCard() {
                 Game game = createAndStartGame("BonusDadoExtra");
                 asUser("player1");
@@ -319,6 +334,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-011: Jugar carta Especial.")
         void shouldGiveSixMoreMovementImmediatelyWhenExtraDiceIsPlayedAfterMoving() {
                 Game game = createAndStartGame("BonusDadoTrasMovimiento");
                 asUser("player1");
@@ -359,6 +375,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-010: Robar carta de Pista (Casilla Bonus).")
         void shouldDrawBonusCardWhenMovingToBonusBox() {
                 Game game = createAndStartGame("MovimientoCasillaBonus");
                 asUser("player1");
@@ -402,6 +419,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-010: Robar carta de Pista (Casilla Bonus).")
         void shouldNotCreateBonusDeckOrDrawCardsInTwoPlayerGames() {
                 Game game = createAndStartTwoPlayerGame("BonusDosJugadores");
                 assertFalse(bonusDeckRepository.findByGame(game).isPresent());
@@ -432,6 +450,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-010: Robar carta de Pista (Casilla Bonus).")
         void shouldAddStoredBonusCardToPlayerHandWhenMovingToBonusBox() {
                 Game game = createAndStartGame("MovimientoBonusAlmacenable");
                 asUser("player1");
@@ -473,6 +492,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-009: Uso de pasadizos secretos.")
         void shouldUseSecretPassageFromKitchenToGarageSuccessfully() {
                 Game game = createAndStartGame("PasadizoCocinaGaraje");
                 asUser("player1");
@@ -506,6 +526,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-009: Uso de pasadizos secretos.")
         void shouldUseSecretPassageFromBedroomToLoungeSuccessfully() {
                 Game game = createAndStartGame("PasadizoDormitorioSalon");
                 asUser("player1");
@@ -539,6 +560,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-009: Uso de pasadizos secretos.")
         void shouldFailSecretPassageWhenPlayerAlreadyMoved() {
                 Game game = createAndStartGame("PasadizoYaMovido");
                 asUser("player1");
@@ -567,6 +589,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-009: Uso de pasadizos secretos.")
         void shouldFailSecretPassageWhenPlayerAlreadyRolledDice() {
                 Game game = createAndStartGame("PasadizoYaTiroDados");
                 asUser("player1");
@@ -595,6 +618,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-009: Uso de pasadizos secretos.")
         void shouldFailSecretPassageWhenNotPlayersTurn() {
                 Game game = createAndStartGame("PasadizoTurnoAjeno");
                 asUser("player1");
@@ -623,6 +647,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-009: Uso de pasadizos secretos.")
         void shouldFailSecretPassageWhenNotInRoomWithSecretPassage() {
                 Game game = createAndStartGame("PasadizoSalaSinPasadizo");
                 asUser("player1");
@@ -649,6 +674,7 @@ class TurnServiceTests {
 
         @Test
         @Transactional
+        @Story("HU-009: Uso de pasadizos secretos.")
         void shouldFailSecretPassageWhenInHallway() {
                 Game game = createAndStartGame("PasadizoEnPasillo");
                 asUser("player1");

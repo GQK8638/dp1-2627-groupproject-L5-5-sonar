@@ -24,11 +24,16 @@ import es.us.dp1.L5_5_26_27.cluedo.configuration.SecurityConfiguration;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ControllerTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
 
 @Epic("Turn Module")
 @Feature("Turn Controller REST API")
 @Owner("DP1-team")
 @WebMvcTest(controllers = TurnRestController.class, excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebSecurityConfigurer.class), excludeAutoConfiguration = SecurityConfiguration.class)
+@ControllerTest
+@IsolatedTest
 class TurnRestControllerTests {
 
     @Autowired
@@ -39,6 +44,7 @@ class TurnRestControllerTests {
 
     @Test
     @WithMockUser(username = "player1", authorities = { "PLAYER" })
+    @Story("HU-006: Tirada de dados inicial para establecer el orden de los turnos.")
     void shouldPerformInitialRollEndpoint() throws Exception {
         String code = "ABCDEF";
         InitialRollResult mockResult = new InitialRollResult(

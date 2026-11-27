@@ -19,7 +19,16 @@ import es.us.dp1.L5_5_26_27.cluedo.user.ProfileUpdateRequest;
 import es.us.dp1.L5_5_26_27.cluedo.weapon.WeaponType;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ModelTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 
+@Epic("Model Validation")
+@Feature("Request validation")
+@ModelTest
+@IsolatedTest
 class RequestValidationTests {
 
 	private static Validator validator;
@@ -40,6 +49,7 @@ class RequestValidationTests {
 
 	@ParameterizedTest(name = "null accusation field {1} is rejected")
 	@MethodSource("requiredAccusationFields")
+	@Story("HU-020: Formular la acusación final en la casilla central.")
 	void shouldRejectEachMissingAccusationField(AccusationRequest request, String field) {
 		Set<ConstraintViolation<AccusationRequest>> violations = validator.validate(request);
 
@@ -48,6 +58,7 @@ class RequestValidationTests {
 
 	@ParameterizedTest(name = "dice roll {0} is rejected")
 	@MethodSource("invalidDiceRolls")
+	@Story("HU-007: Tirar los dados al inicio del turno.")
 	void shouldRejectDiceRollOutsideItsLowerBoundary(int diceRoll) {
 		Set<ConstraintViolation<MoveRequest>> violations = validator.validate(new MoveRequest(1, diceRoll));
 
@@ -60,6 +71,7 @@ class RequestValidationTests {
 
 	@ParameterizedTest(name = "valid dice roll {0} is accepted")
 	@MethodSource("validDiceRolls")
+	@Story("HU-007: Tirar los dados al inicio del turno.")
 	void shouldAcceptDiceRollAtOrAboveItsLowerBoundary(int diceRoll) {
 		assertThat(validator.validate(new MoveRequest(1, diceRoll))).isEmpty();
 	}
@@ -83,6 +95,7 @@ class RequestValidationTests {
 
 	@ParameterizedTest(name = "invalid profile field {1} is rejected")
 	@MethodSource("invalidProfiles")
+	@Story("HU-027: Visualización y edición del perfil personal del jugador")
 	void shouldRejectInvalidProfileFields(ProfileUpdateRequest request, String field) {
 		Set<ConstraintViolation<ProfileUpdateRequest>> violations = validator.validate(request);
 
@@ -91,6 +104,7 @@ class RequestValidationTests {
 
 	@ParameterizedTest(name = "profile at boundary {0} is accepted")
 	@MethodSource("validProfiles")
+	@Story("HU-027: Visualización y edición del perfil personal del jugador")
 	void shouldAcceptProfileAtItsBoundaries(String caseName, ProfileUpdateRequest request) {
 		assertThat(validator.validate(request)).isEmpty();
 	}

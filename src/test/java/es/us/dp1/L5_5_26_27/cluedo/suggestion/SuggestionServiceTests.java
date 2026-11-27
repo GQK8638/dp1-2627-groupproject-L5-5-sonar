@@ -48,12 +48,17 @@ import es.us.dp1.L5_5_26_27.cluedo.weapon.WeaponType;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ServiceTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.SociableTest;
+import io.qameta.allure.Story;
 
 @Epic("Suggestion Module")
 @Feature("Formulate and Refute Suggestions")
 @Owner("DP1-team")
 @SpringBootTest
 @AutoConfigureTestDatabase
+@ServiceTest
+@SociableTest
 class SuggestionServiceTests {
 
 	@Autowired
@@ -123,6 +128,7 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-016: Formular una sugerencia al entrar en una habitación.")
 	void shouldSuggestSuccessfullyAndTeleportTokens() {
 		Game game = createAndStartGameWithTurn("SalaSugerencia1");
 		String code = game.getCode();
@@ -155,6 +161,7 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-016: Formular una sugerencia al entrar en una habitación.")
 	void shouldFailWhenNotActivePlayerTurn() {
 		Game game = createAndStartGameWithTurn("SalaSugerencia2");
 		String code = game.getCode();
@@ -180,6 +187,7 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-016: Formular una sugerencia al entrar en una habitación.")
 	void shouldFailWhenNotInRoom() {
 		Game game = createAndStartGameWithTurn("SalaSugerencia3");
 		String code = game.getCode();
@@ -202,6 +210,7 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-016: Formular una sugerencia al entrar en una habitación.")
 	void shouldFailWhenRoomDoesNotMatchCurrentRoom() {
 		Game game = createAndStartGameWithTurn("SalaSugerencia4");
 		String code = game.getCode();
@@ -221,6 +230,7 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-016: Formular una sugerencia al entrar en una habitación.")
 	void shouldAskExtraQuestionWithoutMovingPlayerOrTokens() {
 		Game game = createAndStartGameWithTurn("PreguntaBonusSinMovimiento");
 		Turn activeTurn = turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE)
@@ -261,6 +271,7 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-016: Formular una sugerencia al entrar en una habitación.")
 	void shouldFailWhenSuggestingTwiceInSameTurn() {
 		Game game = createAndStartGameWithTurn("SalaSugerencia5");
 		String code = game.getCode();
@@ -282,6 +293,7 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-017: Refutar la sugerencia de otro jugador.")
 	void shouldRefuteSuccessfullyAndKeepCardSecretForOthers() {
 		Game game = createAndStartGameWithTurn("SalaRefutar1");
 		String code = game.getCode();
@@ -336,6 +348,7 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-017: Refutar la sugerencia de otro jugador.")
 	void shouldAllowThirdPlayerToPeekOnceAtTheShownCard() {
 		Game game = createAndStartGameWithTurn("EchaUnVistazoBonus");
 		String code = game.getCode();
@@ -385,6 +398,7 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-016: Formular una sugerencia al entrar en una habitación.")
 	void shouldFailWhenRefutingWithNonMatchingCard() {
 		Game game = createAndStartGameWithTurn("SalaRefutar2");
 		String code = game.getCode();
@@ -412,6 +426,7 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-016: Formular una sugerencia al entrar en una habitación.")
 	void shouldFailWhenRefutingWithCardNotOwned() {
 		Game game = createAndStartGameWithTurn("SalaRefutar3");
 		String code = game.getCode();
@@ -439,6 +454,7 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-017: Refutar la sugerencia de otro jugador.")
 	void shouldPassWhenHavingNoMatchingCardsAndAdvance() {
 		Game game = createAndStartGameWithTurn("SalaPasar1");
 		String code = game.getCode();
@@ -470,6 +486,7 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-017: Refutar la sugerencia de otro jugador.")
 	void shouldFailWhenPassingWhileHavingMatchingCards() {
 		Game game = createAndStartGameWithTurn("SalaPasar2");
 		String code = game.getCode();
@@ -496,6 +513,7 @@ class SuggestionServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-017: Refutar la sugerencia de otro jugador.")
 	void shouldAskAnEliminatedPlayerToRefute() {
 		Game game = createAndStartGameWithTurn("SalaAcusacionEliminado");
 		String code = game.getCode();
