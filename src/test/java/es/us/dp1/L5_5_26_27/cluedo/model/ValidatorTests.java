@@ -16,14 +16,18 @@ import es.us.dp1.L5_5_26_27.cluedo.model.Person;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ModelTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
 
 /**
  * @author Michael Isvy Simple test to make sure that Bean Validation is working (useful
  * when upgrading to a new version of Hibernate Validator/ Bean Validation)
  */
-@Epic("Miscelaneous tets")
-@Feature("Validation")
+@Epic("Model Validation")
+@Feature("Entity validation")
 @Owner("DP1-tutors")
+@ModelTest
+@IsolatedTest
 class ValidatorTests {
 
 	private Validator createValidator() {

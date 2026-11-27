@@ -424,12 +424,16 @@ Interacción con los controles: solo el anfitrión pulsa «Invitar amigos» en e
 ### HU-037: Consultar el catálogo de logros disponibles ([ISSUE#244](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/244))
 Como Jugador registrado, quiero consultar el catálogo de logros para conocer qué objetivos puedo alcanzar y qué requisitos tiene cada uno.
 
+![Mockup](images/imagen_HU37.png)
+
 Desde el apartado de logros, el jugador podrá ver los retos configurados. Cada elemento mostrará el nombre, la descripción, el criterio evaluado y el umbral necesario, por ejemplo, el número de partidas jugadas o ganadas. Si se conserva el progreso personal, también se indicará el avance y si el logro ya está obtenido. El jugador puede pulsar «Ver logros» o seleccionar una tarjeta para consultar su detalle; estas acciones no alteran el progreso. El catálogo se obtendrá del servidor para reflejar los requisitos vigentes. Si aún no hay logros, se mostrará un mensaje informativo.
 
 Interacción con los controles: el jugador registrado pulsa «Logros» o «Ver logros» para abrir el catálogo y selecciona una tarjeta para consultar sus requisitos y, si está disponible, su progreso. Estas acciones son de lectura: no solicitan ni conceden un logro. Si el catálogo está vacío, el jugador solo recibe el mensaje informativo y no dispone de controles de administración.
 
 ### HU-038: Evaluación y desbloqueo de logros de participación ([ISSUE#245](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/245))
 Como Jugador registrado, quiero que el sistema evalúe cuántas partidas he jugado para recibir automáticamente los logros de participación que alcance.
+
+![Mockup](images/imagen_HU38.png)
 
 Cuando termina una partida, el sistema registra la participación de cada jugador y compara su total actualizado con los umbrales de los logros basados en partidas jugadas. La evaluación se realiza automáticamente en el servidor: el jugador no necesita pulsar un botón para solicitarla ni para desbloquear el logro. Si alcanza uno o varios requisitos, el sistema guardará los logros obtenidos y lo notificará al terminar la partida o en la siguiente consulta del apartado de logros. Cada partida se contabilizará una sola vez por participante, aunque se recargue la pantalla o se vuelva a consultar el resultado. Si no se alcanza un umbral, el progreso se conserva sin notificación de desbloqueo.
 
@@ -438,12 +442,16 @@ Interacción con los controles: no hay un botón para evaluar o desbloquear esto
 ### HU-039: Evaluación y desbloqueo de logros de victoria ([ISSUE#246](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/246))
 Como Jugador registrado, quiero que el sistema evalúe mis victorias al finalizar una partida para obtener automáticamente los logros asociados.
 
+![Mockup](images/imagen_HU39.png)
+
 Cuando el servidor valida una acusación correcta y registra al ganador, actualizará su contador de victorias y lo comparará con los umbrales de los logros configurados. El proceso es automático: el jugador no puede concederse el logro pulsando un botón. Solo el ganador obtiene progreso de victoria por esa partida. Si alcanza un requisito, el logro quedará guardado en su perfil y se comunicará en la pantalla de resultado o en el apartado de logros. El sistema evitará contar dos veces una misma victoria si se vuelve a procesar el evento de fin de partida.
 
 Interacción con los controles: el desbloqueo se realiza automáticamente cuando el servidor confirma al ganador; no existe un botón para solicitar o conceder el logro. Solo el ganador recibe progreso de victoria por esa partida. El jugador puede abrir «Logros» para consultar el resultado, sin que esa acción vuelva a sumar la victoria.
 
 ### HU-040: Crear nuevos logros (Create) ([ISSUE#247](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/247))
 Como Administrador, quiero crear logros indicando qué métrica evalúan y el umbral requerido para añadir nuevos retos al juego.
+
+![Mockup](images/imagen_HU40.png)
 
 En el panel de administración, el administrador podrá pulsar «Crear logro» para abrir un formulario. Indicará el nombre, la descripción, el tipo de progreso que se medirá (por ejemplo, partidas jugadas o victorias) y el valor necesario para desbloquearlo. Solo el administrador puede enviar este formulario; los jugadores pueden consultar los logros, pero no crearlos. Al pulsar «Guardar», el servidor validará los campos obligatorios, que el umbral sea positivo y que la métrica esté admitida. Si los datos son válidos, el logro quedará almacenado y disponible en el catálogo. En caso de error, se indicará qué debe corregirse. «Cancelar» cierra el formulario sin guardar.
 
@@ -452,6 +460,8 @@ Interacción con los controles: solo el administrador pulsa «Crear logro» para
 ### HU-041: Consultar el listado de logros configurados (Read) ([ISSUE#248](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/248))
 Como Administrador, quiero consultar los logros configurados para revisar qué objetivos están disponibles en la plataforma.
 
+![Mockup](images/imagen_HU41.png)
+
 Al entrar en la gestión de logros, el administrador verá un listado con nombre, descripción, métrica, umbral y estado, si este se gestiona. Podrá pulsar «Ver detalle» en un logro y utilizar las opciones de búsqueda o paginación disponibles. Son acciones de consulta y no modifican los datos. El backend comprobará el rol de administrador antes de mostrar esta gestión; los jugadores sin ese rol no podrán acceder a las acciones administrativas. Si el catálogo está vacío, se informará de ello y la opción de creación solo aparecerá para el administrador.
 
 Interacción con los controles: el administrador utiliza la búsqueda y la paginación para localizar logros y pulsa «Ver detalle» para consultar uno concreto; estas acciones no modifican su configuración. Si no hay logros, se muestra el aviso de catálogo vacío y el administrador puede acceder a la opción de creación. Los jugadores sin rol administrativo no pueden acceder a esta pantalla.
@@ -459,12 +469,16 @@ Interacción con los controles: el administrador utiliza la búsqueda y la pagin
 ### HU-042: Editar un logro (Update) ([ISSUE#249](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/249))
 Como Administrador, quiero modificar la configuración de un logro existente para ajustar sus requisitos cuando sea necesario.
 
+![Mockup](images/imagen_HU42.png)
+
 Desde el listado, el administrador podrá seleccionar un logro y pulsar «Editar». El formulario mostrará los valores actuales y permitirá cambiar el umbral numérico y los demás campos que están habilitados. Al pulsar «Guardar cambios», el servidor comprobará que el logro existe, que el usuario tiene rol de administrador y que el nuevo valor es válido. Si acepta la modificación, esta aparecerá en el catálogo y se aplicará en las evaluaciones posteriores. Cambiar el umbral no concederá ni retirará logros ya obtenidos sin una regla explícita de recálculo. Si hay un error, se conservará el valor anterior y se informará del motivo. «Cancelar» descarta la edición.
 
 Interacción con los controles: el administrador selecciona un logro y pulsa «Editar» para abrir el formulario con sus valores actuales. Modifica el umbral y los campos habilitados y pulsa «Guardar cambios» para validar y aplicar la configuración; si la validación falla, se conserva la versión anterior. «Cancelar» cierra la edición sin guardar. Estos controles no recalculan por sí mismos los logros ya obtenidos.
 
 ### HU-043: Eliminar logros (Delete) ([ISSUE#250](https://github.com/gii-is-DP1/dp1-2627-groupproject-L5-5/issues/250))
 Como Administrador, quiero retirar un logro del catálogo para que deje de estar disponible cuando ya no sea pertinente.
+
+![Mockup](images/imagen_HU43.png)
 
 En el listado de administración, el administrador podrá pulsar «Eliminar» junto al logro elegido. Antes de continuar, la aplicación mostrará una confirmación con el nombre del logro. Solo el administrador puede confirmar con «Eliminar logro»; «Cancelar» cierra el diálogo y conserva el registro. Tras la confirmación, el backend comprobará los permisos y que el logro siga existiendo, y lo retirará conforme a la política de conservación de datos del sistema. La interfaz actualizará el listado y mostrará el resultado. Si no puede completarse la operación, por ejemplo porque el registro ya no existe o hay datos de progreso que deban conservarse, se informará del problema y no se indicará que se eliminó.
 

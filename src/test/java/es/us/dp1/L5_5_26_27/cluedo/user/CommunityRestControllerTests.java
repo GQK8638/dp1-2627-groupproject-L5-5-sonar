@@ -28,6 +28,9 @@ import es.us.dp1.L5_5_26_27.cluedo.configuration.SecurityConfiguration;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ControllerTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
 
 @Epic("Users & Admin Module")
 @Feature("Community Directory")
@@ -35,6 +38,8 @@ import io.qameta.allure.Owner;
 @WebMvcTest(controllers = CommunityRestController.class,
 	excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebSecurityConfigurer.class),
 	excludeAutoConfiguration = SecurityConfiguration.class)
+@ControllerTest
+@IsolatedTest
 class CommunityRestControllerTests {
 
 	private static final String BASE_URL = "/api/v1/community/users";
@@ -56,6 +61,7 @@ class CommunityRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@Story("HU-028: Visualización del listado global de usuarios registrados")
 	void shouldReturnPaginatedCommunityUsers() throws Exception {
 		Page<PublicUserResponse> page = new PageImpl<>(List.of(user1, user2), PageRequest.of(0, 6), 2);
 		when(userService.findPublicUsers(eq(null), any(Pageable.class))).thenReturn(page);
@@ -76,6 +82,7 @@ class CommunityRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@Story("HU-028: Visualización del listado global de usuarios registrados")
 	void shouldFilterCommunityUsersBySearch() throws Exception {
 		Page<PublicUserResponse> page = new PageImpl<>(List.of(user1), PageRequest.of(0, 6), 1);
 		when(userService.findPublicUsers(eq("David"), any(Pageable.class))).thenReturn(page);
@@ -91,6 +98,7 @@ class CommunityRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@Story("HU-028: Visualización del listado global de usuarios registrados")
 	void shouldAlsoWorkViaDirectoryAlias() throws Exception {
 		Page<PublicUserResponse> page = new PageImpl<>(List.of(user2), PageRequest.of(0, 6), 1);
 		when(userService.findPublicUsers(eq(null), any(Pageable.class))).thenReturn(page);

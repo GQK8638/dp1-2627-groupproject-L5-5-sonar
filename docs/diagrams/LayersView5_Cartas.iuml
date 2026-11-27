@@ -1,0 +1,90 @@
+@startuml
+' Vista parcial generada a partir de LayersUMLPackageDiagram.iuml.
+' Si cambia una dependencia, hay que actualizar ambos ficheros.
+left to right direction
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam packageFontStyle bold
+hide empty members
+title Cartas, cartas bonus y libreta
+
+package "Presentación" {
+  class NotebookRestController <<controller>>
+  class BonusCardRevealRestController <<controller>>
+}
+
+package "Lógica de negocio" {
+  class CardService <<service>>
+  class BonusCardService <<service>>
+  class BonusCardRevealService <<service>>
+  class NotebookService <<service>>
+  class GameCardDealer <<component>>
+}
+
+package "Otros módulos (referencia)" #F4F4F4 {
+  class UserService <<service>>
+}
+
+package "Persistencia" {
+  class GameRepository <<repository>> {
+    {method} «Query» findHistoryByUserAndStatus(user: User, status: GameStatus): List<Game>
+  }
+  class PlayerRepository <<repository>> {
+    {method} «Query» countFinishedGamesByUserId(userId: Integer): long
+    {method} «Query» countWinsByUserId(userId: Integer): long
+  }
+  class GameCardRepository <<repository>>
+  class GameDeckRepository <<repository>>
+  class SolutionRepository <<repository>>
+  class BonusCardRepository <<repository>>
+  class BonusDeckRepository <<repository>>
+  class BonusCardRevealRepository <<repository>>
+  class NotebookMarkRepository <<repository>>
+}
+
+NotebookRestController --> NotebookService
+BonusCardRevealRestController --> BonusCardRevealService
+CardService --> GameCardRepository
+CardService --> GameDeckRepository
+CardService --> GameCardDealer
+CardService --> BonusCardService
+GameCardDealer --> GameCardRepository
+GameCardDealer --> GameDeckRepository
+GameCardDealer --> PlayerRepository
+GameCardDealer --> SolutionRepository
+BonusCardService --> BonusCardRepository
+BonusCardService --> BonusDeckRepository
+BonusCardService --> BonusCardRevealRepository
+BonusCardService --> GameCardRepository
+BonusCardRevealService --> GameRepository
+BonusCardRevealService --> PlayerRepository
+BonusCardRevealService --> UserService
+BonusCardRevealService --> CardService
+NotebookService --> NotebookMarkRepository
+NotebookService --> GameRepository
+NotebookService --> PlayerRepository
+NotebookService --> UserService
+note bottom of CardService
+  <b>«throws»</b>
+  ResourceNotFoundException
+end note
+note bottom of BonusCardService
+  <b>«throws»</b>
+  CardNotOwnedException
+  GameRuleException
+  ResourceNotFoundException
+end note
+note bottom of BonusCardRevealService
+  <b>«throws»</b>
+  AccessDeniedException
+  InvalidGameCodeException
+  ResourceNotFoundException
+end note
+note bottom of NotebookService
+  <b>«throws»</b>
+  ResourceNotFoundException
+end note
+@enduml

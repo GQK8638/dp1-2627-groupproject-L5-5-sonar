@@ -39,6 +39,9 @@ import es.us.dp1.L5_5_26_27.cluedo.presence.PresenceService;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ControllerTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
 
 /**
  * Test class for {@link AuthController}
@@ -50,6 +53,8 @@ import io.qameta.allure.Owner;
  @Owner("DP1-tutors")
 @WebMvcTest(value = AuthController.class, excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebSecurityConfigurer.class), excludeAutoConfiguration = {
 		SecurityAutoConfiguration.class })
+@ControllerTest
+@IsolatedTest
 class AuthControllerTests {
 
 	private static final String BASE_URL = "/api/v1/auth";
@@ -105,6 +110,7 @@ class AuthControllerTests {
 
 
 	@Test
+	@Story("HU-025: Inicio de sesión en la aplicación web (Login)")
 	void shouldAuthenticateUser() throws Exception {
 		Authentication auth = Mockito.mock(Authentication.class);
 
@@ -119,6 +125,7 @@ class AuthControllerTests {
 	}
 
 	@Test
+	@Story("HU-025: Inicio de sesión en la aplicación web (Login)")
 	void shouldValidateToken() throws Exception {
 		when(this.jwtUtils.validateJwtToken(token)).thenReturn(true);
 
@@ -128,6 +135,7 @@ class AuthControllerTests {
 	}
 
 	@Test
+	@Story("HU-025: Inicio de sesión en la aplicación web (Login)")
 	void shouldNotValidateToken() throws Exception {
 		when(this.jwtUtils.validateJwtToken(token)).thenReturn(false);
 
@@ -137,6 +145,7 @@ class AuthControllerTests {
 	}
 
 	@Test
+	@Story("HU-026: Cierre de sesión seguro (Logout)")
 	void shouldSignoutUser() throws Exception {
 		mockMvc.perform(post(BASE_URL + "/signout").with(csrf()))
 				.andExpect(status().isOk())
@@ -144,6 +153,7 @@ class AuthControllerTests {
 	}
 
 	@Test
+	@Story("HU-024: Registro de un nuevo usuario en el sistema (Sign-up)")
 	void shouldRegisterUser() throws Exception {
 		when(this.userService.existsUser(signupRequest.getUsername())).thenReturn(false);
 		doNothing().when(this.authService).createUser(signupRequest);
@@ -154,6 +164,7 @@ class AuthControllerTests {
 	}
 
 	@Test
+	@Story("HU-024: Registro de un nuevo usuario en el sistema (Sign-up)")
 	void shouldNotRegisterUserWithExistingUsername() throws Exception {
 		when(this.userService.existsUser(signupRequest.getUsername())).thenReturn(true);
 
@@ -163,6 +174,7 @@ class AuthControllerTests {
 	}
 
 	@Test
+	@Story("HU-024: Registro de un nuevo usuario en el sistema (Sign-up)")
 	void shouldNotRegisterUserWithExistingEmail() throws Exception {
 		when(this.userService.existsUser(signupRequest.getUsername())).thenReturn(false);
 		when(this.userService.existsEmail(signupRequest.getEmail())).thenReturn(true);

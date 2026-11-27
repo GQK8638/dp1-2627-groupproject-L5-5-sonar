@@ -51,16 +51,12 @@ public class SecurityConfiguration {
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(unauthorizedHandler))
 
                 .authorizeHttpRequests(auth -> auth
-                        // Recursos estáticos comunes (css, js, images, webjars…) públicos
                         .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
-                        // H2 Console accesible
                         .requestMatchers(PathRequest.toH2Console()).permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
 
-                        // Raíz / páginas públicas
                         .requestMatchers("/", "/oups").permitAll()
 
-                        // Swagger / OpenAPI accesible
                         .requestMatchers(
                                 "/v3/api-docs/**",
                                 "/swagger-ui.html",
@@ -68,28 +64,22 @@ public class SecurityConfiguration {
                                 "/swagger-resources/**")
                         .permitAll()
 
-                        // API pública
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/api/v1/developers").permitAll()
                         .requestMatchers("/api/v1/plan").permitAll()
 
-                        // Partidas: crear, unirse, lobby y expulsar
 						.requestMatchers("/api/v1/games/active").authenticated()
                         .requestMatchers("/api/v1/games/**").hasAuthority(PLAYER)
                         .requestMatchers("/api/v1/turns/**").hasAuthority(PLAYER)
 
-                        // Perfil del usuario autenticado (jugador o administrador)
                         .requestMatchers("/api/v1/profile", "/api/v1/profile/**").authenticated()
 
-                        // Directorio de usuarios de la comunidad (jugadores y administradores)
                         .requestMatchers("/api/v1/community/presence", "/api/v1/community/presence/**").hasAuthority(PLAYER)
                         .requestMatchers(HttpMethod.POST, "/api/v1/community/friendships/*").hasAuthority(PLAYER)
                         .requestMatchers("/api/v1/community/**", "/api/v1/users/directory").authenticated()
 
-                        // API restringida para administradores
                         .requestMatchers("/api/v1/users/**").hasAuthority(ADMIN)
 
-                        // El resto denegado
                         .anyRequest().denyAll())
 
                 .addFilterBefore(authenticationJwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);

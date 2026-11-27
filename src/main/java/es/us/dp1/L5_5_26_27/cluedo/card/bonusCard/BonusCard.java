@@ -29,10 +29,10 @@ public class BonusCard extends BaseEntity {
 	private BonusCardEffect effect;
 
 	@Column(nullable = false)
-	private boolean immediate; // true: efecto inmediato (RN-14); false: almacenable en mano (RN-14)
+	private boolean immediate; 
 
 	@Column(nullable = false)
-	private boolean used; // true: ya ha sido consumida y descartada (RN-15)
+	private boolean used; 
 
 	@Column(name = "deck_order")
 	private Integer deckOrder;

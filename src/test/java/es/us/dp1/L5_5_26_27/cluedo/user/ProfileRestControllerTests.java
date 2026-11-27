@@ -37,11 +37,16 @@ import es.us.dp1.L5_5_26_27.cluedo.exceptions.UsernameAlreadyExistsException;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ControllerTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
 
 @Epic("Users & Admin Module")
 @Feature("Player profile")
 @Owner("DP1-team")
 @WebMvcTest(controllers = ProfileRestController.class, excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebSecurityConfigurer.class), excludeAutoConfiguration = SecurityConfiguration.class)
+@ControllerTest
+@IsolatedTest
 class ProfileRestControllerTests {
 
 	private static final String BASE_URL = "/api/v1/profile";
@@ -78,6 +83,7 @@ class ProfileRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@Story("HU-027: Visualización y edición del perfil personal del jugador")
 	void shouldReturnTheAuthenticatedProfile() throws Exception {
 		when(userService.findCurrentUser()).thenReturn(player);
 
@@ -94,6 +100,7 @@ class ProfileRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@Story("HU-027: Visualización y edición del perfil personal del jugador")
 	void shouldUpdateProfileAndRenewTheToken() throws Exception {
 		User updated = new User();
 		updated.setId(player.getId());
@@ -134,6 +141,7 @@ class ProfileRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@Story("HU-027: Visualización y edición del perfil personal del jugador")
 	void shouldRejectAUsernameThatAlreadyExists() throws Exception {
 		when(userService.updateCurrentProfile(any(ProfileUpdateRequest.class)))
 				.thenThrow(new UsernameAlreadyExistsException());
@@ -149,6 +157,7 @@ class ProfileRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@Story("HU-027: Visualización y edición del perfil personal del jugador")
 	void shouldRejectAnEmailThatAlreadyExists() throws Exception {
 		when(userService.updateCurrentProfile(any(ProfileUpdateRequest.class)))
 				.thenThrow(new EmailAlreadyExistsException());
@@ -162,6 +171,7 @@ class ProfileRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@Story("HU-027: Visualización y edición del perfil personal del jugador")
 	void shouldRejectAnInvalidProfile() throws Exception {
 		mockMvc.perform(put(BASE_URL).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(

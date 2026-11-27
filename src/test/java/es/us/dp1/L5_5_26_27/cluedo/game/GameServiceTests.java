@@ -45,12 +45,17 @@ import es.us.dp1.L5_5_26_27.cluedo.weapon.WeaponToken;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ServiceTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.SociableTest;
+import io.qameta.allure.Story;
 
 @Epic("Game Module")
 @Feature("Game Management")
 @Owner("BYP5449")
 @SpringBootTest
 @AutoConfigureTestDatabase
+@ServiceTest
+@SociableTest
 class GameServiceTests {
 
     @Autowired
@@ -74,6 +79,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
     void shouldCreateGame() {
         Game game = gameService.createGame("TestPartida", 4, CharacterType.AMAPOLA);
         assertNotNull(game.getId());
@@ -86,6 +92,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
     void shouldNotCreateGameWithShortName() {
         assertThrows(InvalidGameNameException.class,
                 () -> gameService.createGame("AB", 4, CharacterType.RUBIO));
@@ -95,6 +102,7 @@ class GameServiceTests {
     @CsvSource({ "3,2", "40,6" })
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
     void shouldAcceptGameCreationAtInclusiveBoundaries(int nameLength, int maxPlayers) {
         String name = "G".repeat(nameLength);
 
@@ -108,6 +116,7 @@ class GameServiceTests {
     @ValueSource(ints = { 1, 7 })
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
     void shouldRejectPlayerCountsOutsideInclusiveBoundaries(int maxPlayers) {
         assertThrows(InvalidPlayerCountException.class,
                 () -> gameService.createGame("PartidaLimite", maxPlayers, CharacterType.RUBIO));
@@ -117,6 +126,7 @@ class GameServiceTests {
     @ValueSource(ints = { 0, 2, 41 })
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
     void shouldRejectGameNamesOutsideInclusiveBoundaries(int nameLength) {
         String name = "G".repeat(nameLength);
 
@@ -130,6 +140,7 @@ class GameServiceTests {
     @ValueSource(strings = { "  " })
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
     void shouldRejectMissingOrBlankGameNames(String name) {
         assertThrows(InvalidGameNameException.class,
                 () -> gameService.createGame(name, 4, CharacterType.RUBIO));
@@ -138,6 +149,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
     void shouldRejectMissingPlayerLimit() {
         assertThrows(InvalidPlayerCountException.class,
                 () -> gameService.createGame("PartidaLimite", null, CharacterType.RUBIO));
@@ -146,6 +158,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-003: Seleccionar personaje.")
     void shouldNotCreateGameWithNullCharacter() {
         assertThrows(CharacterSelectionRequiredException.class,
                 () -> gameService.createGame("TestPartida", 4, null));
@@ -154,6 +167,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-001: Configuración inicial de una nueva partida")
     void shouldNotCreateGameWithInvalidMaxPlayers() {
         assertThrows(InvalidPlayerCountException.class,
                 () -> gameService.createGame("TestPartida", 7, CharacterType.BLANCO));
@@ -162,6 +176,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-004: Acceso y visualización de la sala de espera (Lobby).")
     void shouldStartGameAndInitializeBoard() {
         Game game = gameService.createGame("PartidaInicio", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -180,6 +195,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-004: Acceso y visualización de la sala de espera (Lobby).")
     void shouldNotStartGameWithOnlyOnePlayer() {
         Game game = gameService.createGame("SoloPartida", 4, CharacterType.AMAPOLA);
         assertThrows(InsufficientPlayersException.class,
@@ -189,6 +205,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-004: Acceso y visualización de la sala de espera (Lobby).")
     void shouldNotStartGameIfNotHost() {
         Game game = gameService.createGame("PartidaHost", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -203,6 +220,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-004: Acceso y visualización de la sala de espera (Lobby).")
     void shouldNotStartGameIfAlreadyStarted() {
         Game game = gameService.createGame("PartidaRepetida", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -220,6 +238,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-004: Acceso y visualización de la sala de espera (Lobby).")
     void getGameState_duringWaiting_returnsEmptyTokensAndCards() {
         Game game = gameService.createGame("EstadoEspera", 4, CharacterType.AMAPOLA);
 
@@ -235,6 +254,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-019: Consultar una carta neutral en una partida de dos jugadores")
     void getGameState_withTwoPlayers_returnsSixWeaponTokensAndSevenCardsEach() {
         Game game = gameService.createGame("DosJugadores", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -260,6 +280,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-021: Detección del fin de partida y anuncio del ganador.")
     void getGameState_revealsSolutionOnlyAfterGameEnds() {
         Game game = gameService.createGame("SolucionFinal", 2, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -295,6 +316,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-013: Ver mis cartas.")
     void getGameState_eachPlayerReceivesOnlyTheirOwnHand() {
         Game game = gameService.createGame("PartidaManos", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -321,6 +343,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-018: Preparar el sobre y repartir las cartas.")
     void getGameState_withThreePlayers_noFaceUpCards() {
         Game game = gameService.createGame("TresJugadores", 6, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -342,6 +365,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-010: Robar carta de Pista (Casilla Bonus).")
     void getGameState_returnsOnlyCurrentPlayersBonusCards() {
         Game game = gameService.createGame("CartasBonusPrivadas", 3, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -375,6 +399,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-018: Preparar el sobre y repartir las cartas.")
     void getGameState_withFourPlayers_returnsTwoFaceUpCards() {
         Game game = gameService.createGame("CuatroJugadores", 6, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -398,6 +423,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player2", password = "0wn3r")
     @Transactional
+    @Story("HU-004: Acceso y visualización de la sala de espera (Lobby).")
     void getGameState_withNonExistentCode_throwsResourceNotFoundException() {
         assertThrows(ResourceNotFoundException.class,
                 () -> gameService.getGameState("NOEXIS"));
@@ -406,6 +432,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-004: Acceso y visualización de la sala de espera (Lobby).")
     void getGameState_whenUserNotParticipant_throwsAccessDeniedException() {
         Game game = gameService.createGame("PartidaPrivada", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -418,6 +445,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-002: Validar el acceso a una partida privada")
     void validateAccess_success() {
         Game game = gameService.createGame("PartidaValida", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -433,6 +461,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-002: Validar el acceso a una partida privada")
     void validateAccess_withNonExistentCode_throwsResourceNotFoundException() {
         assertThrows(ResourceNotFoundException.class,
                 () -> gameService.validateAccess("NOEXISTE"));
@@ -441,6 +470,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-002: Validar el acceso a una partida privada")
     void validateAccess_whenGameAlreadyStarted_throwsGameNotWaitingException() {
         Game game = gameService.createGame("PartidaIniciada", 2, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -460,6 +490,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-002: Validar el acceso a una partida privada")
     void validateAccess_whenUserAlreadyInGame_throwsPlayerAlreadyInGameException() {
         Game game = gameService.createGame("PartidaPropia", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -472,6 +503,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-002: Validar el acceso a una partida privada")
     void validateAccess_whenGameIsFull_throwsGameFullException() {
         Game game = gameService.createGame("PartidaLlena", 2, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -488,6 +520,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-005: Expulsión de jugadores en el Lobby.")
     void kickPlayer_success() {
         Game game = gameService.createGame("PartidaKick", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -509,6 +542,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-005: Expulsión de jugadores en el Lobby.")
     void kickPlayer_whenNotHost_throwsAccessDeniedException() {
         Game game = gameService.createGame("PartidaKickNoHost", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -531,6 +565,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-005: Expulsión de jugadores en el Lobby.")
     void kickPlayer_whenHostKicksThemselves_throwsHostCannotKickSelfException() {
         Game game = gameService.createGame("PartidaKickSelf", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -545,6 +580,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-005: Expulsión de jugadores en el Lobby.")
     void kickPlayer_withNonExistentPlayerId_throwsResourceNotFoundException() {
         Game game = gameService.createGame("PartidaKick404", 4, CharacterType.AMAPOLA);
         String code = game.getCode();
@@ -557,6 +593,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-005: Expulsión de jugadores en el Lobby.")
     void kickPlayer_whenPlayerBelongsToAnotherGame_throwsResourceNotFoundException() {
         Game game1 = gameService.createGame("PartidaUno", 4, CharacterType.AMAPOLA);
         asUser("player2");
@@ -576,6 +613,7 @@ class GameServiceTests {
     @Test
     @WithMockUser(username = "player1", password = "0wn3r")
     @Transactional
+    @Story("HU-005: Expulsión de jugadores en el Lobby.")
     void kickPlayer_whenGameAlreadyStarted_throwsGameNotWaitingException() {
         Game game = gameService.createGame("PartidaKickStarted", 2, CharacterType.AMAPOLA);
         String code = game.getCode();

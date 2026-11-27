@@ -55,11 +55,17 @@ import es.us.dp1.L5_5_26_27.cluedo.weapon.WeaponType;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ServiceTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
+import io.qameta.allure.Description;
 
 @Epic("Accusation Module")
 @Feature("Final accusation")
 @Owner("DP1-team")
 @ExtendWith(MockitoExtension.class)
+@ServiceTest
+@IsolatedTest
 class AccusationServiceTests {
 
 	@Mock
@@ -116,6 +122,8 @@ class AccusationServiceTests {
 	}
 
 	@Test
+	@Story("HU-021: Detección del fin de partida y anuncio del ganador.")
+	@Description("La acusacion correcta termina la partida y registra al jugador como ganador.")
 	void shouldEndGameAndSetWinnerForCorrectAccusation() {
 		CharacterType character = CharacterType.values()[0];
 		WeaponType weapon = WeaponType.values()[0];
@@ -143,6 +151,8 @@ class AccusationServiceTests {
 	}
 
 	@Test
+	@Story("HU-020: Formular la acusación final en la casilla central.")
+	@Description("Una acusacion incorrecta elimina al jugador y revela las cartas coincidentes sin terminar la partida.")
 	void shouldEliminatePlayerAndRevealMatchingHiddenCardsForWrongAccusation() {
 		CharacterType actualCharacter = CharacterType.values()[0];
 		CharacterType accusedCharacter = CharacterType.values()[1];
@@ -168,6 +178,7 @@ class AccusationServiceTests {
 	}
 
 	@Test
+	@Story("HU-020: Formular la acusación final en la casilla central.")
 	void shouldRejectAccusationWhenOnlyTwoSolutionCardsMatch() {
 		Solution solution = solution(CharacterType.values()[0], WeaponType.values()[0], RoomType.KITCHEN);
 		when(solutionRepository.findByGame(game)).thenReturn(Optional.of(solution));
@@ -183,6 +194,7 @@ class AccusationServiceTests {
 	}
 
 	@Test
+	@Story("HU-020: Formular la acusación final en la casilla central.")
 	void shouldRejectAccusationFromOutsideCenterRoom() {
 		Box hallway = new Box();
 		player.setCurrentBox(hallway);
@@ -196,6 +208,7 @@ class AccusationServiceTests {
 	}
 
 	@Test
+	@Story("HU-020: Formular la acusación final en la casilla central.")
 	void shouldRejectAccusationWhenThePlayerHasNoBox() {
 		player.setCurrentBox(null);
 
@@ -205,6 +218,7 @@ class AccusationServiceTests {
 	}
 
 	@Test
+	@Story("HU-020: Formular la acusación final en la casilla central.")
 	void shouldRejectAccusationFromAnEliminatedPlayer() {
 		player.setEliminated(true);
 
@@ -217,6 +231,7 @@ class AccusationServiceTests {
 	}
 
 	@Test
+	@Story("HU-020: Formular la acusación final en la casilla central.")
 	void shouldRejectAccusationWhenItIsNotThePlayersTurn() {
 		Player other = new Player();
 		other.setId(2);
@@ -231,6 +246,7 @@ class AccusationServiceTests {
 	}
 
 	@Test
+	@Story("HU-020: Formular la acusación final en la casilla central.")
 	void shouldRejectAccusationWhenTheGameHasNotStarted() {
 		game.setStatus(GameStatus.WAITING);
 
@@ -241,6 +257,7 @@ class AccusationServiceTests {
 	}
 
 	@Test
+	@Story("HU-020: Formular la acusación final en la casilla central.")
 	void shouldRejectAccusationWhenTheGameDoesNotExist() {
 		when(gameRepository.findByCode("ABC123")).thenReturn(Optional.empty());
 
@@ -250,6 +267,7 @@ class AccusationServiceTests {
 	}
 
 	@Test
+	@Story("HU-020: Formular la acusación final en la casilla central.")
 	void shouldRejectABlankGameCode() {
 		assertThrows(InvalidGameCodeException.class,
 				() -> accusationService.accuse("  ", new AccusationRequest(CharacterType.values()[0],
@@ -258,6 +276,7 @@ class AccusationServiceTests {
 	}
 
 	@Test
+	@Story("HU-020: Formular la acusación final en la casilla central.")
 	void shouldRejectAccusationWhenThePlayerIsNotInTheGame() {
 		when(playerRepository.findByGameAndUser(game, user)).thenReturn(Optional.empty());
 
@@ -267,6 +286,7 @@ class AccusationServiceTests {
 	}
 
 	@Test
+	@Story("HU-020: Formular la acusación final en la casilla central.")
 	void shouldRejectAccusationWhenThereIsNoActiveTurn() {
 		when(turnRepository.findFirstByGameAndStatusOrderByTurnNumberDesc(game, TurnStatus.ACTIVE))
 				.thenReturn(Optional.empty());
@@ -277,6 +297,7 @@ class AccusationServiceTests {
 	}
 
 	@Test
+	@Story("HU-020: Formular la acusación final en la casilla central.")
 	void shouldRejectAccusationWhenTheSolutionDoesNotExist() {
 		when(solutionRepository.findByGame(game)).thenReturn(Optional.empty());
 

@@ -30,8 +30,17 @@ import es.us.dp1.L5_5_26_27.cluedo.boxMovement.MoveRequest;
 import es.us.dp1.L5_5_26_27.cluedo.configuration.SecurityConfiguration;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.AccessDeniedException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ControllerTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 
 @WebMvcTest(controllers = BoardController.class, excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebSecurityConfigurer.class), excludeAutoConfiguration = SecurityConfiguration.class)
+@Epic("Board Module")
+@Feature("Board movement")
+@ControllerTest
+@IsolatedTest
 class BoardControllerTests {
 
 	@Autowired
@@ -46,6 +55,7 @@ class BoardControllerTests {
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
 	@DisplayName("GET /api/v1/games/{gameId}/board/reachable devuelve 200 con lista de ReachableBoxDto")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldGetReachableBoxes() throws Exception {
 		Box box1 = new Box();
 		box1.setId(50);
@@ -78,6 +88,7 @@ class BoardControllerTests {
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
 	@DisplayName("POST /api/v1/games/{gameId}/board/move movimiento válido devuelve 200 con MoveResponse")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldMovePlayerSuccessfully() throws Exception {
 		MoveRequest request = new MoveRequest(75, 4);
 
@@ -103,6 +114,7 @@ class BoardControllerTests {
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
 	@DisplayName("POST /api/v1/games/{gameId}/board/move movimiento ilegal devuelve 400 Bad Request")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldReturnBadRequestWhenMoveIsIllegal() throws Exception {
 		MoveRequest request = new MoveRequest(999, 2);
 
@@ -120,6 +132,7 @@ class BoardControllerTests {
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
 	@DisplayName("GET /api/v1/games/{gameId}/board/reachable devuelve 403 Forbidden cuando el usuario no tiene acceso")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldReturnForbiddenWhenUserCannotAccessReachable() throws Exception {
 		when(boardService.getReachableBoxes(eq("1"), eq(3)))
 				.thenThrow(new AccessDeniedException("No es tu turno para moverte"));
@@ -134,6 +147,7 @@ class BoardControllerTests {
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
 	@DisplayName("GET /api/v1/games/{gameId}/board/reachable devuelve 404 Not Found cuando la partida no existe")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldReturnNotFoundWhenGameDoesNotExistForReachable() throws Exception {
 		when(boardService.getReachableBoxes(eq("99"), eq(3)))
 				.thenThrow(new ResourceNotFoundException("Partida", "id/código", "99"));
@@ -147,6 +161,7 @@ class BoardControllerTests {
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
 	@DisplayName("POST /api/v1/games/{gameId}/board/move devuelve 403 Forbidden cuando el usuario no tiene permiso")
+	@Story("HU-008: Movimiento de la ficha por el tablero hacia una habitación.")
 	void shouldReturnForbiddenWhenUserCannotMove() throws Exception {
 		MoveRequest request = new MoveRequest(75, 4);
 

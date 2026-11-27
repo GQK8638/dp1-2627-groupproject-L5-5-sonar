@@ -1,0 +1,100 @@
+@startuml
+' Vista parcial generada a partir de LayersUMLPackageDiagram.iuml.
+' Si cambia una dependencia, hay que actualizar ambos ficheros.
+left to right direction
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam packageFontStyle bold
+hide empty members
+title Usuarios, seguridad y elementos transversales
+
+package "Presentación" {
+  class AuthController <<controller>>
+  class UserRestController <<controller>>
+  class ProfileRestController <<controller>>
+  class CommunityRestController <<controller>>
+  class FriendshipRestController <<controller>>
+  class DevelopersController <<controller>>
+  class ExceptionHandlerController <<controller advice>>
+}
+
+package "Seguridad" {
+  class SecurityConfiguration <<configuration>>
+  class AuthTokenFilter <<filter>>
+  class AuthEntryPointJwt <<component>>
+  class JwtUtils <<component>>
+}
+
+package "Lógica de negocio" {
+  class AuthService <<service>>
+  class UserService <<service>>
+  class AuthoritiesService <<service>>
+  class UserDetailsServiceImpl <<service>>
+  class FriendshipService <<service>>
+}
+
+package "Persistencia" {
+  class UserRepository <<repository>> {
+    {method} «Query» findAllByAuthority(auth: String): Iterable<User>
+  }
+  class AuthoritiesRepository <<repository>> {
+    {method} «Query» findByName(authority: String): Optional<Authorities>
+  }
+  class FriendshipRepository <<repository>> {
+    {method} «Query» acceptPending(id: Integer, recipient: User): int
+    {method} «Query» rejectPending(id: Integer, recipient: User): int
+    {method} «Query» removeAccepted(id: Integer, member: User): int
+  }
+  class PlayerRepository <<repository>> {
+    {method} «Query» countFinishedGamesByUserId(userId: Integer): long
+    {method} «Query» countWinsByUserId(userId: Integer): long
+  }
+}
+
+AuthController --> AuthService
+AuthController --> UserService
+AuthController --> JwtUtils
+UserRestController --> UserService
+UserRestController --> AuthoritiesService
+ProfileRestController --> UserService
+ProfileRestController --> JwtUtils
+CommunityRestController --> UserService
+FriendshipRestController --> FriendshipService
+SecurityConfiguration --> AuthTokenFilter
+SecurityConfiguration --> AuthEntryPointJwt
+SecurityConfiguration --> UserDetailsServiceImpl
+AuthTokenFilter --> JwtUtils
+AuthTokenFilter --> UserDetailsServiceImpl
+AuthService --> UserService
+AuthService --> AuthoritiesService
+UserDetailsServiceImpl --> UserRepository
+UserService --> UserRepository
+UserService --> PlayerRepository
+AuthoritiesService --> AuthoritiesRepository
+FriendshipService --> FriendshipRepository
+FriendshipService --> UserService
+note bottom of UserRestController
+  <b>«throws»</b>
+  AccessDeniedException
+  IllegalArgumentException
+end note
+note bottom of UserService
+  <b>«throws»</b>
+  EmailAlreadyExistsException
+  IllegalArgumentException
+  ResourceNotFoundException
+  UsernameAlreadyExistsException
+end note
+note bottom of AuthoritiesService
+  <b>«throws»</b>
+  ResourceNotFoundException
+end note
+note bottom of FriendshipService
+  <b>«throws»</b>
+  IllegalArgumentException
+  ResourceNotFoundException
+end note
+@enduml

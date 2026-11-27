@@ -1,0 +1,92 @@
+@startuml
+' Vista parcial generada a partir de LayersUMLPackageDiagram.iuml.
+' Si cambia una dependencia, hay que actualizar ambos ficheros.
+left to right direction
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam packageFontStyle bold
+hide empty members
+title Sugerencias y acusación
+
+package "Presentación" {
+  class AccusationRestController <<controller>>
+  class SuggestionRestController <<controller>>
+}
+
+package "Lógica de negocio" {
+  class AccusationService <<service>>
+  class SuggestionService <<service>>
+}
+
+package "Otros módulos (referencia)" #F4F4F4 {
+  class UserService <<service>>
+  class TurnService <<service>>
+  class BoardService <<service>>
+  class CardService <<service>>
+  class WeaponTokenService <<service>>
+  class CharacterTokenService <<service>>
+}
+
+package "Persistencia" {
+  class GameRepository <<repository>> {
+    {method} «Query» findHistoryByUserAndStatus(user: User, status: GameStatus): List<Game>
+  }
+  class PlayerRepository <<repository>> {
+    {method} «Query» countFinishedGamesByUserId(userId: Integer): long
+    {method} «Query» countWinsByUserId(userId: Integer): long
+  }
+  class TurnRepository <<repository>>
+  class SolutionRepository <<repository>>
+  class SuggestionRepository <<repository>>
+  class NeutralCardConsultationRepository <<repository>>
+}
+
+AccusationRestController --> AccusationService
+SuggestionRestController --> SuggestionService
+AccusationService --> GameRepository
+AccusationService --> PlayerRepository
+AccusationService --> TurnRepository
+AccusationService --> SolutionRepository
+AccusationService --> UserService
+AccusationService --> TurnService
+AccusationService --> CardService
+SuggestionService --> GameRepository
+SuggestionService --> PlayerRepository
+SuggestionService --> TurnRepository
+SuggestionService --> SuggestionRepository
+SuggestionService --> NeutralCardConsultationRepository
+SuggestionService --> UserService
+SuggestionService --> TurnService
+SuggestionService --> BoardService
+SuggestionService --> CardService
+SuggestionService --> WeaponTokenService
+SuggestionService --> CharacterTokenService
+note bottom of AccusationService
+  <b>«throws»</b>
+  AccusationOutsideCenterException
+  GameNotStartedException
+  InvalidGameCodeException
+  NoActiveTurnException
+  NotYourTurnException
+  PlayerEliminatedException
+  PlayerNotInGameException
+  ResourceNotFoundException
+end note
+note bottom of SuggestionService
+  <b>«throws»</b>
+  CardNotOwnedException
+  GameNotStartedException
+  GameRuleException
+  InvalidGameCodeException
+  NoActiveTurnException
+  NotYourTurnException
+  PlayerEliminatedException
+  PlayerNotInGameException
+  ResourceNotFoundException
+  SuggestionAlreadyMadeException
+  SuggestionAlreadyResolvedException
+end note
+@enduml

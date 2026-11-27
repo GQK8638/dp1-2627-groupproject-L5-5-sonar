@@ -24,12 +24,17 @@ import es.us.dp1.L5_5_26_27.cluedo.exceptions.UsernameAlreadyExistsException;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Owner;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ServiceTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.SociableTest;
+import io.qameta.allure.Story;
 
 @Epic("Users & Admin Module")
 @Feature("Users Management")
 @Owner("DP1-tutors")
 @SpringBootTest
 @AutoConfigureTestDatabase
+@ServiceTest
+@SociableTest
 class UserServiceTests {
 
 	@Autowired
@@ -58,18 +63,21 @@ class UserServiceTests {
 	}
 
 	@Test
+	@Story("HU-028: Visualización del listado global de usuarios registrados")
 	void shouldFindAllUsers() {
 		List<User> users = (List<User>) this.userService.findAll();
 		assertEquals(16, users.size());
 	}
 
 	@Test
+	@Story("HU-028: Visualización del listado global de usuarios registrados")
 	void shouldFindUsersByUsername() {
 		User user = this.userService.findUser("player1");
 		assertEquals("player1", user.getUsername());
 	}
 
 	@Test
+	@Story("HU-030: Consultar perfiles de usuario (Read)")
 	void shouldFindUsersByAuthority() {
 		List<User> owners = (List<User>) this.userService.findAllByAuthority("PLAYER");
 		assertEquals(15, owners.size());
@@ -82,17 +90,20 @@ class UserServiceTests {
 	}
 
 	@Test
+	@Story("HU-030: Consultar perfiles de usuario (Read)")
 	void shouldNotFindUserByIncorrectUsername() {
 		assertThrows(ResourceNotFoundException.class, () -> this.userService.findUser("usernotexists"));
 	}
 
 	@Test
+	@Story("HU-030: Consultar perfiles de usuario (Read)")
 	void shouldFindSingleUser() {
 		User user = this.userService.findUser(4);
 		assertEquals("player1", user.getUsername());
 	}
 
 	@Test
+	@Story("HU-030: Consultar perfiles de usuario (Read)")
 	void shouldNotFindSingleUserWithBadID() {
 		assertThrows(ResourceNotFoundException.class, () -> this.userService.findUser(100));
 	}
@@ -109,6 +120,7 @@ class UserServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-031: Actualizar perfiles de usuario (Update)")
 	void shouldUpdateUser() {
 		int idToUpdate = 1;
 		String newName="Change";
@@ -121,6 +133,7 @@ class UserServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-029: Crear perfiles de usuario (Create)")
 	void shouldInsertUser() {
 		int count = ((Collection<User>) this.userService.findAll()).size();
 
@@ -143,6 +156,7 @@ class UserServiceTests {
 	@Test
 	@Transactional
 	@WithMockUser(username = "player1")
+	@Story("HU-027: Visualización y edición del perfil personal del jugador")
 	void shouldUpdateOnlyUsernameEmailAndAvatar() {
 		User before = this.userService.findUser("player1");
 		String password = before.getPassword();
@@ -162,6 +176,7 @@ class UserServiceTests {
 	@Test
 	@Transactional
 	@WithMockUser(username = "player1")
+	@Story("HU-027: Visualización y edición del perfil personal del jugador")
 	void shouldAllowKeepingTheCurrentUsernameAndEmail() {
 		User updated = this.userService.updateCurrentProfile(
 				new ProfileUpdateRequest("player1", "player1@cluedo.test", "/images/personajes/Rubio.png"));
@@ -174,6 +189,7 @@ class UserServiceTests {
 	@Test
 	@Transactional
 	@WithMockUser(username = "player1")
+	@Story("HU-027: Visualización y edición del perfil personal del jugador")
 	void shouldClearABlankAvatar() {
 		User updated = this.userService.updateCurrentProfile(
 				new ProfileUpdateRequest("  player1  ", "  player1@cluedo.test  ", "   "));
@@ -185,6 +201,7 @@ class UserServiceTests {
 
 	@Test
 	@WithMockUser(username = "player1")
+	@Story("HU-027: Visualización y edición del perfil personal del jugador")
 	void shouldRejectUsernameOwnedByAnotherUser() {
 		UsernameAlreadyExistsException exception = assertThrows(UsernameAlreadyExistsException.class,
 				() -> this.userService.updateCurrentProfile(
@@ -196,6 +213,7 @@ class UserServiceTests {
 
 	@Test
 	@WithMockUser(username = "player1")
+	@Story("HU-027: Visualización y edición del perfil personal del jugador")
 	void shouldRejectEmailOwnedByAnotherUser() {
 		EmailAlreadyExistsException exception = assertThrows(EmailAlreadyExistsException.class,
 				() -> this.userService.updateCurrentProfile(
@@ -206,6 +224,7 @@ class UserServiceTests {
 	}
 
 	@Test
+	@Story("HU-028: Visualización del listado global de usuarios registrados")
 	void shouldFindPublicUsersPaginated() {
 		Page<PublicUserResponse> page = this.userService.findPublicUsers(null, PageRequest.of(0, 5));
 		assertNotNull(page);
@@ -216,6 +235,7 @@ class UserServiceTests {
 	}
 
 	@Test
+	@Story("HU-028: Visualización del listado global de usuarios registrados")
 	void shouldFindPublicUsersFilteredBySearch() {
 		Page<PublicUserResponse> page = this.userService.findPublicUsers("player1", PageRequest.of(0, 10));
 		assertNotNull(page);
@@ -224,6 +244,7 @@ class UserServiceTests {
 	}
 
 	@Test
+	@Story("HU-028: Visualización del listado global de usuarios registrados")
 	void shouldReturnEmptyPageWhenSearchMatchesNoUsers() {
 		Page<PublicUserResponse> page = this.userService.findPublicUsers("nonexistent_user_xyz", PageRequest.of(0, 10));
 		assertNotNull(page);
@@ -233,6 +254,7 @@ class UserServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-031: Actualizar perfiles de usuario (Update)")
 	void shouldUpdateUserFieldsAsAdmin() {
 		int idToUpdate = 5; // player2
 		User user = this.userService.findUser(idToUpdate);
@@ -255,6 +277,7 @@ class UserServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-031: Actualizar perfiles de usuario (Update)")
 	void shouldRejectUpdateUserWithDuplicateUsername() {
 		int idToUpdate = 5; // player2
 		User payload = new User();
@@ -266,6 +289,7 @@ class UserServiceTests {
 
 	@Test
 	@Transactional
+	@Story("HU-031: Actualizar perfiles de usuario (Update)")
 	void shouldRejectUpdateUserWithDuplicateEmail() {
 		int idToUpdate = 5; // player2
 		User payload = new User();

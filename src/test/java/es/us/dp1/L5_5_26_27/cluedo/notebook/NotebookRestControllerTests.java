@@ -25,11 +25,20 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.us.dp1.L5_5_26_27.cluedo.configuration.SecurityConfiguration;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.ControllerTest;
+import es.us.dp1.lx_xy_24_25.your_game_name.testing.IsolatedTest;
+import io.qameta.allure.Story;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 
 @WebMvcTest(
 		controllers = NotebookRestController.class,
 		excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebSecurityConfigurer.class),
 		excludeAutoConfiguration = SecurityConfiguration.class)
+@Epic("Notebook Module")
+@Feature("Investigation notebook")
+@ControllerTest
+@IsolatedTest
 class NotebookRestControllerTests {
 
 	@Autowired
@@ -43,6 +52,7 @@ class NotebookRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@Story("HU-014: Consultar mi libreta de investigación.")
 	void shouldReturnCurrentPlayersNotebookMarks() throws Exception {
 		when(notebookService.getMarks("TEST01")).thenReturn(List.of(
 				new NotebookMarkResponse(
@@ -58,6 +68,7 @@ class NotebookRestControllerTests {
 
 	@Test
 	@WithMockUser(username = "player1", authorities = { "PLAYER" })
+	@Story("HU-015: Marcar mis anotaciones en la libreta.")
 	void shouldUpdateNotebookMark() throws Exception {
 		NotebookMarkResponse updated = new NotebookMarkResponse(
 				42, NotebookCategory.SUSPECT, CharacterType.PRADO, null, null, NotebookMarkValue.CONFIRMED);
