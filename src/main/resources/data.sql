@@ -18,4 +18,5 @@ INSERT INTO appusers(id,username,password,authority,email,account_status) VALUES
 INSERT INTO appusers(id,username,password,authority,email,account_status) VALUES (15,'JCN1074','$2a$10$DaS6KIEfF5CRTFrxIoGc7emY3BpZZ0.fVjwA3NiJ.BjpGNmocaS3e',2,'jcn1074@cluedo.test','ACTIVE');
 INSERT INTO appusers(id,username,password,authority,email,account_status) VALUES (16,'GQK8638','$2a$10$DaS6KIEfF5CRTFrxIoGc7emY3BpZZ0.fVjwA3NiJ.BjpGNmocaS3e',2,'gqk8638@cluedo.test','ACTIVE');
 INSERT INTO appusers(id,username,password,authority,email,account_status) VALUES (17,'MMT1651','$2a$10$DaS6KIEfF5CRTFrxIoGc7emY3BpZZ0.fVjwA3NiJ.BjpGNmocaS3e',2,'mmt1651@cluedo.test','ACTIVE');
+INSERT INTO appusers(id,username,password,authority,email,account_status) VALUES (18,'BTT1276','$2a$10$DaS6KIEfF5CRTFrxIoGc7emY3BpZZ0.fVjwA3NiJ.BjpGNmocaS3e',2,'byp5449@cluedo.test','ACTIVE');
 INSERT INTO appusers(id,username,password,authority,email,account_status) VALUES (19,'BYP5449','$2a$10$DaS6KIEfF5CRTFrxIoGc7emY3BpZZ0.fVjwA3NiJ.BjpGNmocaS3e',2,'byp5449@cluedo.test','ACTIVE');
