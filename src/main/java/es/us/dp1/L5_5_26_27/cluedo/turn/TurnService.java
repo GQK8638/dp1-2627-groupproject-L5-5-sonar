@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Consumer;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -217,7 +218,7 @@ public class TurnService {
 	public Turn finishTurn(Integer turnId) {
 		Turn turn = findTurn(turnId);
 		validateAction(turn);
-		return advanceTurn(turn, TurnStatus.FINISHED);
+		return advanceTurn(turn, Turn::finish);
 	}
 
 	@Transactional(readOnly = true)
@@ -228,7 +229,7 @@ public class TurnService {
 
 	@Transactional(readOnly = true)
 	public void validateAction(Turn turn) {
-		if (turn.getStatus() != TurnStatus.ACTIVE) {
+		if (!turn.getStatus().isActive()) {
 			throw new TurnNotActiveException();
 		}
 		User current = userService.findCurrentUser();
@@ -244,12 +245,12 @@ public class TurnService {
 	@Transactional
 	public void finishExpiredTurns() {
 		for (Turn turn : turnRepository.findByStatusAndExpiresAtLessThanEqual(TurnStatus.ACTIVE, Instant.now())) {
-			advanceTurn(turn, TurnStatus.TIMEOUT);
+			advanceTurn(turn, Turn::timeout);
 		}
 	}
 
-	private Turn advanceTurn(Turn current, TurnStatus finalStatus) {
-		current.setStatus(finalStatus);
+	private Turn advanceTurn(Turn current, Consumer<Turn> transition) {
+		transition.accept(current);
 		turnRepository.save(current);
 
 		List<Player> players = playerRepository.findByGameOrderByIdAsc(current.getGame()).stream()
