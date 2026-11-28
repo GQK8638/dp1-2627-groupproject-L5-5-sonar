@@ -352,7 +352,7 @@ public class GameService {
 		return gameRepository.save(game);
 	}
 
-	private Game findWaitingGame(String code) {
+	Game findWaitingGame(String code) {
 		String normalized = normalizeCode(code);
 		Game game = gameRepository.findByCode(normalized)
 				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalized));
