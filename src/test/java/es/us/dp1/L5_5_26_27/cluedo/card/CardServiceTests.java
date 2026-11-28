@@ -29,6 +29,7 @@ import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRevealRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeck;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeckRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardService;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.builder.BonusDeckDirector;
 import es.us.dp1.L5_5_26_27.cluedo.card.builder.GameDeckDirector;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
@@ -84,8 +85,9 @@ class CardServiceTests {
 
 		GameDeckDirector director = new GameDeckDirector(gameDeckRepository, solutionRepository,
 				gameCardRepository, playerRepository);
+		BonusDeckDirector bonusDirector = new BonusDeckDirector(bonusDeckRepository, bonusCardRepository);
 		BonusCardService bonusSvc = new BonusCardService(bonusCardRepository, bonusDeckRepository,
-				bonusCardRevealRepository, gameCardRepository);
+				bonusCardRevealRepository, gameCardRepository, bonusDirector);
 		cardService = new CardService(gameCardRepository, gameDeckRepository, director, bonusSvc);
 	}
 

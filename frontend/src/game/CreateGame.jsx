@@ -103,7 +103,7 @@ export default function CreateGame() {
                     <div className="identity-section">
                         <div className="identity-header">
                             <h3>Selecciona tu identidad</h3>
-                            <span>Se bloquea para otros jugadores al confirmar</span>
+                            <span>Borde verde: disponible · Amarillo: seleccionado</span>
                         </div>
                         <div className="characters-grid">
                             {characters.map((char) => {
@@ -112,7 +112,7 @@ export default function CreateGame() {
                                 return (
                                     <div
                                         key={char.id}
-                                        className={`character-card char-${char.id} ${selectCard ? 'has-card-image' : ''} ${isSelected ? 'selected' : ''}`}
+                                        className={`character-card char-${char.id} ${selectCard ? 'has-card-image' : ''} available ${isSelected ? 'selected' : ''}`}
                                         onClick={() => setSelectedCharacter(char.id)}
                                         title={char.name}
                                         aria-label={`Seleccionar ${char.name}`}

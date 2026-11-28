@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import './estilos.css';
 import logoCluedo from '../static/images/Cluedo_logo.png'
@@ -17,7 +17,31 @@ export default function SelectCharacter() {
     const [selectedCharacter, setSelectedCharacter] = useState(null);
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [occupiedCharacters, setOccupiedCharacters] = useState([]);
+    const [isLoadingPlayers, setIsLoadingPlayers] = useState(true);
+    const [playersLoadFailed, setPlayersLoadFailed] = useState(false);
     const navigate = useNavigate();
+
+    useEffect(() => {
+        let isMounted = true;
+        api.get(`/games/${encodeURIComponent(gameCode)}/join`)
+            .then(({ data }) => {
+                const occupied = (data?.players ?? [])
+                    .map((player) => String(player.character ?? '').toUpperCase())
+                    .filter(Boolean);
+                if (isMounted) setOccupiedCharacters(occupied);
+            })
+            .catch((loadError) => {
+                if (isMounted) {
+                    setPlayersLoadFailed(true);
+                    setError(getErrorMessage(loadError, 'No se ha podido consultar qué personajes están ocupados.'));
+                }
+            })
+            .finally(() => {
+                if (isMounted) setIsLoadingPlayers(false);
+            });
+        return () => { isMounted = false; };
+    }, [gameCode]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -61,23 +85,26 @@ export default function SelectCharacter() {
                     <div className="identity-section">
                         <div className="identity-header">
                             <h3>Personajes disponibles</h3>
-                            <span>Solo puedes elegir los que no estén ya ocupados</span>
+                            <span>{isLoadingPlayers ? 'Consultando personajes…' : playersLoadFailed ? 'No se pudo cargar la disponibilidad' : 'Borde verde: disponible · Borde rojo: ocupado'}</span>
                         </div>
                         <div className="characters-grid">
                             {characters.map((char) => {
                                 const selectCard = CHARACTER_SELECT_CARDS?.[char.apiValue];
                                 const isSelected = selectedCharacter === char.id;
+                                const isOccupied = occupiedCharacters.includes(char.apiValue);
+                                const isUnavailable = isOccupied || isLoadingPlayers || playersLoadFailed;
                                 return (
                                     <div
                                         key={char.id}
-                                        className={`character-card char-${char.id} ${selectCard ? 'has-card-image' : ''} ${isSelected ? 'selected' : ''}`}
-                                        onClick={() => setSelectedCharacter(char.id)}
-                                        title={char.name}
-                                        aria-label={`Seleccionar ${char.name}`}
+                                        className={`character-card char-${char.id} ${selectCard ? 'has-card-image' : ''} ${isSelected ? 'selected' : ''} ${isOccupied ? 'occupied' : isUnavailable ? 'pending' : 'available'}`}
+                                        onClick={() => !isUnavailable && setSelectedCharacter(char.id)}
+                                        title={isOccupied ? `${char.name} ya está elegido` : `${char.name} disponible`}
+                                        aria-label={`${char.name}, ${isOccupied ? 'ocupado' : 'disponible'}`}
                                         role="button"
-                                        tabIndex={0}
+                                        aria-disabled={isUnavailable}
+                                        tabIndex={isUnavailable ? -1 : 0}
                                         onKeyDown={(e) => {
-                                            if (e.key === 'Enter' || e.key === ' ') {
+                                            if (!isUnavailable && (e.key === 'Enter' || e.key === ' ')) {
                                                 e.preventDefault();
                                                 setSelectedCharacter(char.id);
                                             }
@@ -106,7 +133,7 @@ export default function SelectCharacter() {
                         <button type="button" className="btn-cancel" disabled={isSubmitting} onClick={() => navigate(invitation ? '/' : '/join-game')}>
                             Cancelar
                         </button>
-                        <button type="submit" className="btn-create" disabled={!selectedCharacter || isSubmitting}>
+                        <button type="submit" className="btn-create" disabled={!selectedCharacter || isSubmitting || isLoadingPlayers || playersLoadFailed}>
                             {isSubmitting ? 'Uniéndose...' : 'Unirse a la partida'}
                         </button>
                     </div>
