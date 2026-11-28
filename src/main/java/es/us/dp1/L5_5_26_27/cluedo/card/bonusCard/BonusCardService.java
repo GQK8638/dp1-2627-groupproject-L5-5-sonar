@@ -1,10 +1,7 @@
 package es.us.dp1.L5_5_26_27.cluedo.card.bonusCard;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -12,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.GameCardRepository;
+import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.builder.BonusDeckDirector;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.CardNotOwnedException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.GameRuleException;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
@@ -22,63 +20,29 @@ import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 public class BonusCardService {
 
 	private static final int TWO_PLAYERS_COUNT = 2;
-	private static final int INITIAL_DECK_ORDER = 0;
-
 	private final BonusCardRepository bonusCardRepository;
 	private final BonusDeckRepository bonusDeckRepository;
 	private final BonusCardRevealRepository bonusCardRevealRepository;
 	private final GameCardRepository gameCardRepository;
-	private final Random random;
+	private final BonusDeckDirector bonusDeckDirector;
 
 	@Autowired
 	public BonusCardService(
 			BonusCardRepository bonusCardRepository,
 			BonusDeckRepository bonusDeckRepository,
 			BonusCardRevealRepository bonusCardRevealRepository,
-			GameCardRepository gameCardRepository) {
-		this(bonusCardRepository, bonusDeckRepository, bonusCardRevealRepository, gameCardRepository, new Random());
-	}
-
-	public BonusCardService(
-			BonusCardRepository bonusCardRepository,
-			BonusDeckRepository bonusDeckRepository,
-			BonusCardRevealRepository bonusCardRevealRepository,
 			GameCardRepository gameCardRepository,
-			Random random) {
+			BonusDeckDirector bonusDeckDirector) {
 		this.bonusCardRepository = bonusCardRepository;
 		this.bonusDeckRepository = bonusDeckRepository;
 		this.bonusCardRevealRepository = bonusCardRevealRepository;
 		this.gameCardRepository = gameCardRepository;
-		this.random = random;
+		this.bonusDeckDirector = bonusDeckDirector;
 	}
 
 	@Transactional
 	public void createBonusDeck(Game game) {
-		if (game.getPlayers().size() == TWO_PLAYERS_COUNT) {
-			return;
-		}
-
-		BonusDeck bonusDeck = new BonusDeck();
-		bonusDeck.setGame(game);
-		bonusDeck = bonusDeckRepository.save(bonusDeck);
-
-		List<BonusCard> cards = new ArrayList<>();
-		cards.add(new BonusCard(BonusCardEffect.PEEK_CARD, false, INITIAL_DECK_ORDER));
-		cards.add(new BonusCard(BonusCardEffect.EXTRA_DICE_6, false, INITIAL_DECK_ORDER));
-		cards.add(new BonusCard(BonusCardEffect.EXTRA_TURN, false, INITIAL_DECK_ORDER));
-		cards.add(new BonusCard(BonusCardEffect.TELEPORT_ANY_ROOM, true, INITIAL_DECK_ORDER));
-		cards.add(new BonusCard(BonusCardEffect.EXTRA_QUESTION, true, INITIAL_DECK_ORDER));
-		cards.add(new BonusCard(BonusCardEffect.REVEAL_CARD, true, INITIAL_DECK_ORDER));
-
-		Collections.shuffle(cards, random);
-
-		for (int i = 0; i < cards.size(); i++) {
-			BonusCard card = cards.get(i);
-			card.setDeck(bonusDeck);
-			card.setDeckOrder(i);
-		}
-
-		bonusCardRepository.saveAll(cards);
+		bonusDeckDirector.createBonusDeck(game);
 	}
 
 	@Transactional(readOnly = true)

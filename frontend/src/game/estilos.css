@@ -230,6 +230,36 @@
     transform: translateY(-2px);
 }
 
+.character-card.available {
+    border-color: rgba(74, 222, 128, 0.8);
+    box-shadow: 0 0 14px rgba(74, 222, 128, 0.35);
+}
+
+.character-card.available.selected {
+    z-index: 2;
+    border: 4px solid #facc15;
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.25), 0 0 28px rgba(250, 204, 21, 0.95);
+    transform: translateY(-4px) scale(1.03);
+}
+
+.character-card.pending {
+    cursor: wait;
+    filter: grayscale(0.5) brightness(0.7);
+}
+
+.character-card.occupied {
+    cursor: not-allowed;
+    border-color: #ef4444;
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+    filter: saturate(0.7) brightness(0.62);
+}
+
+.character-card.occupied:hover {
+    transform: none;
+    border-color: #ef4444;
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+}
+
 .character-card.has-card-image {
     padding: 0;
     overflow: hidden;
