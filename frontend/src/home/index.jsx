@@ -4,6 +4,7 @@ import logoCluedo from '../static/images/Cluedo_logo.png';
 
 import { Link } from 'react-router-dom';
 import { FaPlay, FaSearch, FaSignInAlt, FaSignOutAlt, FaUser, FaUsers } from 'react-icons/fa';
+import GameInvitations from './GameInvitations';
 import FriendsPresence from './FriendsPresence';
 import { PLAYER } from '../constants/authorityConstants';
 import useAuth from '../hooks/useAuth';
@@ -73,6 +74,10 @@ export default function Home() {
                                 <span>Menú social</span>
                             </Link>
                             <span className="home-capsule-sep" aria-hidden="true" />
+                            {roles.includes(PLAYER) && <>
+                                <GameInvitations key={jwt} />
+                                <span className="home-capsule-sep" aria-hidden="true" />
+                            </>}
                             <Link to="/logout" className="home-capsule-btn" id="home-logout-link">
                                 <FaSignOutAlt aria-hidden="true" className="home-capsule-icon" />
                                 <span>Cerrar sesión</span>

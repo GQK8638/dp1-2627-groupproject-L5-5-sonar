@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import './estilos.css';
 import logoCluedo from '../static/images/Cluedo_logo.png'
 import api from '../services/api';
@@ -12,6 +12,8 @@ const getErrorMessage = (error, fallback) =>
 
 export default function SelectCharacter() {
     const { gameCode } = useParams();
+    const [params] = useSearchParams();
+    const invitation = params.get('invitation');
     const [selectedCharacter, setSelectedCharacter] = useState(null);
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,14 +29,17 @@ export default function SelectCharacter() {
         setIsSubmitting(true);
         try {
             const character = characters.find((item) => item.id === selectedCharacter);
-            await api.post(`/games/${encodeURIComponent(gameCode)}/players`, {
+            const endpoint = invitation
+                ? `/games/invitations/${encodeURIComponent(invitation)}/accept`
+                : `/games/${encodeURIComponent(gameCode)}/players`;
+            await api.post(endpoint, {
                 character: character.apiValue,
             });
             navigate(`/game/lobby/${gameCode}`);
         } catch (joinError) {
             const message = getErrorMessage(joinError, 'No se ha podido unir a la partida.');
             setError(message);
-            alert(message);
+            if (!invitation) alert(message);
         } finally {
             setIsSubmitting(false);
         }
@@ -98,14 +103,14 @@ export default function SelectCharacter() {
                     </div>
 
                     <div className="form-actions">
-                        <button type="button" className="btn-cancel" onClick={() => navigate('/join-game')}>
+                        <button type="button" className="btn-cancel" disabled={isSubmitting} onClick={() => navigate(invitation ? '/' : '/join-game')}>
                             Cancelar
                         </button>
                         <button type="submit" className="btn-create" disabled={!selectedCharacter || isSubmitting}>
                             {isSubmitting ? 'Uniéndose...' : 'Unirse a la partida'}
                         </button>
                     </div>
-                    {error && <p className="lobby-inline-error" role="alert">{error}</p>}
+                    {error && <p className="lobby-rename-error" role="alert">{error}</p>}
                 </form>
             </div>
         </div>
