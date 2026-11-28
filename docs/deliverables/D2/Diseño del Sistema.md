@@ -2044,6 +2044,39 @@ El patrón reparte las responsabilidades de la preparación del mazo. Cada tipo 
 
 Además, el diseño es fácil de ampliar. Añadir un tipo de carta nuevo consiste en escribir otro builder concreto y pedírselo al Director, sin modificar los builders que ya existen ni la forma en que se reparte el mazo.
 
+#### Aplicación del Builder al mazo bonus
+
+**Contexto.** Al iniciar una partida de más de dos jugadores también se prepara un mazo de seis cartas bonus. Cada carta tiene un efecto y una propiedad `immediate` que indica si su efecto se aplica inmediatamente. Las cartas son `PEEK_CARD`, `EXTRA_DICE_6`, `EXTRA_TURN`, `TELEPORT_ANY_ROOM`, `EXTRA_QUESTION` y `REVEAL_CARD`. Las tres últimas se construyen con `immediate = true`; las otras tres, con `immediate = false`. En partidas de dos jugadores no se crea este mazo.
+
+**Estructura del patrón.**
+
+- **Builder:** `BonusCardBuilder` define las operaciones `reset(BonusDeck)`, `buildCards()` y `getResult()`. `reset` recibe el mazo al que deben quedar asociadas las cartas y limpia el resultado de cualquier construcción anterior.
+- **Builder concreto:** `StandardBonusCardBuilder` conoce la composición estándar del mazo. Crea una `BonusCard` por efecto, configura `immediate` y asigna a cada carta el `BonusDeck` recibido.
+- **Director:** `BonusDeckDirector` coordina el proceso completo. Crea y persiste el mazo, ejecuta los pasos del Builder, baraja las cartas con una instancia de `Random`, asigna a cada carta su posición `deckOrder` y las persiste mediante `BonusCardRepository`.
+- **Producto:** un `BonusDeck` asociado a la partida y sus seis `BonusCard`, listos para robarse en el orden guardado.
+
+`BonusCardService.createBonusDeck(game)` delega la creación en `BonusDeckDirector`. El servicio conserva las operaciones posteriores de robo, descarte y revelado; no necesita conocer cómo se instancia ni se ordena cada carta.
+
+**Secuencia de construcción.** Si la partida tiene dos jugadores, el Director termina sin crear el mazo. En otro caso crea y guarda primero el `BonusDeck`, para disponer de su relación persistida, y luego construye las cartas. El método `construct` mantiene el mismo orden de pasos en cada llamada:
+
+```java
+public List<BonusCard> construct(BonusCardBuilder builder, BonusDeck deck) {
+    builder.reset(deck);
+    builder.buildCards();
+    return new ArrayList<>(builder.getResult());
+}
+```
+
+El Director baraja el resultado de `construct`, establece los valores consecutivos de `deckOrder` según ese orden aleatorio y guarda las cartas. Así se conserva el comportamiento que antes estaba implementado directamente en `BonusCardService`.
+
+**Interfaz propia para el Builder bonus.** `CardBuilder<T>` está acotado a `T extends GameCard`, pero `BonusCard` extiende `BaseEntity` directamente. Por eso `BonusCardBuilder` define la misma secuencia de construcción en el paquete `card.bonusCard.builder`, sin cambiar la restricción ni el uso de `CardBuilder` para el mazo principal. Cada interfaz mantiene el tipo de producto que construye.
+
+**Estado y concurrencia.** `BonusDeckDirector` es un componente singleton de Spring, pero no guarda un Builder como atributo. Crea un `StandardBonusCardBuilder` nuevo para cada mazo porque el Builder mantiene el mazo y la lista de cartas entre sus pasos. De esta forma, la construcción simultánea de dos partidas no mezcla sus cartas.
+
+**Extensión.** Si se modifica la composición estándar o se necesita otra configuración de cartas bonus, se puede crear otro Builder concreto que implemente `BonusCardBuilder` y pedirlo desde el Director, manteniendo separadas la definición de las cartas y las operaciones del servicio.
+
+**Clases añadidas y pruebas relacionadas.** Se añadieron `card.bonusCard.builder.BonusCardBuilder`, `StandardBonusCardBuilder` y `BonusDeckDirector`. `CardServiceTests` comprueba que no se crea el mazo con dos jugadores y que el mazo creado contiene los seis efectos, sus valores `immediate` esperados y un `deckOrder` distinto para cada carta.
+
 ## Decisiones de diseño
 _Decisiones de diseño observables en la implementación actual._
 
@@ -2577,3 +2610,23 @@ El tablero era la pantalla más grande del frontend y estaba escrita como un ún
 Cada zona del tablero tiene un fichero propio y una responsabilidad concreta, así que se puede localizar y modificar sin tocar el resto. Cada estado vive en el componente más bajo que lo necesita: el que comparten varias zonas está en `Board` y la sala bajo el ratón solo en `BoardGrid`. Los componentes del tablero no hacen peticiones: reciben los datos y avisan a `GamePlay` cuando el jugador actúa, así que las llamadas a la API siguen en un solo sitio. Desaparecen el código duplicado de la mano y los componentes y propiedades sin uso.
 
 El comportamiento se conserva. Los componentes generan el mismo HTML, con las mismas clases y atributos, y no se modificó ninguna hoja de estilos. `GamePlay` sigue pasando a `Board` las mismas propiedades. Las 36 pruebas de `Board.test.jsx` siguen pasando sin cambios, y `ResolvedSuggestionBanner.test.jsx` comprueba los tres mensajes del aviso y sus dos botones.
+
+### Refactorización 9: Sacar la creación del mazo bonus a un Builder con Director
+#### Estado inicial del código
+`BonusCardService.createBonusDeck` comprobaba la regla de los dos jugadores, creaba y guardaba el mazo bonus, instanciaba las seis cartas una a una, las mezclaba, asociaba cada carta al mazo y asignaba su posición. El servicio también se ocupaba de robar, descartar y revelar cartas bonus.
+
+#### Estado del código refactorizado
+Se aplicó el patrón Builder con Director descrito en la sección anterior:
+
+- `BonusCardBuilder` define los pasos `reset(deck)`, `buildCards()` y `getResult()`.
+- `StandardBonusCardBuilder` construye las seis cartas bonus y las asocia al mazo recibido.
+- `BonusDeckDirector` crea y guarda el mazo, coordina los pasos del builder, mezcla las cartas, asigna `deckOrder` y persiste las cartas. También conserva la regla de no crear el mazo bonus para partidas de dos jugadores.
+- `BonusCardService.createBonusDeck` delega la creación en el director y conserva las demás operaciones del servicio.
+
+El director crea un builder nuevo en cada construcción porque guarda estado entre sus pasos. Así, dos partidas que preparan sus mazos a la vez no comparten la misma instancia del builder.
+
+#### Problema que nos hizo realizar la refactorización
+`BonusCardService` mezclaba la creación y preparación del mazo con las operaciones de robo, descarte y revelado. Añadir o modificar las cartas requería cambiar el servicio que también gestiona el resto de su ciclo de vida.
+
+#### Ventajas que presenta la nueva versión del código respecto de la versión original
+La definición de las cartas queda en un builder concreto y el orden de preparación del mazo queda en un director, siguiendo la estructura utilizada para el mazo principal. `BonusCardService` se centra en las operaciones del dominio y delega la construcción. Se conservan las seis cartas, sus efectos inmediatos, el barajado, el orden aleatorio y la regla de las partidas de dos jugadores.
