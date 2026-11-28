@@ -13,6 +13,7 @@ import NeutralCardsModal from './NeutralCardsModal';
 import findPath from './findPath';
 import PlayerHand from './PlayerHand';
 import RefutedCardModal from './RefutedCardModal';
+import ResolvedSuggestionBanner from './ResolvedSuggestionBanner';
 import SolutionNotice from './SolutionNotice';
 import SuggestionPanel from './SuggestionPanel';
 import TurnActions from './TurnActions';
@@ -575,7 +576,6 @@ export default function GamePlay() {
     const playersWaitingForInitialRoll = players.filter((player) => player.initialDiceResult == null);
     const isInitialRoll = playersWaitingForInitialRoll.length > 0;
     const myPlayer = players.find((player) => player.user?.username === username);
-    const canRollInitial = isInitialRoll && myPlayer && myPlayer.initialDiceResult == null;
     const isMyTurn = activePlayer?.user?.username === username;
     const myHand = gameState.myHand || [];
     const myBonusCards = gameState.myBonusCards || [];
@@ -935,27 +935,7 @@ export default function GamePlay() {
                     />
                 </section>
 
-                <TurnActions
-                    isInitialRoll={isInitialRoll}
-                    canRollInitial={canRollInitial}
-                    myInitialDiceResult={myPlayer?.initialDiceResult}
-                    isMyTurn={isMyTurn}
-                    activePlayerName={activePlayer?.user?.username}
-                    currentRoom={currentRoom}
-                    activeTurn={gameState.activeTurn}
-                    rolling={rolling}
-                    isMoving={isMoving}
-                    isUsingPassage={isUsingPassage}
-                    finishingTurn={finishingTurn}
-                    isHypothesisPending={isHypothesisPending}
-                    reachableBoxCount={reachableBoxes.length}
-                    secondsLeft={secondsLeft}
-                    error={error}
-                    onRollInitial={rollInitialDice}
-                    onRollTurn={rollTurnDice}
-                    onSecretPassage={useSecretPassage}
-                    onFinishTurn={finishCurrentTurn}
-                >
+                <TurnActions error={error}>
                     <AccusationPanel
                         canAccuse={canAccuse}
                         character={accusationCharacter}
@@ -1003,40 +983,11 @@ export default function GamePlay() {
                         diceResult={gameState?.activeTurn?.diceResult}
                         onOpenRefutedCardModal={() => setRefutedModalOpen(true)}
                     />
-                    {lastResolvedSuggestion && !activeSuggestion && (
-                        <div className="gameplay-suggestion-summary gameplay-resolved-banner" role="status">
-                            {lastResolvedSuggestion.status === 'REFUTED' ? (
-                                lastResolvedSuggestion.shownCard ? (
-                                    <span>
-                                        Tu hipótesis fue refutada por <strong>{lastResolvedSuggestion.refutedByPlayerName || 'un jugador'}</strong>.{' '}
-                                        <button
-                                            type="button"
-                                            className="gameplay-refuted-reopen-btn"
-                                            onClick={() => setRefutedModalOpen(true)}
-                                        >
-                                            👁️ Ver carta mostrada
-                                        </button>
-                                    </span>
-                                ) : (
-                                    <span>
-                                        <strong>Tu hipótesis ha sido refutada.</strong>
-                                    </span>
-                                )
-                            ) : (
-                                <span>
-                                    <strong>Nadie ha podido refutar tu hipótesis.</strong>
-                                </span>
-                            )}
-                            <button
-                                type="button"
-                                className="gameplay-dismiss-btn"
-                                onClick={() => setLastResolvedSuggestion(null)}
-                                title="Cerrar aviso de hipótesis"
-                            >
-                                ✕ Cerrar
-                            </button>
-                        </div>
-                    )}
+                    <ResolvedSuggestionBanner
+                        suggestion={activeSuggestion ? null : lastResolvedSuggestion}
+                        onShowRefutedCard={() => setRefutedModalOpen(true)}
+                        onDismiss={() => setLastResolvedSuggestion(null)}
+                    />
                 </TurnActions>
 
                 {neutralModalOpen && (
