@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { FaEdit } from 'react-icons/fa';
 import logoCluedo from '../static/images/Cluedo_logo.png';
 import './estilos.css';
+import LobbyInvitations from './LobbyInvitations';
 import useAuth from '../hooks/useAuth';
 import api from '../services/api';
 import { CHARACTER_NAMES, CHARACTER_CLASSES } from './gameConstants';
@@ -108,8 +109,8 @@ export default function Lobby() {
         return <main className="create-game-page lobby-page"><p className="lobby-loading">Cargando sala de espera...</p></main>;
     }
 
-    const isHost = lobby.host?.username === username
-        || lobby.players.some((player) => player.isHost && player.name === username);
+    const isHost = Boolean(username) && (lobby.host?.username === username
+        || lobby.players.some((player) => player.isHost && player.name === username));
     return (
         <main className="create-game-page lobby-page">
             <div className="lobby-brand">
@@ -211,6 +212,10 @@ export default function Lobby() {
                     <div className="lobby-capacity" aria-label={`${lobby.players.length} de ${lobby.maxPlayers} jugadores`}>
                         <strong>{lobby.players.length}/{lobby.maxPlayers}</strong>
                         <span>jugadores</span>
+                        {isHost && lobby.status === 'WAITING' && (
+                            <LobbyInvitations key={gameCode} gameCode={gameCode} players={lobby.players}
+                                full={lobby.players.length >= lobby.maxPlayers} />
+                        )}
                     </div>
                 </header>
 

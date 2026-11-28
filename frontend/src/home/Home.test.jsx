@@ -5,6 +5,8 @@ import Home from "./index";
 import useAuth from "../hooks/useAuth";
 import { getFriendsPresence } from "../services/community";
 
+vi.mock("../services/api", () => ({ default: { get: vi.fn().mockResolvedValue({ data: [] }) } }));
+
 vi.mock("../services/community", () => ({
     getFriendsPresence: vi.fn(),
     PRESENCE_INTERVAL_MS: 30_000,
@@ -38,6 +40,7 @@ describe("Home", () => {
         expect(screen.queryByRole("button", { name: /Unirse/i })).not.toBeInTheDocument();
         expect(screen.queryByRole("link", { name: /Gestionar perfil/i })).not.toBeInTheDocument();
         expect(screen.queryByRole("link", { name: /Menú social/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Invitaciones/ })).toBeNull();
         expect(getFriendsPresence).not.toHaveBeenCalled();
     });
 
@@ -117,6 +120,7 @@ describe("Home", () => {
         useAuth.mockReturnValue({ jwt: "test-token", roles: ["ADMIN"], username: "admin1" });
         render(<BrowserRouter><Home /></BrowserRouter>);
         expect(screen.queryByRole("button", { name: /Amigos en línea/ })).toBeNull();
+        expect(screen.queryByRole("button", { name: /Invitaciones/ })).toBeNull();
         expect(getFriendsPresence).not.toHaveBeenCalled();
     });
 });

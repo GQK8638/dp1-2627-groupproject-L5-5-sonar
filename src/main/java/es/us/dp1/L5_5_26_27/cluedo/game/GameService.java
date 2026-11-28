@@ -3,6 +3,7 @@ package es.us.dp1.L5_5_26_27.cluedo.game;
 import static es.us.dp1.L5_5_26_27.cluedo.user.AuthorityConstants.ADMIN;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -56,6 +57,7 @@ public class GameService {
 
 	private final GameRepository gameRepository;
 	private final PlayerRepository playerRepository;
+	private final GameInvitationRepository invitations;
 	private final UserService userService;
 	private final CardService cardService;
 	private final NotebookService notebookService;
@@ -70,6 +72,7 @@ public class GameService {
 	public GameService(
 			GameRepository gameRepository,
 			PlayerRepository playerRepository,
+			GameInvitationRepository invitations,
 			UserService userService,
 			CardService cardService,
 			NotebookService notebookService,
@@ -80,6 +83,7 @@ public class GameService {
 			CharacterTokenService characterTokenService) {
 		this.gameRepository = gameRepository;
 		this.playerRepository = playerRepository;
+		this.invitations = invitations;
 		this.userService = userService;
 		this.cardService = cardService;
 		this.notebookService = notebookService;
@@ -202,12 +206,17 @@ public class GameService {
 
 	@Transactional
 	public Game joinGame(String code, CharacterType character) {
+		Game game = findWaitingGameForUpdate(code);
+		User current = userService.findCurrentUser();
+		addPlayer(game, current, character);
+		invitations.removeForPlayer(game, current);
+		return game;
+	}
+
+	void addPlayer(Game game, User current, CharacterType character) {
 		if (character == null) {
 			throw new CharacterSelectionRequiredException();
 		}
-
-		Game game = findWaitingGame(code);
-		User current = userService.findCurrentUser();
 
 		if (playerRepository.findByGameAndUser(game, current).isPresent()) {
 			throw new PlayerAlreadyInGameException();
@@ -226,8 +235,6 @@ public class GameService {
 		player.setCharacter(character);
 		playerRepository.save(player);
 		game.getPlayers().add(player);
-
-		return game;
 	}
 
 	@Transactional(readOnly = true)
@@ -321,7 +328,7 @@ public class GameService {
 
 	@Transactional
 	public Game startGame(String code) {
-		Game game = findWaitingGame(code);
+		Game game = findWaitingGameForUpdate(code);
 		User current = userService.findCurrentUser();
 
 		if (!game.getHost().getId().equals(current.getId())) {
@@ -354,8 +361,16 @@ public class GameService {
 
 	private Game findWaitingGame(String code) {
 		String normalized = normalizeCode(code);
-		Game game = gameRepository.findByCode(normalized)
-				.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", normalized));
+		return requireWaitingGame(gameRepository.findByCode(normalized), normalized);
+	}
+
+	Game findWaitingGameForUpdate(String code) {
+		String normalized = normalizeCode(code);
+		return requireWaitingGame(gameRepository.findLockedByCode(normalized), normalized);
+	}
+
+	private Game requireWaitingGame(Optional<Game> result, String code) {
+		Game game = result.orElseThrow(() -> new ResourceNotFoundException("Partida", "código", code));
 		if (game.getStatus() != GameStatus.WAITING) {
 			throw new GameNotWaitingException();
 		}
