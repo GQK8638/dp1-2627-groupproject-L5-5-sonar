@@ -49,7 +49,7 @@ package "Capa de lógica de negocio\nServicios" as Services {
   class CharacterTokenService <<service>>
   class BoardInitializer <<component>>
   class BoardMovementCalculator <<component>>
-  class GameCardDealer <<component>>
+  class GameDeckDirector <<component>>
 }
 
 package "Capa de persistencia\nRepositorios" as Repositories {
@@ -220,12 +220,12 @@ SuggestionService --> CharacterTokenService
 ' Cartas
 CardService --> GameCardRepository
 CardService --> GameDeckRepository
-CardService --> GameCardDealer
+CardService --> GameDeckDirector
 CardService --> BonusCardService
-GameCardDealer --> GameCardRepository
-GameCardDealer --> GameDeckRepository
-GameCardDealer --> PlayerRepository
-GameCardDealer --> SolutionRepository
+GameDeckDirector --> GameCardRepository
+GameDeckDirector --> GameDeckRepository
+GameDeckDirector --> PlayerRepository
+GameDeckDirector --> SolutionRepository
 
 ' Cartas bonus
 BonusCardService --> BonusCardRepository

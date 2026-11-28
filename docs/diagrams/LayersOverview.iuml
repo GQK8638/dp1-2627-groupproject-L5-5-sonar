@@ -54,7 +54,7 @@ package "Lógica de negocio" as Services {
   class CharacterTokenService <<service>>
   class BoardInitializer <<component>>
   class BoardMovementCalculator <<component>>
-  class GameCardDealer <<component>>
+  class GameDeckDirector <<component>>
 }
 
 package "Persistencia" as Repositories {

@@ -21,7 +21,7 @@ package "Lógica de negocio" {
   class BonusCardService <<service>>
   class BonusCardRevealService <<service>>
   class NotebookService <<service>>
-  class GameCardDealer <<component>>
+  class GameDeckDirector <<component>>
 }
 
 package "Otros módulos (referencia)" #F4F4F4 {
@@ -49,12 +49,12 @@ NotebookRestController --> NotebookService
 BonusCardRevealRestController --> BonusCardRevealService
 CardService --> GameCardRepository
 CardService --> GameDeckRepository
-CardService --> GameCardDealer
+CardService --> GameDeckDirector
 CardService --> BonusCardService
-GameCardDealer --> GameCardRepository
-GameCardDealer --> GameDeckRepository
-GameCardDealer --> PlayerRepository
-GameCardDealer --> SolutionRepository
+GameDeckDirector --> GameCardRepository
+GameDeckDirector --> GameDeckRepository
+GameDeckDirector --> PlayerRepository
+GameDeckDirector --> SolutionRepository
 BonusCardService --> BonusCardRepository
 BonusCardService --> BonusDeckRepository
 BonusCardService --> BonusCardRevealRepository
