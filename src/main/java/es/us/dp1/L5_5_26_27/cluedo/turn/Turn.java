@@ -11,8 +11,7 @@ import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 import es.us.dp1.L5_5_26_27.cluedo.suggestion.Suggestion;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
+import jakarta.persistence.Convert;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
@@ -35,7 +34,7 @@ public class Turn extends BaseEntity {
 	private Integer turnNumber;
 
 	@NotNull
-	@Enumerated(EnumType.STRING)
+	@Convert(converter = TurnStatusConverter.class)
 	@Column(nullable = false)
 	private TurnStatus status;
 
@@ -85,4 +84,16 @@ public class Turn extends BaseEntity {
 
 	@OneToOne(mappedBy = "turn")
 	private Suggestion suggestion;
+
+	public void activate() {
+		status.activate(this);
+	}
+
+	public void finish() {
+		status.finish(this);
+	}
+
+	public void timeout() {
+		status.timeout(this);
+	}
 }

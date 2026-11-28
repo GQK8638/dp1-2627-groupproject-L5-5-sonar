@@ -91,7 +91,7 @@ public class AccusationService {
 			game.setWinner(player);
 			game.setStatus(GameStatus.ENDED);
 			game.setEndedAt(java.time.Instant.now());
-			turn.setStatus(TurnStatus.FINISHED);
+			turn.finish();
 			turnRepository.save(turn);
 			gameRepository.save(game);
 			return new AccusationResponse(true, game.getStatus(), player, List.of(),
