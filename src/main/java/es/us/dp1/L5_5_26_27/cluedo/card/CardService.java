@@ -12,6 +12,7 @@ import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCard;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardReveal;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRevealResponse;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardService;
+import es.us.dp1.L5_5_26_27.cluedo.card.builder.GameDeckDirector;
 import es.us.dp1.L5_5_26_27.cluedo.exceptions.ResourceNotFoundException;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
@@ -25,24 +26,24 @@ public class CardService {
 
 	private final GameCardRepository gameCardRepository;
 	private final GameDeckRepository gameDeckRepository;
-	private final GameCardDealer cardDealer;
+	private final GameDeckDirector gameDeckDirector;
 	private final BonusCardService bonusCardService;
 
 	@Autowired
 	public CardService(
 			GameCardRepository gameCardRepository,
 			GameDeckRepository gameDeckRepository,
-			GameCardDealer cardDealer,
+			GameDeckDirector gameDeckDirector,
 			BonusCardService bonusCardService) {
 		this.gameCardRepository = gameCardRepository;
 		this.gameDeckRepository = gameDeckRepository;
-		this.cardDealer = cardDealer;
+		this.gameDeckDirector = gameDeckDirector;
 		this.bonusCardService = bonusCardService;
 	}
 
 	@Transactional
 	public void createAndDealCards(Game game) {
-		cardDealer.createAndDealCards(game);
+		gameDeckDirector.createAndDealCards(game);
 	}
 
 	@Transactional
@@ -140,6 +141,8 @@ public class CardService {
 	}
 
 	public boolean matchesSuggestion(GameCard card, CharacterType character, WeaponType weapon, RoomType room) {
-		return cardDealer.matchesSuggestion(card, character, weapon, room);
+		return (card instanceof CharacterCard characterCard && characterCard.getCharacter() == character)
+				|| (card instanceof WeaponCard weaponCard && weaponCard.getWeapon() == weapon)
+				|| (card instanceof RoomCard roomCard && roomCard.getRoom() == room);
 	}
 }

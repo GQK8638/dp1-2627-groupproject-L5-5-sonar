@@ -29,6 +29,7 @@ import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardRevealRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeck;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusDeckRepository;
 import es.us.dp1.L5_5_26_27.cluedo.card.bonusCard.BonusCardService;
+import es.us.dp1.L5_5_26_27.cluedo.card.builder.GameDeckDirector;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
 import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
@@ -81,11 +82,11 @@ class CardServiceTests {
 		lenient().when(bonusDeckRepository.save(any(BonusDeck.class)))
 				.thenAnswer(invocation -> invocation.getArgument(0));
 
-		GameCardDealer dealer = new GameCardDealer(gameDeckRepository, solutionRepository,
+		GameDeckDirector director = new GameDeckDirector(gameDeckRepository, solutionRepository,
 				gameCardRepository, playerRepository);
 		BonusCardService bonusSvc = new BonusCardService(bonusCardRepository, bonusDeckRepository,
 				bonusCardRevealRepository, gameCardRepository);
-		cardService = new CardService(gameCardRepository, gameDeckRepository, dealer, bonusSvc);
+		cardService = new CardService(gameCardRepository, gameDeckRepository, director, bonusSvc);
 	}
 
 	private List<Player> players(int count) {

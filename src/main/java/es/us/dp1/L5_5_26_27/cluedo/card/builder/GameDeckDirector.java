@@ -1,4 +1,4 @@
-package es.us.dp1.L5_5_26_27.cluedo.card;
+package es.us.dp1.L5_5_26_27.cluedo.card.builder;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -8,15 +8,28 @@ import java.util.Random;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import es.us.dp1.L5_5_26_27.cluedo.board.RoomType;
+import es.us.dp1.L5_5_26_27.cluedo.card.CharacterCard;
+import es.us.dp1.L5_5_26_27.cluedo.card.GameCard;
+import es.us.dp1.L5_5_26_27.cluedo.card.GameCardRepository;
+import es.us.dp1.L5_5_26_27.cluedo.card.GameDeck;
+import es.us.dp1.L5_5_26_27.cluedo.card.GameDeckRepository;
+import es.us.dp1.L5_5_26_27.cluedo.card.RoomCard;
+import es.us.dp1.L5_5_26_27.cluedo.card.Solution;
+import es.us.dp1.L5_5_26_27.cluedo.card.SolutionRepository;
+import es.us.dp1.L5_5_26_27.cluedo.card.WeaponCard;
 import es.us.dp1.L5_5_26_27.cluedo.game.Game;
-import es.us.dp1.L5_5_26_27.cluedo.player.CharacterType;
 import es.us.dp1.L5_5_26_27.cluedo.player.Player;
 import es.us.dp1.L5_5_26_27.cluedo.player.PlayerRepository;
-import es.us.dp1.L5_5_26_27.cluedo.weapon.WeaponType;
 
+/**
+ * Director del patrón Builder: prepara el mazo de una partida.
+ * <p>
+ * Usa un {@link CardBuilder} distinto para cada tipo de carta (personaje, arma
+ * y habitación). Después separa la {@link Solution}, baraja las cartas que
+ * quedan y las reparte entre los jugadores.
+ */
 @Component
-public class GameCardDealer {
+public class GameDeckDirector {
 
 	private static final int TWO_PLAYERS_COUNT = 2;
 	private static final int TWO_PLAYERS_HIDDEN_CARDS_COUNT = 4;
@@ -29,7 +42,7 @@ public class GameCardDealer {
 	private final Random random;
 
 	@Autowired
-	public GameCardDealer(
+	public GameDeckDirector(
 			GameDeckRepository gameDeckRepository,
 			SolutionRepository solutionRepository,
 			GameCardRepository gameCardRepository,
@@ -37,7 +50,7 @@ public class GameCardDealer {
 		this(gameDeckRepository, solutionRepository, gameCardRepository, playerRepository, new Random());
 	}
 
-	public GameCardDealer(
+	public GameDeckDirector(
 			GameDeckRepository gameDeckRepository,
 			SolutionRepository solutionRepository,
 			GameCardRepository gameCardRepository,
@@ -50,28 +63,30 @@ public class GameCardDealer {
 		this.random = random;
 	}
 
+	/**
+	 * Crea el mazo de la partida, guarda la solución y reparte el resto de
+	 * cartas entre los jugadores.
+	 * <p>
+	 * Crea builders nuevos en cada llamada porque guardan estado y el Director es
+	 * un bean singleton que pueden usar varias partidas a la vez.
+	 */
 	public void createAndDealCards(Game game) {
 		GameDeck gameDeck = new GameDeck();
 		gameDeck.setGame(game);
 		gameDeck = gameDeckRepository.save(gameDeck);
 
-		List<CharacterCard> characterCards = buildCharacterCards(gameDeck);
-		List<WeaponCard> weaponCards = buildWeaponCards(gameDeck);
-		List<RoomCard> roomCards = buildRoomCards(gameDeck);
+		List<CharacterCard> characterCards = construct(new CharacterCardBuilder(), gameDeck);
+		List<WeaponCard> weaponCards = construct(new WeaponCardBuilder(), gameDeck);
+		List<RoomCard> roomCards = construct(new RoomCardBuilder(), gameDeck);
 
 		Collections.shuffle(characterCards, random);
 		Collections.shuffle(weaponCards, random);
 		Collections.shuffle(roomCards, random);
 
-		CharacterCard secretCharacter = characterCards.remove(SECRET_CARD_INDEX);
-		WeaponCard secretWeapon = weaponCards.remove(SECRET_CARD_INDEX);
-		RoomCard secretRoom = roomCards.remove(SECRET_CARD_INDEX);
-
-		Solution solution = new Solution();
-		solution.setGame(game);
-		solution.setCharacterSolution(secretCharacter.getCharacter());
-		solution.setWeaponSolution(secretWeapon.getWeapon());
-		solution.setRoomSolution(secretRoom.getRoom());
+		Solution solution = buildSolution(game,
+				characterCards.remove(SECRET_CARD_INDEX),
+				weaponCards.remove(SECRET_CARD_INDEX),
+				roomCards.remove(SECRET_CARD_INDEX));
 		solutionRepository.save(solution);
 		game.setSolution(solution);
 
@@ -87,6 +102,25 @@ public class GameCardDealer {
 		if (game.getPlayers() != null) {
 			playerRepository.saveAll(game.getPlayers());
 		}
+	}
+
+	/**
+	 * Construye las cartas de un tipo con el builder recibido, siempre en el
+	 * mismo orden: reset, construcción y resultado.
+	 */
+	public <T extends GameCard> List<T> construct(CardBuilder<T> builder, GameDeck deck) {
+		builder.reset(deck);
+		builder.buildCards();
+		return new ArrayList<>(builder.getResult());
+	}
+
+	private Solution buildSolution(Game game, CharacterCard character, WeaponCard weapon, RoomCard room) {
+		Solution solution = new Solution();
+		solution.setGame(game);
+		solution.setCharacterSolution(character.getCharacter());
+		solution.setWeaponSolution(weapon.getWeapon());
+		solution.setRoomSolution(room.getRoom());
+		return solution;
 	}
 
 	private void dealCardsToPlayers(List<Player> players, List<GameCard> cardsToDeal) {
@@ -120,44 +154,4 @@ public class GameCardDealer {
 			}
 		}
 	}
-
-	private List<CharacterCard> buildCharacterCards(GameDeck gameDeck) {
-		List<CharacterCard> cards = new ArrayList<>();
-		for (CharacterType character : CharacterType.values()) {
-			CharacterCard card = new CharacterCard(character);
-			card.setDeck(gameDeck);
-			cards.add(card);
-		}
-		return cards;
-	}
-
-	private List<WeaponCard> buildWeaponCards(GameDeck gameDeck) {
-		List<WeaponCard> cards = new ArrayList<>();
-		for (WeaponType weapon : WeaponType.values()) {
-			WeaponCard card = new WeaponCard(weapon);
-			card.setDeck(gameDeck);
-			cards.add(card);
-		}
-		return cards;
-	}
-
-	private List<RoomCard> buildRoomCards(GameDeck gameDeck) {
-		List<RoomCard> cards = new ArrayList<>();
-		for (RoomType room : RoomType.values()) {
-			if (!room.isCardRoom()) {
-				continue;
-			}
-			RoomCard card = new RoomCard(room);
-			card.setDeck(gameDeck);
-			cards.add(card);
-		}
-		return cards;
-	}
-
-	public boolean matchesSuggestion(GameCard card, CharacterType character, WeaponType weapon, RoomType room) {
-		return (card instanceof CharacterCard characterCard && characterCard.getCharacter() == character)
-				|| (card instanceof WeaponCard weaponCard && weaponCard.getWeapon() == weapon)
-				|| (card instanceof RoomCard roomCard && roomCard.getRoom() == room);
-	}
 }
-
