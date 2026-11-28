@@ -655,3 +655,21 @@
 .color-mora {
     background-color: #8e44ad;
 }
+.lobby-invite-trigger { margin-top: .65rem; white-space: nowrap; }
+.lobby-invite-trigger:disabled { opacity: .5; }
+.lobby-invite-confirmation { margin: .5rem 0 0; font-size: .85rem; color: #d4af37; }
+.modal-content.lobby-invite-dialog { background: #162433; color: #fff; border: 1px solid #b69858; }
+.lobby-invite-dialog .modal-body { max-height: 55vh; overflow-y: auto; }
+.lobby-invite-dialog legend { font-size: 1rem; }
+.lobby-invite-friend {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .65rem;
+    border-bottom: 1px solid #46505a;
+    cursor: pointer;
+}
+.lobby-invite-friend strong { overflow-wrap: anywhere; }
+.lobby-invite-friend small { margin-left: auto; color: #dfd5b7; }
+.lobby-invite-friend input { accent-color: #d4af37; }
+.lobby-invite-close { border: none; background: transparent; color: white; font-size: 1.5rem; }

@@ -10,7 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 interface PresenceRepository extends JpaRepository<PresenceSession, String> {
 
     @Query("""
-            select new es.us.dp1.L5_5_26_27.cluedo.presence.FriendPresence(u.username,
+            select new es.us.dp1.L5_5_26_27.cluedo.presence.FriendPresence(u.id, u.username,
                 exists (select s.id from PresenceSession s where s.player = u and s.onlineUntil > :now))
             from User u where exists (
                 select f.id from Friendship f where f.status = ACCEPTED and

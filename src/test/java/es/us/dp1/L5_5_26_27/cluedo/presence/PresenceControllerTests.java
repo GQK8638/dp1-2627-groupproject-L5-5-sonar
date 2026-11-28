@@ -82,6 +82,8 @@ class PresenceControllerTests {
         invite(nico, 6);
         heartbeat(stranger);
         heartbeat(nico);
+        mvc.perform(get(PRESENCE + "/friends").header("Authorization", nico))
+            .andExpect(jsonPath("$[0].id").value(5));
         expectFriend(nico, "player2", false);
         expectFriend(friend, "BYP5449", true);
         mvc.perform(get(PRESENCE + "/friends").header("Authorization", stranger))
