@@ -1163,17 +1163,6 @@ El diagrama completo, con los DTO, es demasiado grande para leerlo de un vistazo
 
 Cada vista muestra con sus atributos las clases que le son propias, entidades, enumeraciones y DTO. Las clases de otras áreas aparecen sin atributos y solo sirven para situar las asociaciones; su detalle está en su propia vista. Las vistas no llevan notas: las restricciones están en el diagrama completo.
 
-| Vista | Clases propias | Clases de contexto |
-|---|---|---|
-| 1. Usuarios y autenticación | User, Authorities, AccountStatus, LoginRequest, SignupRequest, JwtResponse, MessageResponse, ProfileUpdateRequest, ProfileResponse, PublicUserResponse, AdminUserDetailResponse | — |
-| 2. Partidas y participación | Game, Player, GameStatus, ActiveGameResponse, GameHistoryResponse | User |
-| 3. Tablero y fichas | Board, Box, BoxType, WeaponToken, CharacterToken, MoveRequest, MoveResponse, ReachableBoxDto | Game, Player |
-| 4. Turnos, sugerencias y consulta neutral | Turn, TurnStatus, Suggestion, SuggestionStatus, NeutralCardConsultation, InitialRollResult, PlayerRoll, TurnActionResponse, SuggestionRequest, RefuteRequest, SuggestionResponse, NeutralCardResponse | Game, Player, GameCard, BonusCardResponse |
-| 5. Cartas de juego, solución y acusación | GameDeck, GameCard, RoomCard, WeaponCard, CharacterCard, Solution, AccusationRequest, AccusationResponse, GameSolutionResponse | Game, Player |
-| 6. Cartas bonus | BonusDeck, BonusCard, BonusCardEffect, BonusCardReveal, BonusCardResponse, BonusCardRevealResponse, RevealCardRequest, ExtraQuestionRequest | Game, Player, GameCard |
-| 7. Libreta, enumeraciones comunes y clases base | NotebookMark, NotebookCategory, NotebookMarkValue, NotebookMarkUpdateRequest, NotebookMarkResponse, CharacterType, WeaponType, RoomType, BaseEntity, NamedEntity | Player |
-| 8. Estado de la partida enviado al cliente | GameStateResponse | Game, User, Player, Board, Turn, WeaponToken, CharacterToken, GameCard, BonusCardResponse, SuggestionResponse, BonusCardRevealResponse, GameSolutionResponse |
-
 ##### Vista 1: Usuarios y autenticación
 
 Las cuentas de la plataforma y su rol. Los DTO de esta vista son los del registro, el inicio de sesión, el perfil propio y la gestión de usuarios por el administrador. Ninguno guarda referencias a entidades: copian los datos que necesitan.
@@ -1820,7 +1809,7 @@ classDiagram
 
 El backend sigue la arquitectura en tres capas: los controladores delegan en los servicios y estos acceden a los datos mediante los repositorios. Cada flecha es una dependencia inyectada. En la visión general, el número indica cuántas dependencias hay entre dos capas.
 
-![Visión general de las capas](https://www.plantuml.com/plantuml/svg/bPTVRnit3C3VxrCGVTdBQg15W0514JIpaxL3aXbniZxJEleiM2VTz2VfPTYdwaVe5oibN-oBdPvkJpw9Fr8KHOhoH-VH-b2huXVuMphv_Pk6YZHPLDrlYO3GC2Gjb0HNs99rzzTNSnGRh6WciR9OJoJRcB2HXGI1zL8Y18siq90kIGk9ly8QM_Wd4A3m0PLyGWjC6WShATPaZPiKtZJW3IoDzwQ6KbeINXfTk8tKx0FMx4bQTk5RHH35g2j5FK19JRvj28prQzCJk3MMvb7g2bQeN5-bf1K6vI-DzZTO4vnRYUfr-K8-4RmxENOe2PDJIwFAOYqvLbGtleMQwYM7hF3Ii_Gmo8mfT1op1brHTCRWpToI8-rHHFWDC37b1QnHYat1lmM0O3K7vy6lznBuy47i1cTdE-hUaRqbv_Fat9gLL3GEdfgw3bhwTXn-QIKdWrlBPXp_1v_5EF8kM3sE_DsWBVFOkH31OKozSMONeQeO7CtV64zBOpPZdTR1JTdnMteWLEEKPimgqt2wvDcBhuAQwFqdr2MBVg81M3v8GQpuNozL5rG5AqiiKvekIF28qtwVeyzJR7KbcKrntHhUZ_l1vvo-CnlIbrBvvC8gVHmW5-nMEpTI-pyVVJ9NDqPpqVGubjnxgTo1kE_-rVTlbHJngW9DbH7ITFkmSQ-7jTPDipst_JgeiY5vr3SS24akPsP67jdj3ljSD-fLT5zHGmPZ7Gt9O_KCoLFD36viLor3rBv6XgXfPgrTBOo2jWKpX3vNuX3pXP1J9wNaeEjhRWY24pLBfeX-vfjJnZxOLTbnzYRisZnGpVDJL28ezEPdT3pckESPx_Z8P3_ZvtmdIETJLqwvVakDSP8jonVvlkqQdQXbWtOtU3shyt2_1UJOxVMVe-OgFaZotBP5vAWKyJpsygJpV2-1nkrxEigDICv8RFBamgYmxKxv2EnAPnGwRlsZ3fPrkDTGS-mD1SzFgUcsipj-gU58nQxshz4Ex85BPryxgLDoZz3aKkdiEcU_S5Bc1aKx8Pkav-_U-jp8JR22s8zB4tJvF_Y_7ZLbURwNoV49QPbdOx5hzljSMSAolVZADuJBALtKtAL6QcWETepO3ICy16ZX_M_WmZAQudkdf3Hx53kUvIiZgSUZw3-3txuzs_Vfq_WiFvPshv5JU5_i1WTwKT8DekJ5RNWA9oTxyMHorZ_nKtwwwoTyiUeHmgbP1ku329_kxkR5HzvC_Blr0m)
+![Visión general de las capas](https://www.plantuml.com/plantuml/svg/bPTVRnit3C3VxrCGVTdBQg15W0514JIpaxL3aXbniZxJEleiM2VTz2VfPTYdwaVe5oibN-oBdPvkJpw9Fr8KHOhoH-VH-b2huXVuMphv_Pk6YZHPLDrlYO3GC2Gjb0HNs99rzzTNSnGRh6WciR9OJoJRcB2HXGI1zL8Y18siq90kIGk9ly8QM_Wd4A3m0PLyGWjC6WShATPaZPiKtZJW3IoDzwQ6KbeINXfTk8tKx0FMx4bQTk5RHH35g2j5FK19JRvj28prQzCJk3MMvb7g2bQeN5-bf1K6vI-DzZTO4vnRYUfr-K8-4RmxENOe2PDJIwFAOYqvLbGtleMQwYM7hF3Ii_Gmo8mfT1op1brHTCRWpToI8-rHHFWDC37b1QnHYat1lmM0O3K7vy6lznBuy47i1cTdE-hUaRqbv_Fat9gLL3GEdfgw3bhwTXn-QIKdWrlBPXp_1v_5EF8kM3sE_DsWBVFOkH31OKozSMONeQeO7CtV64zBOpPZdTR1JTdnMteWLEEKPimgqt2wvDcBhuAQwFqdr2MBVg81M3v8GQpuNozL5rG5AqiiKvekIF28qtwVeyzJR7KbcKrntHhUZ_l1vvo-CnlIbrBvvC8gVHmW5-nMEpTI-pyVVJ9NDqPpqVGubjnxgTo1kE_-rVTlbHJngW9DbH7ITFkmSQ-7jTPDipst_JgeiY5vr3SS24akPsP67jdj3ljSD-fLT5zHGmPZ7Gt9O_KCoLFD36viLor3rBv6XgXfPgrTBOo2jWKpX3vNuX3pXP1J9wNaeEjhRWY24pLBfeX-vfjJnZxOLTbnzYRisZnGpVDJL28ezEPdT3pc6OdDB7ND8woVytE-5QJpgI-dRB-bnZZ9Il95nc_xHYTgsQ3T3LxFwppSRm8vTji0SjHSnIT9djisYHoLOfx7Nfvrdk-bqBXzJqUvyNpcUN9XLDZsftm4TiKp2Xst_b4FophSQwavzeQ2vyVKTDlR7R_LSAHYL_tNQ0VsmAMphvtKAxbBQ7AfT7QziryuANE3efsGJTBpTszzRkKcM47inwK9klmV_5-Fch8ytypa-8IqpBEns3NxVQuiOTbUVEKRmkMKBchkKoCrD0SxHko64Hu2jF3-Dt1X6KtnlLDIcZsA7S_obP7Kur7q7y9ltvxjE_LfV9WVIxlto2cyBtQ30xqewGPHyk8sF8MJaxruCZdhd_WfFzxr4xvOzGZXr2m3TmA4JtTty-8ZRoR-uVe1)
 
 #### Vistas parciales del diagrama de capas
 
@@ -1852,9 +1841,9 @@ Es el módulo con más dependencias. `SuggestionService` mueve las fichas a la s
 
 ##### Vista 5: Cartas, cartas bonus y libreta
 
-`CardService` es la entrada al módulo de cartas: delega el reparto en `GameCardDealer` y las cartas bonus en `BonusCardService`. `BonusCardRevealService` gestiona las cartas mostradas a todos con una carta bonus. `NotebookService` guarda las marcas de la libreta de cada jugador.
+`CardService` es la entrada al módulo de cartas: delega la creación y el reparto del mazo en `GameDeckDirector`, el director del patrón Builder, y las cartas bonus en `BonusCardService`. `BonusCardRevealService` gestiona las cartas mostradas a todos con una carta bonus. `NotebookService` guarda las marcas de la libreta de cada jugador.
 
-![Vista 5: Cartas, cartas bonus y libreta](https://www.plantuml.com/plantuml/svg/fLPDRzim3BtxLn3TOHtGTXZGKn04_Lgs0Ed76dGxAnBZ296bJ9BRkKL-KOyzzfR-iL5E6pYsumGjSeXbFJu-KYIj8-UPzMcYei_mMz82finooHJ4gD4omI1_vQK5WT1d6LftSzw_Odp2OZoJBBOiEP34S40K0mcS9KF98DMC3AQe1MhYsuCno-1lYi2uJvcIzym28Os3aUHZjCOTH0f77hm1A-En1o4jSY-DZjn4QjB04bAIkntuJ264RQPZXGM0aXfzDaKmrezDOSEDcJ1tKiSmOieLJGIEMAfyrsX_mHA4OqlXr-yFv3t2jyEge7mp5pKqIaHZIRd2PEepI30PKieYBptjdb8ccTkZ98L_0klKGKQgXnOzYw9NEjYvikXGUyRbovFUWOS8W2lc75mOZqDZ9jVe_2bvjKOfjD1ky-MYqrcYJu83SYgkyHQPQZQQ5VptNvvYoSCHWiROS6cA8WBZ0Esjv4WaRl5KvtOhq49R4_Gjw2RC3pgxm7P6NA-n9LEZAOcbq2ufOWV9ovD85JtiMXoXpOlqomvywXw6No7M6t9LvxT8UKKdJCsJanJp53HTuzGuwOtDoDmk5vrEZWDuI90gLSnW_lWhHPlDdwaZjFX9V0GxoOB_Ooq6dldKxQQqQkMQzi3bhrgvbyNsbnRqoQuTteJCp9PAhbJet7TeuIRLlYkrT6CKWTSj9FL4hgKdMj3J7cEqv5mP7JSI_P5w2_jPvL3N2bz1dY6VR4OEZ4h3MDcCB5JeLj3j_5TwSfF1M_MVCzj0J_MuPZRixtVA7HGr3uPWKT-UKR6h0wnwGhMGrTIiPLaqRsMxF4-YKhEl4R86LT9IWoftInscMaPHPUoLyhW5iAHj4-Dg0TN3QnApPlI-eRT3LfBKW2qCqIPOyOZBCxzOnQkTK0ijnL47gGHG1oegrxHFtsplJG9cjA8Me3tip1_zs9exDtzkVns6_gMsCgdbICHT6d_Y-p-Eq_nAG_SY27HbpagbrnC7195UtcaiaC8YwbHXyTq7HAosVhsKOyxHKTrgkIgbfs_fcfT_CawD-A2YylXwTxgFw2dSTly3)
+![Vista 5: Cartas, cartas bonus y libreta](https://www.plantuml.com/plantuml/svg/fLPDRzim3BtxLn3TOItGTXZGKn04_Lgs06cRDUXsLYJ64I9BcIItSulyeXvxx2tzOwES9N1ivmCjSeXbFJu-KYIjK-UPzMcYei_mIz829inooHJ4gD4omI1_vQK5WT1b6LftTzNjCJvcCLvA5bkM74jYE2QAlWJEae5aa6f61XFK0ZNn7SA8PV0dHM3Sfqp9HsQ1aCR1KF8HMkEE8uL33zw0bV78Wv0MkPT6HsuiDMbW2Id9tVPzfX32DjEnmW90IOq-co0OwqUciE56J9W7gMCOCkMA9WA7B5M-RRI_PWd2cQNmw_VxyX7XwqbLKBwPYneO9QAHf5nXCl4P99WCA6MHbvvsBoYJp1rIai8_WNNg82FL0ukUHT5_EjZhMNIeFUFoxKNlmLC4m1Lp3gwDnu4nurjq_eAyMgCKMcWs-NBHQYtHvy41EHMtU8zCRJQQ5lnttrvYoSCHWiROS6cA8W9Z7-szv4WaRlvKvtOdq5pR9kWYw4sOxtHsbyZ7btdPc7bqoSHeIcCfk1kAsK7ozY9IHG_x5eTeyp8zs8DFxPFmAqHxHyxgF1SfUtJ6r3uvIJ5JGTKjJeoJ92aZSxjSj5ev3k0fGQfLCONPyyyKRJPxfPxGuWVn4Umy2_xFjEXxvbEtdzAgaMiw19U_QkHUvji73UYINJEy2RcPBfNqLEZTTsZX9jM-BRLq8nI1ryqbTKIkfICQqD4UOxJaN1aTRoJwBVKEzjEL1CwBP8tmIW5iH_QDIiDWsOuirEXEqDtyLxfocy6Y_g-OtK1FzRXcEXmTjSez56qU3S6Yla6ZOby7MFM4QY6hgLaBMRHl1L2UAL6buTU8MOihAQh5bRkc7bKjgAWo0aiPtG5OqhUDSRMKwk4rwLapXXVetP2LD6t05iRf9bZngClplrZFgprH2ot5KGUf1507AYhNj4_VR-zD0cQueXQWEMZDdlt8cWStUsr-6OHEfWOpgUL8n6qQXEBRNuwJ_7f3ToG8T6NEIiNN4mS4aTuyQ2oGmZpgL67ntGT4h0w1UYbddAEZkjLoLKf7tzELB_zuN1ZnGKNbGVRkT9_IKxZv_WC0)
 
 _Diagramas hechos con [PlantUML](https://www.plantuml.com/plantuml/uml/). Su código está en la carpeta [docs/diagrams](../../diagrams/)._
 
@@ -2025,6 +2014,35 @@ El cliente encapsula estado y comportamiento reutilizable de React en hooks prop
 *Ventajas alcanzadas al aplicar el patrón*
 
 Los hooks permiten reutilizar comportamiento con estado sin duplicar efectos y manejadores en cada pantalla. La separación de la lógica de interfaz y los componentes visuales mejora la cohesión, hace más legibles componentes como `GamePlay` y facilita comprobar las funciones de forma aislada.
+
+### Patrón: Builder (Constructor) con Director para la creación de las cartas
+*Tipo*: de Diseño (creacional)
+
+*Contexto de Aplicación*
+
+Al iniciar una partida hay que crear el mazo con tres tipos de carta: una por cada personaje, una por cada arma y una por cada habitación, salvo el centro, que no tiene carta. Después se separa una carta de cada tipo para la solución y se reparte el resto entre los jugadores. Antes, toda esta preparación estaba en una sola clase, que tenía un método casi idéntico para cada tipo de carta.
+
+El patrón separa la construcción de cada tipo de carta del proceso que la utiliza:
+
+- **Builder:** la interfaz `CardBuilder<T extends GameCard>` define los pasos `reset(deck)`, `buildCards()` y `getResult()`.
+- **Builders concretos:** `CharacterCardBuilder`, `WeaponCardBuilder` y `RoomCardBuilder` implementan esos pasos para su tipo de carta y asocian cada carta al mazo.
+- **Director:** `GameDeckDirector` decide el orden. Su método `construct(builder, deck)` llama siempre a los pasos en la misma secuencia. `createAndDealCards(game)` crea el `GameDeck`, obtiene las cartas de los tres builders, aparta la `Solution` y reparte el resto. El reparto incluye la regla de dos jugadores, que deja cuatro cartas ocultas.
+- **Producto:** el mazo de la partida (`GameDeck`) con sus `GameCard`.
+
+`CardService` solo delega en el Director, de modo que el servicio deja de saber cómo se fabrican las cartas. El Director es un componente de Spring compartido por todas las partidas. Como los builders guardan estado entre pasos, el Director crea instancias nuevas en cada preparación para que dos partidas que empiezan a la vez no compartan un builder.
+
+*Clases o paquetes creados*
+
+- `card.builder.CardBuilder` (Builder).
+- `card.builder.CharacterCardBuilder`, `card.builder.WeaponCardBuilder`, `card.builder.RoomCardBuilder` (builders concretos).
+- `card.builder.GameDeckDirector` (Director), que sustituye a `card.GameCardDealer`.
+- Pruebas: `card.builder.CardBuildersTests` y `card.builder.GameDeckDirectorTests`.
+
+*Ventajas alcanzadas al aplicar el patrón*
+
+El patrón reparte las responsabilidades de la preparación del mazo. Cada tipo de carta tiene una clase que sabe crearlo, mientras que el Director concentra el orden en que se prepara el mazo y las reglas de reparto. Así, `CardService` ya no contiene código de construcción y se limita a ofrecer las operaciones del módulo de cartas al resto de la aplicación.
+
+Además, el diseño es fácil de ampliar. Añadir un tipo de carta nuevo consiste en escribir otro builder concreto y pedírselo al Director, sin modificar los builders que ya existen ni la forma en que se reparte el mazo.
 
 ## Decisiones de diseño
 _Decisiones de diseño observables en la implementación actual._
@@ -2440,3 +2458,68 @@ Al repetir los nombres de los roles como textos, un cambio o una escritura incon
 
 #### Ventajas
 Los nombres de las autoridades tienen una única definición por cada parte de la aplicación y se reutilizan en lugar de repetir el texto. Se conserva el comportamiento: `ADMIN` sigue siendo el valor enviado y persistido, la creación de cuentas acepta el rol sin distinguir mayúsculas y minúsculas, y los valores desconocidos siguen asignando `PLAYER`.
+
+### Refactorización 7: Sacar la creación de las cartas a builders con un director
+#### Estado inicial del código
+`GameCardDealer` hacía toda la preparación del mazo:
+
+- crear el `GameDeck`;
+- crear las cartas de personaje, arma y habitación;
+- elegir la solución;
+- repartir las cartas;
+- además, comprobar si una carta coincidía con una sugerencia, a petición de `CardService`.
+
+Tenía un método privado por cada tipo de carta, y los tres repetían la misma estructura:
+
+```java
+private List<CharacterCard> buildCharacterCards(GameDeck gameDeck) {
+    List<CharacterCard> cards = new ArrayList<>();
+    for (CharacterType character : CharacterType.values()) {
+        CharacterCard card = new CharacterCard(character);
+        card.setDeck(gameDeck);
+        cards.add(card);
+    }
+    return cards;
+}
+
+private List<WeaponCard> buildWeaponCards(GameDeck gameDeck) { /* igual, con WeaponType */ }
+
+private List<RoomCard> buildRoomCards(GameDeck gameDeck) { /* igual, saltando las salas sin carta */ }
+```
+
+#### Estado del código refactorizado
+Se aplicó el patrón Builder con Director, descrito en la sección de patrones. Las cartas de cada tipo se crean en un builder concreto que implementa `CardBuilder`:
+
+```java
+public interface CardBuilder<T extends GameCard> {
+    void reset(GameDeck deck);
+    void buildCards();
+    List<T> getResult();
+}
+```
+
+`GameCardDealer` pasó a ser `GameDeckDirector`, dentro del paquete `card.builder`. El Director usa los tres builders siempre con los mismos pasos y conserva la elección de la solución y el reparto:
+
+```java
+public <T extends GameCard> List<T> construct(CardBuilder<T> builder, GameDeck deck) {
+    builder.reset(deck);
+    builder.buildCards();
+    return new ArrayList<>(builder.getResult());
+}
+```
+
+```java
+List<CharacterCard> characterCards = construct(new CharacterCardBuilder(), gameDeck);
+List<WeaponCard> weaponCards = construct(new WeaponCardBuilder(), gameDeck);
+List<RoomCard> roomCards = construct(new RoomCardBuilder(), gameDeck);
+```
+
+`matchesSuggestion` se trasladó a `CardService`, que era quien la ofrecía al resto de la aplicación. `CardService.createAndDealCards` solo delega en el Director.
+
+#### Problema que nos hizo realizar la refactorización
+La creación de las instancias estaba mezclada con la lógica de la partida dentro de una misma clase. Había tres métodos casi iguales para crear las cartas, y cambiar cómo se crea un tipo obligaba a tocar la clase que también decidía la solución y el reparto. Además, esa clase incluía una comprobación de sugerencias que no tenía relación con la preparación del mazo.
+
+#### Ventajas que presenta la nueva versión del código respecto de la versión original
+La creación de las cartas queda separada de la lógica de la partida. Cada tipo de carta se construye en su propia clase, y el Director solo coordina el orden de los pasos y aplica las reglas de reparto. Desaparece la repetición de los tres métodos casi iguales, y un tipo de carta nuevo solo requiere escribir otro builder. La comprobación de sugerencias vuelve a `CardService`, donde se usa, y deja de estar mezclada con la preparación del mazo.
+
+El comportamiento se conserva. `CardService` mantiene sus firmas públicas, por lo que `GameService` y `SuggestionService` no necesitan cambios. Las reglas del juego siguen siendo las mismas: la solución tiene una carta de cada tipo, con dos jugadores se apartan cuatro cartas ocultas y con más jugadores el reparto es equitativo.
