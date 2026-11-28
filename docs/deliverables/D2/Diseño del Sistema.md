@@ -2523,3 +2523,57 @@ La creación de las instancias estaba mezclada con la lógica de la partida dent
 La creación de las cartas queda separada de la lógica de la partida. Cada tipo de carta se construye en su propia clase, y el Director solo coordina el orden de los pasos y aplica las reglas de reparto. Desaparece la repetición de los tres métodos casi iguales, y un tipo de carta nuevo solo requiere escribir otro builder. La comprobación de sugerencias vuelve a `CardService`, donde se usa, y deja de estar mezclada con la preparación del mazo.
 
 El comportamiento se conserva. `CardService` mantiene sus firmas públicas, por lo que `GameService` y `SuggestionService` no necesitan cambios. Las reglas del juego siguen siendo las mismas: la solución tiene una carta de cada tipo, con dos jugadores se apartan cuatro cartas ocultas y con más jugadores el reparto es equitativo.
+
+### Refactorización 8: Descomponer el tablero en componentes
+#### Estado inicial del código
+`Board.jsx` era un único componente de 935 líneas con más de 35 propiedades. Su `return` ocupaba unas 470 líneas y dibujaba toda la pantalla del tablero: la barra superior, el menú lateral, las tarjetas de los jugadores, la cuadrícula con las fichas y la barra inferior con la mano. Las tarjetas de jugador y los dados se pintaban con funciones internas en lugar de componentes, y las fichas de cada casilla se generaban con una función anónima escrita dentro del propio JSX:
+
+```javascript
+const renderDice = (player) => { /* ... */ };
+const renderPlayerSlot = (player, position) => { /* unas 180 líneas */ };
+
+<aside className="board-side-margin board-margin-left">
+    {renderPlayerSlot(positionPlayerMap['one'], 'one')}
+    {renderPlayerSlot(positionPlayerMap['six'], 'six')}
+    {renderPlayerSlot(positionPlayerMap['five'], 'five')}
+</aside>
+```
+
+En `GamePlay.jsx` quedaban restos de la refactorización anterior. El aviso de hipótesis resuelta seguía escrito directamente dentro de la pantalla. `TurnActions` recibía 19 propiedades y solo usaba dos, porque los dados y los botones del turno se habían trasladado a las tarjetas del tablero. `GamePlayTopBar.jsx` y `PlayersPanel.jsx` ya no se usaban en ninguna parte, porque `Board` dibujaba su propia barra superior y sus propias tarjetas de jugador.
+
+#### Estado del código refactorizado
+`Board.jsx` se queda en 313 líneas. Guarda el estado que comparten sus zonas (la casilla seleccionada, si se ven los IDs y si el menú está abierto), prepara los datos de las casillas y de las fichas, y coloca los componentes:
+
+```javascript
+<BoardTopBar gameCode={gameCode} showIds={showIds} ... />
+<BoardSidebar isOpen={sidebarOpen} onClose={closeSidebar} ... />
+<div className="board-main-layout">
+    <PlayerColumn side="left" positions={LEFT_COLUMN_POSITIONS} {...playerSlotProps} />
+    <main className="board-center-wrapper">
+        <div className="board-frame">
+            <BoardGrid gridCells={gridCells} onCellClick={handleCellClick} ... />
+        </div>
+    </main>
+    <PlayerColumn side="right" positions={RIGHT_COLUMN_POSITIONS} {...playerSlotProps} />
+</div>
+<BoardBottomBar selectedCell={selectedCell} myHand={myHand} ... />
+```
+
+Cada zona pasó a su propio fichero dentro de `frontend/src/board/`:
+
+- `BoardTopBar.jsx` muestra el botón del menú, el código de la sala, el acceso al pasadizo y el botón para ver los IDs.
+- `BoardSidebar.jsx` muestra el menú lateral y se cierra al pulsar fuera, con «Reanudar partida» o con la tecla Escape.
+- `PlayerColumn.jsx` coloca las tarjetas de un margen, y `PlayerSlot.jsx` dibuja cada tarjeta con su temporizador.
+- `PlayerDiceArea.jsx` reúne las tres variantes de la zona de dados (tirada inicial, turno activo y reposo), y `DiceDisplay.jsx` dibuja los dos dados.
+- `BoardGrid.jsx` calcula el estado visual de cada casilla y guarda la sala sobre la que está el ratón. `BoardCell.jsx` dibuja una casilla y `CellPieces.jsx`, las fichas de personajes y armas que contiene.
+- `BoardBottomBar.jsx` muestra la casilla seleccionada y el pasadizo, y `BoardHand.jsx` dibuja la mano en abanico. El cálculo del abanico, que estaba repetido para las cartas normales y las bonus, se escribe una sola vez.
+
+En `GamePlay.jsx`, el aviso de hipótesis resuelta pasó a `ResolvedSuggestionBanner.jsx`, con sus propias pruebas, y `TurnActions` solo recibe las dos propiedades que usa: el error y su contenido. `GamePlayTopBar.jsx`, su prueba y `PlayersPanel.jsx` se eliminaron.
+
+#### Problema que nos hizo realizar la refactorización
+El tablero era la pantalla más grande del frontend y estaba escrita como un único bloque. Cualquier cambio en una zona, por ejemplo en las tarjetas de jugador, obligaba a buscarla entre el código de la cuadrícula, del menú y de la mano. Además, mientras la pantalla siguiera siendo un solo componente no se podía describir su jerarquía de componentes, y quedaban en el proyecto componentes y propiedades que ya no tenían uso.
+
+#### Ventajas que presenta la nueva versión del código respecto de la versión original
+Cada zona del tablero tiene un fichero propio y una responsabilidad concreta, así que se puede localizar y modificar sin tocar el resto. Cada estado vive en el componente más bajo que lo necesita: el que comparten varias zonas está en `Board` y la sala bajo el ratón solo en `BoardGrid`. Los componentes del tablero no hacen peticiones: reciben los datos y avisan a `GamePlay` cuando el jugador actúa, así que las llamadas a la API siguen en un solo sitio. Desaparecen el código duplicado de la mano y los componentes y propiedades sin uso.
+
+El comportamiento se conserva. Los componentes generan el mismo HTML, con las mismas clases y atributos, y no se modificó ninguna hoja de estilos. `GamePlay` sigue pasando a `Board` las mismas propiedades. Las 36 pruebas de `Board.test.jsx` siguen pasando sin cambios, y `ResolvedSuggestionBanner.test.jsx` comprueba los tres mensajes del aviso y sus dos botones.
