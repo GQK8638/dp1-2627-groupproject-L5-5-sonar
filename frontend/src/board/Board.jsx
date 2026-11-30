@@ -48,7 +48,6 @@ export default function Board({
     reachableBoxIds = [],
     selectedCellId,
     activeTurn,
-    initialShowIds = false,
     backgroundImage = '/images/fondo.png',
     width = 600,
     currentUsername,
@@ -74,7 +73,6 @@ export default function Board({
     gameCode = null,
 }) {
     const [selectedCell, setSelectedCell] = useState(null);
-    const [showIds, setShowIds] = useState(initialShowIds);
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const closeSidebar = useCallback(() => setSidebarOpen(false), []);
 
@@ -260,8 +258,6 @@ export default function Board({
         >
             <BoardTopBar
                 gameCode={gameCode}
-                showIds={showIds}
-                onToggleIds={() => setShowIds((prev) => !prev)}
                 onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
                 currentRoomName={currentRoomName}
                 {...passageProps}
@@ -287,7 +283,6 @@ export default function Board({
                             gridCells={gridCells}
                             reachableBoxIdSet={reachableBoxIdSet}
                             activeSelectedId={activeSelectedId}
-                            showIds={showIds}
                             characterPieces={effectiveCharacterPieces}
                             weapons={weapons}
                             activeTurn={activeTurn}
@@ -302,7 +297,6 @@ export default function Board({
             </div>
 
             <BoardBottomBar
-                selectedCell={selectedCell}
                 myHand={myHand}
                 myBonusCards={myBonusCards}
                 currentRoomName={currentRoomName}

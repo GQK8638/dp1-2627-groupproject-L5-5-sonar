@@ -30,7 +30,7 @@ describe('Board Component', () => {
         expect(lastCell).toHaveAttribute('data-y', '18');
     });
 
-    test('clicking a cell invokes onCellClick callback and updates selected display', () => {
+    test('clicking a cell invokes onCellClick and highlights it without showing its ID', () => {
         const handleClick = vi.fn();
         render(<Board onCellClick={handleClick} />);
 
@@ -44,9 +44,8 @@ describe('Board Component', () => {
             })
         );
 
-        // Verification of status display update
-        const statusElement = screen.getByRole('status');
-        expect(statusElement).toHaveTextContent('ID #200');
+        expect(targetCell).toHaveClass('selected');
+        expect(screen.queryByText(/Casilla seleccionada|ID #200/)).not.toBeInTheDocument();
     });
 
     test('renders all players and weapons sharing a cell', () => {
@@ -117,14 +116,13 @@ describe('Board Component', () => {
         expect(playerIcon.querySelector('img')).toBeNull();
     });
 
-    test('uses the visual cell position for textures and labels, not database IDs', () => {
+    test('uses the visual cell position for textures without rendering cell IDs', () => {
         render(
             <Board
                 boxes={[
                     { id: 901, x: 0, y: 0, type: 'PATH' },
                     { id: 902, x: 1, y: 0, type: 'PATH' },
                 ]}
-                initialShowIds
             />
         );
 
@@ -132,9 +130,9 @@ describe('Board Component', () => {
         const secondCell = document.getElementById('cell-902');
         expect(firstCell).toHaveAttribute('data-x', '0');
         expect(firstCell).toHaveAttribute('data-y', '0');
-        expect(firstCell.querySelector('.cell-id-label')).toHaveTextContent('1');
+        expect(firstCell.querySelector('.cell-id-label')).toBeNull();
         expect(firstCell).toHaveStyle({ backgroundImage: 'url(/images/textures/FINAL_2_50x59.png)' });
-        expect(secondCell.querySelector('.cell-id-label')).toHaveTextContent('2');
+        expect(secondCell.querySelector('.cell-id-label')).toBeNull();
         expect(secondCell).toHaveStyle({ backgroundImage: 'url(/images/textures/FINAL_22_55x59.png)' });
     });
 
@@ -223,15 +221,11 @@ describe('Board Component', () => {
         expect(anotherBedroomCell).not.toHaveClass('group-hovered');
     });
 
-    test('toggles cell ID visibility when clicking "Ver IDs" button', () => {
+    test('does not render cell ID controls or the selected-cell information badge', () => {
         render(<Board />);
-        const toggleBtn = screen.getByRole('button', { name: /Ver IDs/i });
-
-        expect(screen.queryByText('1')).not.toBeInTheDocument();
-
-        fireEvent.click(toggleBtn);
-        expect(screen.getByText('1')).toBeInTheDocument();
-        expect(screen.getByText('399')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Ver IDs|Ocultar IDs/i })).not.toBeInTheDocument();
+        expect(screen.queryByText(/Haz clic en cualquier casilla|Casilla seleccionada/)).not.toBeInTheDocument();
+        expect(document.querySelector('.cell-id-label')).toBeNull();
     });
 
     test('board grid has a default width of 600px and accepts custom width', () => {

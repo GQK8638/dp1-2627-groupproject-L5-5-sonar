@@ -7,7 +7,6 @@ import CellPieces from './CellPieces';
 export default function BoardCell({
     cell,
     state,
-    showIds,
     characterPieces,
     weapons,
     activeTurn,
@@ -53,10 +52,9 @@ export default function BoardCell({
                 if (cell.group) onHoverGroup(cell.group);
             }}
             onMouseLeave={() => onHoverGroup(null)}
-            title={`Casilla #${cell.id} (x: ${cell.x}, y: ${cell.y})${cell.group ? ` [Sala: ${cell.group}]` : ''}${isReachableDestination ? ' · Destino alcanzable' : ''}`}
+            title={`${cell.group ? `Sala: ${cell.group}` : 'Casilla'}${isReachableDestination ? ' · Destino alcanzable' : ''}`}
             aria-label={`Casilla ${cell.id}, columna ${cell.x}, fila ${cell.y}${isReachableDestination ? ', destino alcanzable' : ''}`}
         >
-            {showIds && <span className="cell-id-label">{cell.displayId}</span>}
             {!isInRoom && isReachable && <span className="reachable-step-indicator" aria-hidden="true" />}
             <CellPieces
                 characterPieces={characterPieces}

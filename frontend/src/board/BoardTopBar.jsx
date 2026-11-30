@@ -1,11 +1,9 @@
 /**
  * Barra superior del tablero: botón de menú, código de la sala,
- * acceso rápido al pasadizo secreto y alternador de IDs de casilla.
+ * acceso rápido al pasadizo secreto.
  */
 export default function BoardTopBar({
     gameCode,
-    showIds,
-    onToggleIds,
     onToggleSidebar,
     canUsePassage,
     onSecretPassage,
@@ -49,15 +47,6 @@ export default function BoardTopBar({
                 )}
             </div>
 
-            <div className="top-bar-right">
-                <button
-                    className={`top-icon-btn toggle-ids-btn ${showIds ? 'active' : ''}`}
-                    onClick={onToggleIds}
-                    title="Alternar visualización de ID en las casillas"
-                >
-                    <span>{showIds ? 'Ocultar IDs' : 'Ver IDs'}</span>
-                </button>
-            </div>
         </header>
     );
 }

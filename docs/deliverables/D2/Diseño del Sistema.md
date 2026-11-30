@@ -1849,10 +1849,106 @@ _Diagramas hechos con [PlantUML](https://www.plantuml.com/plantuml/uml/). Su có
 
 ## Descomposición del mockups del tablero de juego en componentes
 
-En esta sección procesaremos el mockup del tablero de juego (o los mockups si el tablero cambia en las distintas fases del juego). Etiquetaremos las zonas de cada una de las pantallas para identificar componentes a implementar. Para cada mockup se especificará el árbol de jerarquía de componentes, así como, para cada componente el estado que necesita mantener, las llamadas a la API que debe realizar y los parámetros de configuración global que consideramos que necesita usar cada componente concreto. 
-Por ejemplo, para la pantalla de visualización de métricas del usuario en un hipotético módulo de juego social:
+En las siguientes vistas se descompone la interfaz real de la partida. Para cada una se describe la jerarquía de componentes, el estado que mantiene y las operaciones de API asociadas a sus acciones. La mayoría de los componentes visuales no llaman a la API directamente: reciben datos y callbacks; `GamePlay` coordina las operaciones y actualiza el estado compartido.
 
-![Descomposición en componentes de la interfaz del tablero inicial](../D2/images/Descomposición_inicial.png)
+Como configuración común, el cliente usa `services/api.js`, cuya URL base es `/api/v1` y que añade el token de acceso a las peticiones autenticadas. `GamePlay` obtiene el estado de la partida cada dos segundos y pasa a los componentes los datos, el usuario actual, los identificadores de partida y los callbacks necesarios. Los nombres, imágenes y conversiones de personajes, armas, habitaciones y cartas se centralizan en `gameConstants.js`; el tablero usa una cuadrícula de 21 columnas por 19 filas.
+
+### Aviso de hipótesis resuelta
+
+![Descomposición en componentes de la hipotesis refutada (el jugador que muestra la carta)](images/descomposition_resolvedSuggestionBanner.jpeg)
+
+- **Jerarquía:** `GamePlay > TurnActions > ResolvedSuggestionBanner`. El aviso se superpone a la vista de partida, pero no forma parte de `Board`.
+- **Estado:** el componente no mantiene estado propio. Recibe `lastResolvedSuggestion` y muestra un mensaje distinto según el resultado y si la carta mostrada está disponible para el usuario. `GamePlay` controla el aviso y sus acciones de cerrar o abrir la carta.
+- **API:** no realiza peticiones propias. El resultado llega en el estado de partida (`GET /games/{gameCode}`). Al resolverse la hipótesis del turno propio, `GamePlay` programa su finalización automática tras 2,5 segundos mediante `POST /turns/{turnId}/finish`.
+- **Configuración y callbacks:** necesita la sugerencia resuelta, `onShowRefutedCard` y `onDismiss`. La información de la carta solo se muestra si el servidor la incluye para ese jugador.
+
+### Zona de dados de un jugador
+
+![Descomposición en componentes de el area de un jugador](images/descomposition_playerDiceArea.jpeg)
+
+- **Jerarquía:** `Board > PlayerColumn > PlayerSlot > PlayerDiceArea`; esta última utiliza `DiceDisplay` y, según la fase, `RollDiceButton` o `WaitingForRoll`.
+- **Estado:** no guarda estado de partida local. Presenta la fase de tirada inicial, la tirada del turno activo o el resultado de otro jugador usando `player`, `activeTurn`, `isInitialRollPhase`, `isMe` y las props de carga. El estado de la petición (tirando, moviendo o finalizando) y el tiempo restante proceden de `GamePlay`.
+- **API:** las acciones se delegan a `GamePlay`: tirada inicial (`POST /games/{gameCode}/turns/initial-roll`), tirada del turno (`POST /turns/{turnId}/roll`), finalización (`POST /turns/{turnId}/finish`) y pasadizo secreto (`POST /turns/{turnId}/secret-passage`). El estado actualizado se vuelve a consultar con `GET /games/{gameCode}`.
+- **Configuración y callbacks:** recibe el jugador, el turno activo, el nombre de usuario actual, `secondsLeft`, los indicadores de carga y las acciones disponibles. El anillo de turno usa una duración visual de 60 segundos; el valor restante se calcula a partir de la expiración del turno recibida del servidor.
+
+### Composición completa de la partida
+
+![Descomposición en componentes de la partida](images/descomposition_game.jpeg)
+
+- **Jerarquía:** `GamePlay` compone `Board` y, fuera del tablero, `TurnActions` con `AccusationPanel`, `SuggestionPanel` y los avisos de hipótesis. Dentro de `Board` están `BoardTopBar`, `BoardSidebar`, dos `PlayerColumn`, `BoardGrid` y `BoardBottomBar`. `AccusationPanel` aparece sobre la zona inferior en la vista, pero pertenece a `TurnActions`, no a `Board`.
+- **Estado y configuración por componente:**
+  - `Board`: mantiene la casilla seleccionada para resaltarla en la cuadrícula y si el menú lateral está abierto. Recibe filas, columnas, casillas, jugadores, fichas, turno, usuario, mano, destinos alcanzables y callbacks; en esta partida las dimensiones son 21 × 19.
+  - `BoardTopBar`: no mantiene estado; recibe el código de partida y la disponibilidad/destino del pasadizo.
+  - `BoardSidebar`: no mantiene estado de apertura propio; recibe `isOpen` y callbacks. Mientras está abierto gestiona la tecla Escape y el cierre al pulsar fuera.
+  - `PlayerColumn` y `PlayerSlot`: presentan jugadores según su posición, usuario actual y turno activo; no mantienen estado de partida local. `PlayerDiceArea` usa las fases, los resultados y los indicadores de carga recibidos; `TurnTimerRing` representa el tiempo restante, con una duración visual de 60 segundos.
+  - `BoardGrid`: calcula el estado visual de las casillas y mantiene solo el grupo bajo el puntero. `BoardCell` y `CellPieces` reciben casilla, estado y fichas; no consultan la API.
+  - `BoardBottomBar`: recibe la mano y la disponibilidad del pasadizo. `BoardHand` y `HandCard` son componentes de presentación y no muestran identificadores de casilla.
+  - `AccusationPanel`: mantiene si el panel está desplegado y si se está confirmando la acusación; la selección de personaje, arma y habitación y el envío se coordinan en `GamePlay`.
+- **API:** carga y refresco del estado (`GET /games/{gameCode}`), consulta de destinos posibles (`GET /turns/{turnId}/reachable-boxes`), movimiento (`POST /turns/{turnId}/move?boxId={boxId}`), tiradas, finalización del turno y pasadizo secreto. La acusación envía `POST /games/{gameCode}/accusations` con personaje, arma y habitación. `Board` y sus hijos solo notifican las acciones mediante callbacks; `GamePlay` realiza las peticiones.
+- **Configuración global:** `GamePlay` proporciona la anchura adaptable, los recursos visuales y los datos de partida. `Board` calcula las posiciones de los jugadores, las casillas y las fichas a partir de esos datos; los nombres, tipos y texturas se resuelven mediante los mapas compartidos del frontend.
+
+### Vistas de detalle del tablero y del jugador
+
+![Descomposición en componentes de las pertenencias de un jugador](images/descomposition_viewPlayer.jpeg)
+
+- **Jerarquía:** `BoardGrid > BoardCell > CellPieces`, con `CharacterPiece` y `WeaponPiece` para las fichas; la zona inferior sigue `BoardBottomBar > BoardHand > HandCard`.
+- **Estado:** `BoardCell` recibe su estado visual ya calculado (selección, alcance, habitación y atenuación). `CellPieces` y `BoardHand` no guardan estado de partida; la mano y las cartas bonus llegan por props.
+- **API:** ninguno de estos componentes llama a la API. Las casillas alcanzables y la mano proceden de `GamePlay`; al seleccionar un destino, el callback vuelve a `GamePlay`, que confirma el movimiento en el servidor.
+- **Configuración:** las coordenadas e IDs se calculan con la cuadrícula del tablero. Los nombres, texturas, imágenes y modelos de fichas se resuelven mediante `boardRooms.js`, `boardTextures.js` y `gameConstants.js`.
+
+### Menú lateral
+
+![Descomposición en componentes de la barra lateral](images/descomposition_boardSideBar.jpeg)
+
+- **Jerarquía:** el botón de menú de `BoardTopBar` abre `BoardSidebar`; dentro de esta, `SidebarActionButton` representa las acciones de salir, abrir la libreta y, cuando está disponible, usar el pasadizo.
+- **Estado:** `Board` mantiene `sidebarOpen` y pasa `isOpen` y `onClose`. `BoardSidebar` registra Escape mientras está abierto y cierra el panel al pulsar fuera o reanudar la partida.
+- **API:** el menú no realiza peticiones directas. Salir navega al menú principal; abrir la libreta delega en `GamePlay`; el pasadizo usa el callback de `GamePlay`, que ejecuta `POST /turns/{turnId}/secret-passage`.
+- **Configuración y callbacks:** recibe disponibilidad del pasadizo, destino, indicador de operación en curso y callbacks para cerrar, salir, abrir libreta y usar el pasadizo. Las acciones no disponibles no se muestran.
+
+### Libreta de investigación
+
+![Descomposición en componentes de la libreta de investigacion](images/descomposition_investigationNotebook.jpeg)
+
+- **Jerarquía:** `GamePlay > InvestigationNotebook > sección de categoría > entrada de marca > menú de marcas`. Las secciones agrupan sospechosos, armas y habitaciones.
+- **Estado:** `InvestigationNotebook` mantiene el elemento cuyo menú de marca está abierto, las marcas cargadas, el indicador de carga, el elemento que se está guardando y el mensaje de error. `GamePlay` controla si la libreta está abierta. Las cartas que ya están en la mano se marcan como descartadas automáticamente y no se pueden editar.
+- **API:** al abrirse consulta `GET /games/{gameCode}/notebook/marks`. Al cambiar o borrar una marca, guarda el valor con `PUT /games/{gameCode}/notebook/marks/{markId}`. Los valores admitidos son `BLANK`, `X`, `QUESTION` y `CONFIRMED`.
+- **Configuración y callbacks:** necesita `gameCode`, la mano propia, `isOpen`, `onClose` y si debe mostrarse por encima de otro modal. El catálogo de elementos y la correspondencia entre categorías y valores del backend están definidos en el propio componente.
+
+### Formulación de una sugerencia
+
+![Descomposición en componentes del panel de sugerencia](images/descomposition_suggestionPanel.jpeg)
+
+- **Jerarquía:** `GamePlay > TurnActions > SuggestionPanel > SuggestionModal`. El modal contiene la selección de sospechoso y arma y ofrece acceso a la libreta.
+- **Estado:** `GamePlay` mantiene el sospechoso y el arma seleccionados y si la petición está en curso. `SuggestionPanel` controla la apertura del modal y la presentación minimizada. `SuggestionModal` es visual y recibe las selecciones y callbacks.
+- **API:** al confirmar, `GamePlay` envía `POST /games/{gameCode}/suggestions` con `character`, `weapon` y la habitación actual; después vuelve a cargar el estado de la partida. Abrir la libreta solo cambia su estado de visibilidad.
+- **Configuración y callbacks:** `currentRoom` determina la habitación de la hipótesis y no se elige en este modal. Las opciones, nombres e imágenes se obtienen de `gameConstants.js`. La acción se habilita cuando se han seleccionado sospechoso y arma y no hay otra petición en curso.
+
+### Respuesta a una sugerencia
+
+![Descomposición en componentes del panel de refutacion a una sugerencia](images/descomposition_suggestionPanelRefutation.jpeg)
+
+- **Jerarquía:** `GamePlay > TurnActions > SuggestionPanel > RefutationModal`. El panel presenta además el resumen de la sugerencia y el aviso de quién debe responder.
+- **Estado:** `GamePlay` conserva la carta elegida y el estado de envío. `SuggestionPanel` controla si el modal está abierto o minimizado; `RefutationModal` muestra la sugerencia, la mano y las cartas coincidentes recibidas por props. Si solo hay una coincidencia, el panel la selecciona automáticamente.
+- **API:** mostrar carta envía `POST /games/{gameCode}/suggestions/refute` con `cardId`. Pasar envía `POST /games/{gameCode}/suggestions/pass`; si se usa la carta bonus para pasar, se incluye su identificador como parámetro. Después se refresca el estado de partida.
+- **Configuración y callbacks:** recibe la sugerencia activa, el nombre y avatar del jugador que la formuló, la mano, las cartas que coinciden, el jugador actual y las acciones para seleccionar, refutar o pasar. Las coincidencias se calculan con las cartas de la mano y la hipótesis activa.
+
+### Carta mostrada al refutar
+
+![Descomposición en componentes de una carta refutada](images/descomposition_refutedCard.jpeg)
+
+- **Jerarquía:** `GamePlay > RefutedCardModal`. El modal muestra la carta concreta, el contexto de la hipótesis y los botones para abrir la libreta o cerrar.
+- **Estado:** el componente no mantiene estado propio. `GamePlay` controla `refutedModalOpen` y `refutedModalSuggestion`; el modal se representa solo si existe una carta mostrada.
+- **API:** no realiza peticiones. La sugerencia y la carta privada llegan en el estado de partida consultado por `GamePlay`. Abrir la libreta activa la vista ya descrita.
+- **Configuración y callbacks:** requiere la sugerencia refutada, la carta mostrada y el nombre del jugador que refutó. `gameConstants.js` proporciona nombres, categorías e imágenes; el modal compara la carta con los elementos de la hipótesis para resaltarlos.
+
+### Resumen de la hipótesis en curso
+
+![Descomposición en componentes de la hipotesis refutada (el jugador que ha hecho la sugerencia)](images/descomposition_suggestionPanelHipot.jpeg)
+
+- **Jerarquía:** `GamePlay > TurnActions > SuggestionPanel`. El resumen se integra con el panel de sugerencias y aparece sobre el tablero mientras la hipótesis está activa o ya se ha resuelto.
+- **Estado:** no mantiene estado independiente para el resumen. Presenta `activeSuggestion` y los datos derivados de si la hipótesis sigue pendiente, ha sido refutada o no ha sido refutada, quién la formuló y quién está respondiendo. Si la carta mostrada corresponde al usuario que hizo la hipótesis, se ofrece la acción para abrir `RefutedCardModal`.
+- **API:** no realiza peticiones propias; los cambios se reciben mediante el refresco del estado de partida. La acción «Echa un vistazo», cuando está disponible, delega en `GamePlay` y utiliza `POST /games/{gameCode}/suggestions/peek` con el identificador de la carta bonus.
+- **Configuración y callbacks:** recibe la sugerencia activa, los datos de jugadores, el usuario y las cartas bonus disponibles, además de los callbacks para abrir la carta, usar «Echa un vistazo» y responder a la sugerencia. Los nombres y etiquetas de los elementos se resuelven con `gameConstants.js`.
 
 ## Patrones de diseño y arquitectónicos aplicados
 
@@ -2575,10 +2671,10 @@ const renderPlayerSlot = (player, position) => { /* unas 180 líneas */ };
 En `GamePlay.jsx` quedaban restos de la refactorización anterior. El aviso de hipótesis resuelta seguía escrito directamente dentro de la pantalla. `TurnActions` recibía 19 propiedades y solo usaba dos, porque los dados y los botones del turno se habían trasladado a las tarjetas del tablero. `GamePlayTopBar.jsx` y `PlayersPanel.jsx` ya no se usaban en ninguna parte, porque `Board` dibujaba su propia barra superior y sus propias tarjetas de jugador.
 
 #### Estado del código refactorizado
-`Board.jsx` se queda en 313 líneas. Guarda el estado que comparten sus zonas (la casilla seleccionada, si se ven los IDs y si el menú está abierto), prepara los datos de las casillas y de las fichas, y coloca los componentes:
+`Board.jsx` se queda en 313 líneas. Guarda el estado que comparten sus zonas (la casilla seleccionada para resaltarla y si el menú está abierto), prepara los datos de las casillas y de las fichas, y coloca los componentes:
 
 ```javascript
-<BoardTopBar gameCode={gameCode} showIds={showIds} ... />
+<BoardTopBar gameCode={gameCode} ... />
 <BoardSidebar isOpen={sidebarOpen} onClose={closeSidebar} ... />
 <div className="board-main-layout">
     <PlayerColumn side="left" positions={LEFT_COLUMN_POSITIONS} {...playerSlotProps} />
@@ -2589,17 +2685,17 @@ En `GamePlay.jsx` quedaban restos de la refactorización anterior. El aviso de h
     </main>
     <PlayerColumn side="right" positions={RIGHT_COLUMN_POSITIONS} {...playerSlotProps} />
 </div>
-<BoardBottomBar selectedCell={selectedCell} myHand={myHand} ... />
+<BoardBottomBar myHand={myHand} ... />
 ```
 
 Cada zona pasó a su propio fichero dentro de `frontend/src/board/`:
 
-- `BoardTopBar.jsx` muestra el botón del menú, el código de la sala, el acceso al pasadizo y el botón para ver los IDs.
+- `BoardTopBar.jsx` muestra el botón del menú, el código de la sala y el acceso al pasadizo.
 - `BoardSidebar.jsx` muestra el menú lateral y se cierra al pulsar fuera, con «Reanudar partida» o con la tecla Escape.
 - `PlayerColumn.jsx` coloca las tarjetas de un margen, y `PlayerSlot.jsx` dibuja cada tarjeta con su temporizador.
 - `PlayerDiceArea.jsx` reúne las tres variantes de la zona de dados (tirada inicial, turno activo y reposo), y `DiceDisplay.jsx` dibuja los dos dados.
 - `BoardGrid.jsx` calcula el estado visual de cada casilla y guarda la sala sobre la que está el ratón. `BoardCell.jsx` dibuja una casilla y `CellPieces.jsx`, las fichas de personajes y armas que contiene.
-- `BoardBottomBar.jsx` muestra la casilla seleccionada y el pasadizo, y `BoardHand.jsx` dibuja la mano en abanico. El cálculo del abanico, que estaba repetido para las cartas normales y las bonus, se escribe una sola vez.
+- `BoardBottomBar.jsx` muestra la mano y el pasadizo, y `BoardHand.jsx` dibuja la mano en abanico. El cálculo del abanico, que estaba repetido para las cartas normales y las bonus, se escribe una sola vez.
 
 En `GamePlay.jsx`, el aviso de hipótesis resuelta pasó a `ResolvedSuggestionBanner.jsx`, con sus propias pruebas, y `TurnActions` solo recibe las dos propiedades que usa: el error y su contenido. `GamePlayTopBar.jsx`, su prueba y `PlayersPanel.jsx` se eliminaron.
 
