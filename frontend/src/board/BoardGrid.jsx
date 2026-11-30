@@ -35,7 +35,6 @@ export default function BoardGrid({
     gridCells,
     reachableBoxIdSet,
     activeSelectedId,
-    showIds,
     characterPieces,
     weapons,
     activeTurn,
@@ -110,7 +109,6 @@ export default function BoardGrid({
                     key={`cell-${cell.x}-${cell.y}`}
                     cell={cell}
                     state={getCellState(cell)}
-                    showIds={showIds}
                     characterPieces={characterPieces.filter((piece) => isOnCell(piece.currentBox, cell))}
                     weapons={weapons.filter((weapon) => isOnCell(weapon.currentBox, cell))}
                     activeTurn={activeTurn}
