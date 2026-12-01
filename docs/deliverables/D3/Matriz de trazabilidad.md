@@ -5,7 +5,7 @@
 > (`@Epic`, `@Feature`, `@Story("HU-xx: Nombre")`, `@Description` y las de capa/tipo del
 > paquete `testing`) y vuelve a generar el informe.
 
-**257** pruebas: 257 pasan, 0 fallan.
+**279** pruebas: 279 pasan, 0 fallan.
 
 ## 1. Resumen por historia de usuario
 
@@ -28,7 +28,7 @@
 | HU-015: Marcar mis anotaciones en la libreta. | ✅ Cubierta | 3 | 1 |  |  |  | 2 |  |
 | HU-016: Formular una sugerencia al entrar en una habitación. | ✅ Cubierta | 9 | 1 |  |  |  |  | 8 |
 | HU-017: Refutar la sugerencia de otro jugador. | ✅ Cubierta | 11 | 4 |  |  |  | 2 | 5 |
-| HU-018: Preparar el sobre y repartir las cartas. | ✅ Cubierta | 4 |  |  |  |  | 2 | 2 |
+| HU-018: Preparar el sobre y repartir las cartas. | ✅ Cubierta | 22 |  |  | 12 |  | 8 | 2 |
 | HU-019: Consultar una carta neutral en una partida de dos jugadores | ✅ Cubierta | 3 |  |  |  |  | 2 | 1 |
 | HU-020: Formular la acusación final en la casilla central. | ✅ Cubierta | 18 | 2 |  | 3 |  | 12 | 1 |
 | HU-021: Detección del fin de partida y anuncio del ganador. | ✅ Cubierta | 4 | 1 |  |  |  | 1 | 2 |
@@ -47,7 +47,7 @@
 | HU-034: Gestión del listado de amistades | ✅ Cubierta | 4 |  | 4 |  |  |  |  |
 | HU-035: Notificación de amigos en línea en el inicio | ✅ Cubierta | 5 |  | 5 |  |  |  |  |
 | HU-036: Invitaciones directas a amigos para unirse a partidas | ✅ Cubierta | 15 |  | 15 |  |  |  |  |
-| HU-037: Consultar el catálogo de logros disponibles | ⚠️ Sin pruebas | 0 |  |  |  |  |  |  |
+| HU-037: Consultar el catálogo de logros disponibles | ✅ Cubierta | 4 |  | 4 |  |  |  |  |
 | HU-038: Evaluación y desbloqueo de logros de participación | ⚠️ Sin pruebas | 0 |  |  |  |  |  |  |
 | HU-039: Evaluación y desbloqueo de logros de victoria | ⚠️ Sin pruebas | 0 |  |  |  |  |  |  |
 | HU-040: Crear nuevos logros (Create) | ⚠️ Sin pruebas | 0 |  |  |  |  |  |  |
@@ -60,7 +60,6 @@
 
 - ⚠️ **HU-022: Visualizar el listado de partidas en curso.** no tiene ninguna prueba.
 - ⚠️ **HU-023: Visualizar el listado de partidas jugadas por el usuario actual** no tiene ninguna prueba.
-- ⚠️ **HU-037: Consultar el catálogo de logros disponibles** no tiene ninguna prueba.
 - ⚠️ **HU-038: Evaluación y desbloqueo de logros de participación** no tiene ninguna prueba.
 - ⚠️ **HU-039: Evaluación y desbloqueo de logros de victoria** no tiene ninguna prueba.
 - ⚠️ **HU-040: Crear nuevos logros (Create)** no tiene ninguna prueba.
@@ -113,6 +112,24 @@
 | Board Module | Board movement | HU-008: Movimiento de la ficha por el tablero hacia una habitación. | [BoardServiceTests › Resuelve la partida por id y calcula el movimiento del jugador autenticado](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/board/BoardServiceTests.java) |  | Servicio (aislada) | ✅ Pasa |
 | Board Module | Board movement | HU-010: Robar carta de Pista (Casilla Bonus). | [BoardServiceTests › 5. Con tirada 5, permite pararse en cualquier casilla intermedia del camino (ej. bonus a 3 pasos)](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/board/BoardServiceTests.java) |  | Servicio (aislada) | ✅ Pasa |
 | Board Module | Board movement | HU-010: Robar carta de Pista (Casilla Bonus). | [BoardServiceTests › Solo las cinco coordenadas configuradas son casillas bonus](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/board/BoardServiceTests.java) |  | Servicio (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [CardBuildersTests › Antes de construir el resultado está vacío [1] builder=es.us.dp1.L5_5_26_27.cluedo.card.builder.CharacterCardBuilder@4b8cef80](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/CardBuildersTests.java) |  | Modelo (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [CardBuildersTests › Antes de construir el resultado está vacío [2] builder=es.us.dp1.L5_5_26_27.cluedo.card.builder.WeaponCardBuilder@4e681be9](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/CardBuildersTests.java) |  | Modelo (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [CardBuildersTests › Antes de construir el resultado está vacío [3] builder=es.us.dp1.L5_5_26_27.cluedo.card.builder.RoomCardBuilder@43253008](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/CardBuildersTests.java) |  | Modelo (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [CardBuildersTests › El builder de armas crea una carta por cada arma](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/CardBuildersTests.java) |  | Modelo (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [CardBuildersTests › El builder de habitaciones crea una carta por habitación jugable y excluye el centro](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/CardBuildersTests.java) |  | Modelo (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [CardBuildersTests › El builder de personajes crea una carta por cada personaje](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/CardBuildersTests.java) |  | Modelo (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [CardBuildersTests › Las cartas construidas pertenecen al mazo, no tienen dueño y no están ocultas [1] builder=es.us.dp1.L5_5_26_27.cluedo.card.builder.CharacterCardBuilder@54bebf5f](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/CardBuildersTests.java) |  | Modelo (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [CardBuildersTests › Las cartas construidas pertenecen al mazo, no tienen dueño y no están ocultas [2] builder=es.us.dp1.L5_5_26_27.cluedo.card.builder.WeaponCardBuilder@78f65ccf](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/CardBuildersTests.java) |  | Modelo (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [CardBuildersTests › Las cartas construidas pertenecen al mazo, no tienen dueño y no están ocultas [3] builder=es.us.dp1.L5_5_26_27.cluedo.card.builder.RoomCardBuilder@14fe2116](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/CardBuildersTests.java) |  | Modelo (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [CardBuildersTests › Reset descarta la construcción anterior y asocia las cartas al nuevo mazo [1] builder=es.us.dp1.L5_5_26_27.cluedo.card.builder.CharacterCardBuilder@3cb86b48](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/CardBuildersTests.java) |  | Modelo (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [CardBuildersTests › Reset descarta la construcción anterior y asocia las cartas al nuevo mazo [2] builder=es.us.dp1.L5_5_26_27.cluedo.card.builder.WeaponCardBuilder@227d9da3](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/CardBuildersTests.java) |  | Modelo (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [CardBuildersTests › Reset descarta la construcción anterior y asocia las cartas al nuevo mazo [3] builder=es.us.dp1.L5_5_26_27.cluedo.card.builder.RoomCardBuilder@415608dc](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/CardBuildersTests.java) |  | Modelo (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [GameDeckDirectorTests › Con la misma semilla aleatoria genera la misma solución](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/GameDeckDirectorTests.java) |  | Servicio (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [GameDeckDirectorTests › Construye con el builder siguiendo siempre el orden reset, buildCards y getResult](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/GameDeckDirectorTests.java) |  | Servicio (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [GameDeckDirectorTests › Devuelve una lista modificable aunque el builder devuelva una inmutable](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/GameDeckDirectorTests.java) |  | Servicio (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [GameDeckDirectorTests › Guarda un mazo asociado a la partida y todas las cartas repartidas apuntan a él](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/GameDeckDirectorTests.java) |  | Servicio (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [GameDeckDirectorTests › Las cartas de la solución no se reparten y el resto del mazo sí](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/GameDeckDirectorTests.java) |  | Servicio (aislada) | ✅ Pasa |
+| Card Module | Card builders | HU-018: Preparar el sobre y repartir las cartas. | [GameDeckDirectorTests › Sin jugadores guarda las cartas sin dueño y no actualiza jugadores](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/builder/GameDeckDirectorTests.java) |  | Servicio (aislada) | ✅ Pasa |
 | Card Module | Card dealing and effects | HU-010: Robar carta de Pista (Casilla Bonus). | [CardServiceTests › Crea un mazo aleatorio con exactamente las seis cartas bonus](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/CardServiceTests.java) |  | Servicio (aislada) | ✅ Pasa |
 | Card Module | Card dealing and effects | HU-017: Refutar la sugerencia de otro jugador. | [CardServiceTests › Detecta si una carta coincide con algún elemento de la sugerencia](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/CardServiceTests.java) |  | Servicio (aislada) | ✅ Pasa |
 | Card Module | Card dealing and effects | HU-017: Refutar la sugerencia de otro jugador. | [CardServiceTests › Encuentra solo las cartas que coinciden con la sugerencia en la mano del jugador](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/card/CardServiceTests.java) |  | Servicio (aislada) | ✅ Pasa |
@@ -329,3 +346,7 @@
 | — | — | HU-036: Invitaciones directas a amigos para unirse a partidas | [GameInvitationControllerTests › onlyTheRecipientCanReadAndAnswerAnInvitation()](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/game/GameInvitationControllerTests.java) |  | Controlador (sociable) | ✅ Pasa |
 | — | — | HU-036: Invitaciones directas a amigos para unirse a partidas | [GameInvitationControllerTests › sendsOneInvitationWithoutAddingTheFriend(boolean) [1] nicoSentFriendRequest=true](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/game/GameInvitationControllerTests.java) |  | Controlador (sociable) | ✅ Pasa |
 | — | — | HU-036: Invitaciones directas a amigos para unirse a partidas | [GameInvitationControllerTests › sendsOneInvitationWithoutAddingTheFriend(boolean) [2] nicoSentFriendRequest=false](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/game/GameInvitationControllerTests.java) |  | Controlador (sociable) | ✅ Pasa |
+| — | — | HU-037: Consultar el catálogo de logros disponibles | [AchievementCatalogTests › catalogRequiresLoginAndPlayersCannotCreateAchievements()](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/achievement/AchievementCatalogTests.java) |  | Controlador (sociable) | ✅ Pasa |
+| — | — | HU-037: Consultar el catálogo de logros disponibles | [AchievementCatalogTests › emptyCatalogReturnsAnEmptyList()](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/achievement/AchievementCatalogTests.java) |  | Controlador (sociable) | ✅ Pasa |
+| — | — | HU-037: Consultar el catálogo de logros disponibles | [AchievementCatalogTests › playerCanReadCurrentRequirements()](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/achievement/AchievementCatalogTests.java) |  | Controlador (sociable) | ✅ Pasa |
+| — | — | HU-037: Consultar el catálogo de logros disponibles | [AchievementCatalogTests › playerCanReadInitialCatalog()](../../../src/test/java/es/us/dp1/L5_5_26_27/cluedo/achievement/AchievementCatalogTests.java) |  | Controlador (sociable) | ✅ Pasa |
