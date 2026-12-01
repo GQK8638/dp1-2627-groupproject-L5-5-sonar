@@ -20,3 +20,11 @@ INSERT INTO appusers(id,username,password,authority,email,account_status,version
 INSERT INTO appusers(id,username,password,authority,email,account_status,version) VALUES (17,'MMT1651','$2a$10$DaS6KIEfF5CRTFrxIoGc7emY3BpZZ0.fVjwA3NiJ.BjpGNmocaS3e',2,'mmt1651@cluedo.test','ACTIVE',0);
 INSERT INTO appusers(id,username,password,authority,email,account_status,version) VALUES (18,'BTT1276','$2a$10$DaS6KIEfF5CRTFrxIoGc7emY3BpZZ0.fVjwA3NiJ.BjpGNmocaS3e',2,'btt1276@cluedo.test','ACTIVE',0);
 INSERT INTO appusers(id,username,password,authority,email,account_status,version) VALUES (19,'BYP5449','$2a$10$DaS6KIEfF5CRTFrxIoGc7emY3BpZZ0.fVjwA3NiJ.BjpGNmocaS3e',2,'byp5449@cluedo.test','ACTIVE',0);
+
+-- Catálogo inicial de logros de participación y victorias
+INSERT INTO achievements(id, name, description, metric, threshold, version) VALUES
+    (1, 'Detective Novato', 'Participa en tu primera partida.', 'GAMES_PLAYED', 1, 0),
+    (2, 'Maestro del Misterio', 'Gana 5 partidas.', 'GAMES_WON', 5, 0),
+    (3, 'Caso resuelto', 'Resuelve el misterio antes que los demás por primera vez.', 'GAMES_WON', 1, 0),
+    (4, 'Habitual de la mansión', 'Participa en cinco partidas de Cluedo hasta el final.', 'GAMES_PLAYED', 5, 0),
+    (5, 'Veterano de la mansión', 'Completa veinte partidas en la mansión.', 'GAMES_PLAYED', 20, 0);

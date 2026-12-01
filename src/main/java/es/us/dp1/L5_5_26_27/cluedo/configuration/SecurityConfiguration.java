@@ -70,6 +70,7 @@ public class SecurityConfiguration {
 
 						.requestMatchers("/api/v1/games/active").authenticated()
                         .requestMatchers("/api/v1/games/**").hasAuthority(PLAYER)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/achievements").hasAuthority(PLAYER)
                         .requestMatchers("/api/v1/turns/**").hasAuthority(PLAYER)
 
                         .requestMatchers("/api/v1/profile", "/api/v1/profile/**").authenticated()
