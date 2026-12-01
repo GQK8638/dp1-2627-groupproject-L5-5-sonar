@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import SelectCharacter from '../game/SelectCharacter';
@@ -26,7 +26,11 @@ async function openInvitation() {
 
 beforeEach(() => {
     vi.resetAllMocks();
-    api.get.mockResolvedValue({ data: [invitation] });
+    api.get.mockImplementation(async url => {
+        if (url === '/games/invitations') return { data: [invitation] };
+        if (url === '/games/ABC123/join') return { data: { players: [] } };
+        throw new Error(url);
+    });
 });
 afterEach(() => vi.useRealTimers());
 
@@ -59,7 +63,9 @@ test('confirma el personaje antes de aceptar y abre la sala al completarse', asy
     await openInvitation();
     fireEvent.click(screen.getByRole('link', { name: 'Elegir personaje' }));
     expect(api.post).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Seleccionar Rubio' }));
+    const character = screen.getByRole('button', { name: 'Rubio, disponible' });
+    await waitFor(() => expect(character).toHaveAttribute('aria-disabled', 'false'));
+    fireEvent.click(character);
     fireEvent.click(screen.getByRole('button', { name: 'Unirse a la partida' }));
     expect(await screen.findByText('Lobby de Nico')).toBeVisible();
     expect(api.post).toHaveBeenCalledWith('/games/invitations/12/accept', { character: 'RUBIO' });
@@ -69,7 +75,9 @@ test('muestra el motivo si la sala se llena y permite volver al menú', async ()
     api.post.mockRejectedValueOnce({ response: { data: { message: 'La partida está completa' } } });
     await openInvitation();
     fireEvent.click(screen.getByRole('link', { name: 'Elegir personaje' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Seleccionar Blanco' }));
+    const character = screen.getByRole('button', { name: 'Blanco, disponible' });
+    await waitFor(() => expect(character).toHaveAttribute('aria-disabled', 'false'));
+    fireEvent.click(character);
     fireEvent.click(screen.getByRole('button', { name: 'Unirse a la partida' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('La partida está completa');
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
