@@ -35,7 +35,7 @@
 		<frontend-src-dir>${project.basedir}/frontend</frontend-src-dir>
 
 		<sonar.organization>gqk8638</sonar.organization>
-		<sonar.projectKey>gqk8638_dp1-2627-groupproject-L5-5-sonar</sonar.projectKey>
+		<sonar.projectKey>GQK8638_dp1-2627-groupproject-L5-5-sonar</sonar.projectKey>
 		<sonar.host.url>https://sonarcloud.io</sonar.host.url>
 		<sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
 
